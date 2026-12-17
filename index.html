@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru"><head><meta charset="utf-8"><title>LISAN для Android</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Приложение для изучения литературного арабского: уроки, разговор, игры с друзьями."><meta name="robots" content="noindex"><link rel="icon" href="icon.png">
+<html lang="ru"><head><meta charset="utf-8"><title>LISAN для Android и iPhone</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="Приложение для изучения литературного арабского: уроки, разговор, игры с друзьями."><meta name="robots" content="noindex"><link rel="icon" href="icon.png">
 <style>
 @font-face{font-family:Naskh;src:url(naskh.woff2);unicode-range:U+0600-06FF}
 :root{color-scheme:light dark;--bg:#fffdf8;--ink:#1d2421;--dim:#56625c;--acc:#12655f;--soft:#e6efe9}
@@ -10,16 +10,16 @@ header{position:relative;background:#6fc3c8;color:#fff;overflow:hidden}header im
 h1{font-size:44px;line-height:1.05;margin:0}h1 span{font-family:Naskh,serif;color:var(--acc);font-size:1.15em;margin-right:12px}h2{font-size:24px;margin:38px 0 12px}p{margin:0 0 12px}
 .btn{display:inline-flex;align-items:center;justify-content:center;min-height:60px;padding:12px 30px;border-radius:18px;background:#12655f;color:#fff;font-weight:700;font-size:19px;text-decoration:none;box-shadow:0 5px 0 #0b3f3b;margin:8px 0}.btn:active{transform:translateY(5px);box-shadow:none}
 .dim{color:var(--dim);font-size:15px}ol,ul{padding-left:22px;margin:0;display:grid;gap:8px}.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:22px;margin:0}.feat dt{font-weight:700;font-size:19px}.feat dd{margin:2px 0 0;color:var(--dim)}
-.ios{display:none;background:var(--soft);padding:14px 18px;border-radius:14px}footer{margin-top:44px;padding:22px 0 40px;border-top:1px solid #8884}
+.get{display:flex;flex-wrap:wrap;gap:8px 16px}.two{background:var(--soft);color:var(--ink);box-shadow:0 5px 0 #0003}.isios .two{background:#12655f;color:#fff;box-shadow:0 5px 0 #0b3f3b;order:-1}.isios #apk{background:var(--soft);color:var(--ink);box-shadow:0 5px 0 #0003}footer{margin-top:44px;padding:22px 0 40px;border-top:1px solid #8884}
 :focus-visible{outline:3px solid #e8ae3f;outline-offset:3px}@media(max-width:560px){.btn{width:100%}h1{font-size:38px}header img{height:46vh}}
 </style></head><body>
 <header><img src="city.jpg" alt="Трёхмерный арабский город, который строится по мере прохождения уроков" width="1300" height="900"></header>
 <main class="in"><section class="top"><h1><span lang="ar" dir="rtl">لِسَان</span>LISAN</h1><p>Учите литературный арабский: короткие уроки, разговор голосом и игры с друзьями. С каждым уроком строится ваш город.</p>
-<p class="ios" id="ios">Похоже, у вас iPhone. LISAN пока работает только на Android.</p>
-<div><a class="btn" href="LISAN.apk" download>Скачать для Android</a></div><p class="dim">Версия 3.2, 0,8 МБ. Нужен Android 7 или новее.</p></section>
+<div class="get"><a class="btn" id="apk" href="LISAN.apk" download>Скачать для Android</a><a class="btn two" id="web" href="https://lisan-arabic.github.io/lisan/app/">Открыть на iPhone</a></div><p class="dim">Android: версия 3.2, 0,8 МБ, нужен Android 7 или новее. iPhone: ставится из Safari на экран «Домой», App Store не нужен. На компьютере LISAN открывается той же кнопкой, что и на iPhone.</p></section>
 <h2>Что внутри</h2><dl class="feat"><div><dt>Четыре ступени</dt><dd>С букв или сразу с книги 1, 2 или 3</dd></div><div><dt>Сирадж</dt><dd>Говорит по-арабски, слушает вас и подсказывает</dd></div><div><dt>Вместе</dt><dd>Переписка и соревнования с друзьями онлайн</dd></div><div><dt>Без интернета</dt><dd>Уроки и практика работают всегда, сеть нужна для друзей и ИИ</dd></div></dl>
-<h2>Как установить</h2><ol><li>Нажмите «Скачать для Android».</li><li>Откройте файл LISAN.apk в загрузках.</li><li>Если телефон попросит, разрешите установку из этого источника.</li><li>Нажмите «Установить». Play Защита может предупредить, потому что приложения пока нет в Google Play.</li></ol>
+<h2>Как установить на iPhone</h2><ol><li>Откройте эту страницу в Safari и нажмите «Открыть на iPhone».</li><li>Нажмите «Поделиться», затем «На экран „Домой“» и «Добавить».</li><li>Запустите LISAN с экрана «Домой», пока есть интернет. Учитесь сразу там: прогресс из браузера не переходит.</li></ol>
+<h2>Как установить на Android</h2><ol><li>Нажмите «Скачать для Android».</li><li>Откройте файл LISAN.apk в загрузках.</li><li>Если телефон попросит, разрешите установку из этого источника.</li><li>Нажмите «Установить». Play Защита может предупредить, потому что приложения пока нет в Google Play.</li></ol>
 <p class="dim" style="margin-top:14px">Уже стоит LISAN? Установите поверх, прогресс сохранится.</p>
 <h2>Что нового в 3.2</h2><ul><li>Обновления приходят и там, где закрыт один из адресов, например в Египте</li><li>Сирадж понимает больше тем и отвечает на вопросы по-русски</li><li>Книга 2: уже 14 уроков</li></ul>
-<footer class="dim"><p>Прогресс хранится только на телефоне. Сообщения друзьям шифруются и идут через открытые серверы HiveMQ и EMQX. Если вы сами подключите ИИ, фразы из разговора отправляются в Google. Микрофон включается, только когда вы нажимаете кнопку.</p><p>LISAN — самостоятельный курс и не связан с авторами учебников.</p></footer></main>
-<script>if(/iPhone|iPad/.test(navigator.userAgent))document.getElementById('ios').style.display='block'</script></body></html>
+<footer class="dim"><p>Прогресс хранится только на вашем устройстве. Сообщения друзьям шифруются и идут через открытые серверы HiveMQ и EMQX. Если вы сами подключите ИИ, фразы из разговора отправляются в Google. Микрофон включается, только когда вы нажимаете кнопку.</p><p>LISAN — самостоятельный курс и не связан с авторами учебников.</p></footer></main>
+<script>if(/iPhone|iPad/.test(navigator.userAgent))document.body.className='isios'</script></body></html>
