@@ -1,5 +1,5 @@
 // Хранит все файлы LISAN на устройстве. Версия меняется при каждой сборке.
-const V = 'lisan-6c446afc4279', FILES = ["./", "app.css", "app.js", "app.webmanifest", "apple.png", "icon.png", "mask.png", "naskh-400.woff2", "naskh-700.woff2"];
+const V = 'lisan-9a824e42846e', FILES = ["./", "app.css", "app.js", "app.webmanifest", "apple.png", "icon.png", "mask.png", "naskh-400.woff2", "naskh-700.woff2"];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('lisan-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('message', e => { if (e.data === 'go') self.skipWaiting(); });
