@@ -36,11 +36,13 @@ b{font-weight:800}li a{color:#FFB020}.tabs{display:flex;background:#1B1F2C;borde
 <li>Нажмите «Установить». Play Защита может предупредить, что приложение не из магазина: решайте сами, доверяете ли вы тому, кто прислал ссылку.</li>
 <li>Откройте «Лови». Приложение само проведёт по разрешениям. </li></ol>
 <div class="note"><b>Сейчас бесплатно.</b><br>Позже приложение может стать платным, около 50 ₽ в месяц. Об этом предупредим заранее: ещё 30 дней всё будет работать бесплатно.</div></div></div>
-<p class="small">Скачивайте свои видео или те, на которые есть разрешение автора. Приложение не связано с Instagram, YouTube и TikTok.</p>
+<p class="small">Скачивайте свои видео или те, на которые есть разрешение автора. Приложение не связано с Instagram, YouTube и TikTok. «Лови» анонимно считает, сколько телефонов им пользуется и сколько видео скачано. Ссылки и видео не передаются.</p>
 </main><script>
 var chrome=false,u=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1),app=/Instagram|FBAN|FBAV|Telegram|; wv\)/.test(u),$=function(i){return document.getElementById(i)};
 function tab(i){document.querySelector('.lead').textContent=i?'Нажали «Поделиться», и видео из Instagram, YouTube или TikTok сохранено на iPhone.':'Скопировал ссылку в Instagram, YouTube или TikTok, и видео уже в галерее.';$('ios').hidden=!i;$('android').hidden=i;$('ti').setAttribute('aria-pressed',i);$('ta').setAttribute('aria-pressed',!i)}
 $('ti').onclick=function(){tab(true)};$('ta').onclick=function(){tab(false)};tab(ios||location.hash==='#iphone');
 if(app&&/Android/.test(u)){$('inapp').hidden=false;chrome=true;$('get').textContent='Открыть в Chrome';$('get').href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(location.href)+';end'}
+function tap(w){try{fetch('https://bdsfbibhqbsnmfjclqlv.supabase.co/rest/v1/rpc/lovi_tap',{method:'POST',keepalive:true,headers:{apikey:'sb_publishable_yoEt__dLjfCV-DzZmbPWbQ_wXg_68nf','Content-Type':'application/json'},body:JSON.stringify({p_what:w})}).catch(function(){})}catch(e){}}
+$('get').addEventListener('click',function(){if(!chrome)tap('apk')});document.querySelector('#ios .btn').addEventListener('click',function(){tap('ios')});
 fetch('https://raw.githubusercontent.com/lisan-arabic/Moi_dolgi/skachat-video/version.json').then(function(r){return r.json()}).then(function(j){$('ver').textContent='Версия '+j.name+', Android 10 и новее, около 10 МБ';if(!chrome&&j.url.indexOf('https://raw.githubusercontent.com/lisan-arabic/')===0)$('get').href=j.url}).catch(function(){});
 </script></body></html>
