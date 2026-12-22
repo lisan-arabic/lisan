@@ -1,5 +1,5 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Лови: скачать видео по ссылке</title>
-<meta name="robots" content="noindex,nofollow"><meta property="og:title" content="Лови"><meta property="og:description" content="Сохраняет видео из Instagram, YouTube и TikTok. Android и iPhone."><meta property="og:image" content="https://lisan-arabic.github.io/lisan/lovi/icon.png"><link rel="icon" href="icon.png"><meta name="theme-color" content="#0F111A">
+<meta name="description" content="Бесплатное приложение для Android: скопировали ссылку, и видео уже в галерее. Без рекламы."><meta property="og:title" content="Лови"><meta property="og:description" content="Сохраняет видео из Instagram, YouTube и TikTok. Android и iPhone."><meta property="og:image" content="https://lisan-arabic.github.io/lisan/lovi/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="https://lisan-arabic.github.io/lisan/lovi/"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="icon.png"><meta name="theme-color" content="#0F111A">
 <style>
 @font-face{font-family:M;font-display:swap;font-weight:500;src:url(manrope-latin-500-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F}@font-face{font-family:M;font-display:swap;font-weight:500;src:url(manrope-cyrillic-500-normal.woff2);unicode-range:U+0400-04FF}@font-face{font-family:M;font-display:swap;font-weight:800;src:url(manrope-latin-800-normal.woff2);unicode-range:U+0000-00FF,U+2000-206F}@font-face{font-family:M;font-display:swap;font-weight:800;src:url(manrope-cyrillic-800-normal.woff2);unicode-range:U+0400-04FF}
 *{box-sizing:border-box;margin:0}body{font:500 17px/1.5 M,system-ui,sans-serif;background:#0F111A;color:#F3F5FB;min-height:100vh}main{max-width:520px;margin:0 auto;padding:44px 22px 60px}
@@ -7,7 +7,7 @@ img{width:92px;height:92px;display:block}h1{font-weight:800;font-size:46px;line-
 .btn{display:flex;align-items:center;justify-content:center;min-height:62px;margin:30px 0 10px;border-radius:31px;background:#FFB020;color:#171000;font-weight:800;font-size:19px;text-decoration:none}.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .meta{color:#A2AABD;font-size:15px;text-align:center}.note{background:#1B1F2C;border-radius:20px;padding:18px 20px;margin-top:26px}h2{font-weight:800;font-size:22px;margin:42px 0 14px}
 ol{padding:0;list-style:none;counter-reset:n}li{counter-increment:n;padding:14px 0 14px 46px;position:relative;border-top:1px solid #2A3042}li:before{content:counter(n);position:absolute;left:0;top:13px;width:30px;height:30px;border-radius:50%;background:#2A3042;font-weight:800;font-size:15px;display:grid;place-items:center}
-b{font-weight:800}li a{color:#FFB020}.tabs{display:flex;background:#1B1F2C;border-radius:26px;padding:4px;margin-top:28px}.tabs button{flex:1;min-height:48px;border:0;border-radius:24px;background:none;color:#C9CFDD;font:800 17px M,system-ui,sans-serif}.tabs button[aria-pressed=true]{background:#F3F5FB;color:#0F111A}.tabs button:focus-visible{outline:3px solid #FFB020}.small{color:#A2AABD;font-size:14.500px;margin-top:36px}[hidden]{display:none!important}
+video{display:block;width:100%;height:auto;aspect-ratio:9/16;border-radius:24px;background:#1b1f2c}b{font-weight:800}li a{color:#FFB020}.tabs{display:flex;background:#1B1F2C;border-radius:26px;padding:4px;margin-top:28px}.tabs button{flex:1;min-height:48px;border:0;border-radius:24px;background:none;color:#C9CFDD;font:800 17px M,system-ui,sans-serif}.tabs button[aria-pressed=true]{background:#F3F5FB;color:#0F111A}.tabs button:focus-visible{outline:3px solid #FFB020}.small{color:#A2AABD;font-size:14.500px;margin-top:36px}[hidden]{display:none!important}
 </style></head><body><main>
 <img src="icon.png" alt="Иконка приложения Лови"><h1>Лови</h1>
 <p class="lead">Скопировал ссылку в Instagram, YouTube или TikTok, и видео уже в галерее.</p>
@@ -29,6 +29,7 @@ b{font-weight:800}li a{color:#FFB020}.tabs{display:flex;background:#1B1F2C;borde
 <div id="inapp" class="note" hidden><b>Откройте страницу в Chrome.</b><br>Здесь файл может не скачаться. Нажмите кнопку ниже. Если не сработает, нажмите ⋮ или ⋯ вверху и выберите «Открыть в браузере».</div>
 <a class="btn" id="get" href="https://raw.githubusercontent.com/lisan-arabic/Moi_dolgi/skachat-video/Lovi.apk">Скачать для Android</a>
 <p class="meta" id="ver">Android 10 и новее, около 10 МБ</p>
+<div id="vid"><h2>Как это работает</h2><video controls playsinline preload="none" poster="poster.jpg" width="1080" height="1920" src="lovi.mp4"></video></div>
 <div id="how"><h2>Как установить</h2><ol>
 <li>Нажмите «Скачать для Android» и дождитесь загрузки.</li>
 <li>Откройте файл <b>Lovi.apk</b> из уведомления или из папки «Загрузки».</li>
@@ -36,7 +37,7 @@ b{font-weight:800}li a{color:#FFB020}.tabs{display:flex;background:#1B1F2C;borde
 <li>Нажмите «Установить». Play Защита может предупредить, что приложение не из магазина: решайте сами, доверяете ли вы тому, кто прислал ссылку.</li>
 <li>Откройте «Лови». Приложение само проведёт по разрешениям. </li></ol>
 <div class="note"><b>Сейчас бесплатно.</b><br>Позже приложение может стать платным, около 50 ₽ в месяц. Об этом предупредим заранее: ещё 30 дней всё будет работать бесплатно.</div></div></div>
-<p class="small">Скачивайте свои видео или те, на которые есть разрешение автора. Приложение не связано с Instagram, YouTube и TikTok. «Лови» анонимно считает, сколько телефонов им пользуется и сколько видео скачано. Ссылки и видео не передаются.</p>
+<p class="small">Скачивайте свои видео или те, на которые есть разрешение автора. Приложение не связано с Instagram, YouTube и TikTok. «Лови» анонимно считает, сколько телефонов им пользуется и сколько видео скачано. Ссылки и видео не передаются. <a href="privacy.html" style="color:inherit">Конфиденциальность</a></p>
 </main><script>
 var chrome=false,u=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1),app=/Instagram|FBAN|FBAV|Telegram|; wv\)/.test(u),$=function(i){return document.getElementById(i)};
 function tab(i){document.querySelector('.lead').textContent=i?'Нажали «Поделиться», и видео из Instagram, YouTube или TikTok сохранено на iPhone.':'Скопировал ссылку в Instagram, YouTube или TikTok, и видео уже в галерее.';$('ios').hidden=!i;$('android').hidden=i;$('ti').setAttribute('aria-pressed',i);$('ta').setAttribute('aria-pressed',!i)}
