@@ -7,7 +7,7 @@ img{width:92px;height:92px;display:block}h1{font-weight:800;font-size:46px;line-
 .btn{display:flex;align-items:center;justify-content:center;min-height:62px;margin:30px 0 10px;border-radius:31px;background:#FFB020;color:#171000;font-weight:800;font-size:19px;text-decoration:none}.btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .meta{color:#A2AABD;font-size:15px;text-align:center}.note{background:#1B1F2C;border-radius:20px;padding:18px 20px;margin-top:26px}h2{font-weight:800;font-size:22px;margin:42px 0 14px}
 ol{padding:0;list-style:none;counter-reset:n}li{counter-increment:n;padding:14px 0 14px 46px;position:relative;border-top:1px solid #2A3042}li:before{content:counter(n);position:absolute;left:0;top:13px;width:30px;height:30px;border-radius:50%;background:#2A3042;font-weight:800;font-size:15px;display:grid;place-items:center}
-video{display:block;width:100%;height:auto;aspect-ratio:9/16;border-radius:24px;background:#1b1f2c}b{font-weight:800}li a{color:#FFB020}.tabs{display:flex;background:#1B1F2C;border-radius:26px;padding:4px;margin-top:28px}.tabs button{flex:1;min-height:48px;border:0;border-radius:24px;background:none;color:#C9CFDD;font:800 17px M,system-ui,sans-serif}.tabs button[aria-pressed=true]{background:#F3F5FB;color:#0F111A}.tabs button:focus-visible{outline:3px solid #FFB020}.small{color:#A2AABD;font-size:14.500px;margin-top:36px}[hidden]{display:none!important}
+video{display:block;width:100%;height:auto;aspect-ratio:9/16;border-radius:24px;background:#1b1f2c}b{font-weight:800}li a{color:#FFB020}.tabs{display:flex;background:#1B1F2C;border-radius:26px;padding:4px;margin-top:28px}.tabs button{flex:1;min-height:48px;border:0;border-radius:24px;background:none;color:#C9CFDD;font:800 17px M,system-ui,sans-serif}.tabs button[aria-pressed=true]{background:#F3F5FB;color:#0F111A}.tabs button:focus-visible{outline:3px solid #FFB020}.small{color:#A2AABD;font-size:14.500px;margin-top:36px}#sheet{position:fixed;inset:0;z-index:5;background:rgba(5,7,14,.72);display:flex;align-items:flex-end}#sheet>div{width:100%;max-width:520px;margin:0 auto;background:#1B1F2C;border-radius:30px 30px 0 0;padding:26px 22px calc(26px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto;animation:up .32s cubic-bezier(.2,.9,.25,1)}@keyframes up{from{transform:translateY(60%);opacity:0}}@media(prefers-reduced-motion:reduce){#sheet>div{animation:none}}#sheet h2{margin:0 0 8px;font-size:26px}#sheet li:last-child{padding-bottom:4px}#sheet .btn{margin:18px 0 0;width:100%;border:0;font-family:inherit;cursor:pointer;background:#2A3042;color:#F3F5FB}#sheet .again{display:block;text-align:center;padding:14px 0 0;color:#C9CFDD}[hidden]{display:none!important}
 </style></head><body><main>
 <img src="icon.png" alt="Иконка приложения Лови"><h1>Лови</h1>
 <p class="lead">Скопировал ссылку в Instagram, YouTube или TikTok, и видео уже в галерее.</p>
@@ -27,23 +27,27 @@ video{display:block;width:100%;height:auto;aspect-ratio:9/16;border-radius:24px;
 <p class="small">Ссылки, кроме YouTube, команда отправляет на сервер aiodownloader.io. Для обычных открытых видео входить в аккаунт не нужно, и пароли там лучше не вводить. Если кнопка перестанет работать, <a href="https://routinehub.co/shortcut/26917/" style="color:inherit">свежая версия здесь</a>.</p></div>
 <div id="android">
 <div id="inapp" class="note" hidden><b>Откройте страницу в Chrome.</b><br>Здесь файл может не скачаться. Нажмите кнопку ниже. Если не сработает, нажмите ⋮ или ⋯ вверху и выберите «Открыть в браузере».</div>
-<a class="btn" id="get" href="https://raw.githubusercontent.com/lisan-arabic/Moi_dolgi/skachat-video/Lovi.apk">Скачать для Android</a>
+<a class="btn" id="get" href="Lovi.apk" download="Lovi.apk">Установить на Android</a>
 <p class="meta" id="ver">Android 10 и новее, около 10 МБ</p>
 <div id="vid"><h2>Как это работает</h2><video controls playsinline preload="none" poster="poster.jpg" width="1080" height="1920" src="lovi.mp4"></video></div>
 <div id="how"><h2>Как установить</h2><ol>
-<li>Нажмите «Скачать для Android» и дождитесь загрузки.</li>
-<li>Откройте файл <b>Lovi.apk</b> из уведомления или из папки «Загрузки».</li>
-<li>Если телефон запретит установку, нажмите «Настройки», разрешите её для браузера и вернитесь назад.</li>
-<li>Нажмите «Установить». Play Защита может предупредить, что приложение не из магазина: решайте сами, доверяете ли вы тому, кто прислал ссылку.</li>
-<li>Откройте «Лови». Приложение само проведёт по разрешениям. </li></ol>
+<li>Нажмите «Установить на Android». Загрузка начнётся сразу.</li>
+<li>Когда файл загрузится, нажмите <b>«Открыть»</b> внизу экрана или в уведомлении. Искать его в папках не нужно.</li>
+<li>Нажмите <b>«Установить»</b>. В первый раз телефон попросит разрешить установку из браузера: включите переключатель и вернитесь назад.</li>
+<li>Play Защита может предупредить, что приложение не из магазина: решайте сами, доверяете ли вы тому, кто прислал ссылку.</li></ol>
 <div class="note"><b>Сейчас бесплатно.</b><br>Позже приложение может стать платным, около 50 ₽ в месяц. Об этом предупредим заранее: ещё 30 дней всё будет работать бесплатно.</div></div></div>
 <p class="small">Скачивайте свои видео или те, на которые есть разрешение автора. Приложение не связано с Instagram, YouTube и TikTok. «Лови» анонимно считает, сколько телефонов им пользуется и сколько видео скачано. Ссылки и видео не передаются. <a href="privacy.html" style="color:inherit">Конфиденциальность</a></p>
-</main><script>
+</main><div id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh" hidden><div><h2 id="sh">Загрузка началась</h2><p class="lead" style="font-size:17px">Осталось два нажатия:</p><ol style="margin-top:14px">
+<li><b>«Открыть»</b> внизу экрана или в уведомлении, когда файл загрузится. Если браузер спросит, скачать ли файл, согласитесь.</li><li><b>«Установить»</b>. В первый раз телефон попросит разрешить установку из браузера: включите переключатель и вернитесь назад.</li></ol>
+<button class="btn" type="button" id="ok">Понятно</button><a class="again" href="Lovi.apk" download="Lovi.apk">Загрузка не началась? Скачать ещё раз</a></div></div><script>
 var chrome=false,u=navigator.userAgent,ios=/iPhone|iPad|iPod/.test(u)||(/Macintosh/.test(u)&&navigator.maxTouchPoints>1),app=/Instagram|FBAN|FBAV|Telegram|; wv\)/.test(u),$=function(i){return document.getElementById(i)};
 function tab(i){document.querySelector('.lead').textContent=i?'Нажали «Поделиться», и видео из Instagram, YouTube или TikTok сохранено на iPhone.':'Скопировал ссылку в Instagram, YouTube или TikTok, и видео уже в галерее.';$('ios').hidden=!i;$('android').hidden=i;$('ti').setAttribute('aria-pressed',i);$('ta').setAttribute('aria-pressed',!i)}
 $('ti').onclick=function(){tab(true)};$('ta').onclick=function(){tab(false)};tab(ios||location.hash==='#iphone');
-if(app&&/Android/.test(u)){$('inapp').hidden=false;chrome=true;$('get').textContent='Открыть в Chrome';$('get').href='intent://'+location.host+location.pathname+'#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(location.href)+';end'}
+if(app&&/Android/.test(u)){$('inapp').hidden=false;chrome=true;$('get').removeAttribute('download');$('get').textContent='Установить через Chrome';$('get').href='intent://'+location.host+location.pathname+'?go=1#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url='+encodeURIComponent(location.href)+';end'}
 function tap(w){try{fetch('https://bdsfbibhqbsnmfjclqlv.supabase.co/rest/v1/rpc/lovi_tap',{method:'POST',keepalive:true,headers:{apikey:'sb_publishable_yoEt__dLjfCV-DzZmbPWbQ_wXg_68nf','Content-Type':'application/json'},body:JSON.stringify({p_what:w})}).catch(function(){})}catch(e){}}
-$('get').addEventListener('click',function(){if(!chrome)tap('apk')});document.querySelector('#ios .btn').addEventListener('click',function(){tap('ios')});
-fetch('https://raw.githubusercontent.com/lisan-arabic/Moi_dolgi/skachat-video/version.json').then(function(r){return r.json()}).then(function(j){$('ver').textContent='Версия '+j.name+', Android 10 и новее, около 10 МБ';if(!chrome&&j.url.indexOf('https://raw.githubusercontent.com/lisan-arabic/')===0)$('get').href=j.url}).catch(function(){});
+function sheet(on){$('sheet').hidden=!on;if(on)$('ok').focus();else $('get').focus()}
+$('get').addEventListener('click',function(){if(!chrome){tap('apk');setTimeout(function(){sheet(true)},350)}});$('ok').onclick=function(){sheet(false)};$('sheet').onclick=function(e){if(e.target===this)sheet(false)};document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('sheet').hidden)sheet(false)});
+if(/[?&]go=1/.test(location.search)&&/Android/.test(u)&&!chrome){history.replaceState(null,'',location.pathname);setTimeout(function(){$('get').click()},600)}
+;document.querySelector('#ios .btn').addEventListener('click',function(){tap('ios')});
+fetch('version.json').then(function(r){return r.json()}).then(function(j){$('ver').textContent='Версия '+j.name+', Android 10 и новее, около 10 МБ'}).catch(function(){});
 </script></body></html>
