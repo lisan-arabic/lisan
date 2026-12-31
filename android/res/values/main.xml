@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Перевал</string>
+  <style name="Game" parent="@android:style/Theme.Material.NoActionBar.Fullscreen">
+    <item name="android:windowBackground">@color/ink</item>
+    <item name="android:colorPrimary">@color/ink</item>
+    <item name="android:colorPrimaryDark">@color/ink</item>
+    <item name="android:navigationBarColor">@color/ink</item>
+  </style>
+  <color name="ink">#14191c</color>
+</resources>

@@ -1,0 +1,11 @@
+import {open} from './lib.mjs';
+const {b,p,er}=await open(process.argv[2],'{"gq":2,"ver":99,"own":[0,9],"car":9,"color":7,"pts":4200,"up":{"0":[1,2,0,0],"9":[2,1,0,0]}}',{width:844,height:390},{hasTouch:true,isMobile:true,deviceScaleFactor:2});
+const f=()=>p.evaluate(()=>{for(let i=0;i<3;i++)__g.step(1/60)});let n=0;const shot=async()=>{await f();await p.screenshot({path:`/tmp/g${n++}.png`})};
+await shot();await p.click('#gar');await shot();
+const pts=()=>p.evaluate(()=>[__g.S.pts,JSON.stringify(__g.S.up),JSON.stringify(__g.S.lk)]);
+await p.click('#gl .up:nth-of-type(5) .buy');console.log('турбо куплено',await pts());
+await p.click('#gtb button:nth-child(3)');await p.click('#vl .seg:nth-of-type(1) button:nth-child(7)');console.log('примерка, очки не тронуты',await pts());await shot();
+await p.click('#vl .big.y');console.log('купил кузов',await pts());
+await p.click('#vl .seg >> nth=3 >> button:nth-child(4)');console.log('не купил крыло',await pts());await p.click('#gtb button:nth-child(4)');await shot();
+await p.click('#garage .back');console.log(await p.evaluate(()=>JSON.stringify(__g.S.lk)));
+console.log(er.filter(e=>!/resource/.test(e)));await b.close();

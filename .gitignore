@@ -1,0 +1,11 @@
+node_modules/
+dist/
+__pycache__/
+*.jks
+*.keystore
+*parol*
+kluch*/
+android/build/
+*.png.tmp
+test/tmp_*
+test/pals_m.mjs

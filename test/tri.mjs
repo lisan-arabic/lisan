@@ -1,0 +1,4 @@
+import {open} from './lib.mjs';
+const {b,p,er}=await open(process.argv[2],`{"gq":${process.argv[3]||2}}`,{width:800,height:360},{hasTouch:true,isMobile:true,deviceScaleFactor:2.5});
+for(const t of (process.argv[4]||'0,1,3').split(',').map(Number))console.log(t,await p.evaluate(t=>{const g=__g;g.R.render=()=>{};g.offline({track:t,gm:0,laps:1,wx:0});for(let i=0;i<400;i++)g.step(1/60);const by={};g.world.group.traverse(o=>{if(!o.isMesh)return;const n=(o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count)/3|0,c=o.isInstancedMesh?o.count:1,k=(o.isInstancedMesh?'I':'M')+n+(o.castShadow?'s':'');const q=by[k]||(by[k]=[0,0,0]);q[0]++;q[1]+=c;q[2]+=n*c});return Object.entries(by).sort((a,b)=>b[1][2]-a[1][2]).slice(0,12).map(([k,v])=>k+' meshes='+v[0]+' n='+v[1]+' tri='+v[2]).join('\n')},t));
+await b.close();
