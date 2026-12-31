@@ -1,0 +1,5 @@
+/version.json
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-store
+/Pereval.html
+  Access-Control-Allow-Origin: *
