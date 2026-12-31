@@ -34,6 +34,7 @@ function tap(w){try{fetch('https://bdsfbibhqbsnmfjclqlv.supabase.co/rest/v1/rpc/
 function sheet(on){$('sheet').hidden=!on;if(on)$('ok').focus();else $('get').focus()}
 $('get').addEventListener('click',function(){if(!chrome){tap('apk');setTimeout(function(){sheet(true)},350)}});$('ok').onclick=function(){sheet(false)};$('sheet').onclick=function(e){if(e.target===this)sheet(false)};document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!$('sheet').hidden)sheet(false)});
 if(!/[?&]go=1/.test(location.search)){tap('view');if(ios)tap('iview');try{if(!localStorage.lovi){localStorage.lovi='1';tap('new')}}catch(e){}}
+if(ios)location.replace('ios/');
 if(/[?&]go=1/.test(location.search)&&/Android/.test(u)&&!chrome){history.replaceState(null,'',location.pathname);setTimeout(function(){$('get').click()},600)}
 ;
 fetch('version.json').then(function(r){return r.json()}).then(function(j){$('ver').textContent='Версия '+j.name+', Android 10 и новее, около 10 МБ'}).catch(function(){});
