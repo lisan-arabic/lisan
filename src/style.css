@@ -1828,3 +1828,9 @@ html:not(.wide) #dres .two2 { grid-template-columns: 1fr; }
 #wms p { margin: 0; font: 500 14px/1.35 system-ui; } #wmk { color: var(--dim); } #wms .big { flex: none; min-height: 44px; }
 #wms .key { color: var(--dim); font-size: 12.5px; line-height: 2; } .key i { display: inline-grid; place-items: center; width: 20px; height: 20px; margin: 0 3px 0 5px; border-radius: 50%; color: #0b1318; font: 700 12px system-ui; }
 html:not(.wide) #wmap { flex-direction: column; justify-content: flex-start; } html:not(.wide) #wmc { height: auto; width: min(100%, 56vh); max-width: none; } html:not(.wide) #wms { width: 100%; }
+/* ---------- эталонная машина: открыть и включить */
+#heroTools { position: fixed; z-index: 4; right: calc(14px + var(--sr)); top: 50%; transform: translateY(-50%); display: grid; gap: 7px; }
+#heroTools[hidden] { display: none; }
+#heroTools button { min-width: 96px; min-height: 42px; padding: 0 12px; border-radius: 13px; border: 1px solid #ffffff26; background: #0d171dd9; color: #fff; font: 600 14px system-ui; }
+#heroTools button[aria-pressed="true"] { background: var(--tape); color: #14181a; }
+html:not(.wide) #heroTools { top: auto; bottom: 46%; transform: none; }

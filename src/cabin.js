@@ -67,12 +67,13 @@ void main(){vec2 p=vec2(u.x*asp,u.y);vec2 A=vec2(asp*.40,-.03),B=vec2(asp*.86,-.
     if (!wheel?.children.length) return;
     const g = new qe(),
       leather = new ye({ color: 0x17191b, roughness: 0.62 }),
-      cloth = new ye({ color: 0x2b3944, roughness: 0.9 }),
+      cloth = new ye({ color: 0x20262b, roughness: 0.9 }),
       glove = GLOVE(),
-      R = trims29[ud.modelIndex][2] * 0.91,
+      R = cab.userData.R ?? trims29[ud.modelIndex][2] * 0.91,
+      tilt = cab.userData.tilt ?? 0.38,
       hands = [1, -1].map((side) => {
         const h = new qt(glove, leather),
-          arm = new qt(new Jt(0.033, 0.05, 1, 12), cloth),
+          arm = new qt(new Jt(0.03, 0.044, 1, 14), cloth),
           cuff = new qt(new Jt(0.036, 0.036, 0.05, 12), leather);
         g.add(h, arm, cuff);
         return { side, h, arm, cuff };
@@ -106,7 +107,7 @@ void main(){vec2 p=vec2(u.x*asp,u.y);vec2 A=vec2(asp*.40,-.03),B=vec2(asp*.86,-.
     glass.renderOrder = 7;
     g.add(glass);
     cab.add(g);
-    set = { g, cab, wheel, R, hands, mirror, face, glass, eye, turn: 0, move: 0, lever: new D(0, wheel.position.y + 0.02, wheel.position.z - 0.09) };
+    set = { g, cab, wheel, R, tilt, hands, mirror, face, glass, eye, turn: 0, move: 0, lever: new D(0, wheel.position.y + 0.02, wheel.position.z - 0.09) };
   }
   function drop() {
     set && (set.cab.remove(set.g), set.g.traverse((o) => o.isMesh && (o.geometry.dispose(), o.material.dispose())));
@@ -130,8 +131,8 @@ void main(){vec2 p=vec2(u.x*asp,u.y);vec2 A=vec2(asp*.40,-.03),B=vec2(asp*.86,-.
     s.move += (Math.min(1, go * 1.5) - s.move) * Math.min(1, dt * 22);
     for (const h of s.hands) {
       const at = (h.side > 0 ? 0.62 : Math.PI - 0.62) - 0 + s.turn * 1;
-      a1.set(Math.cos(at) * s.R, Math.sin(at) * s.R, 0).applyEuler(new s.wheel.rotation.constructor(0.38, 0, 0)).add(s.wheel.position);
-      q1.setFromEuler(new s.wheel.rotation.constructor(0.38, 0, at, "XYZ"));
+      a1.set(Math.cos(at) * s.R, Math.sin(at) * s.R, 0).applyEuler(new s.wheel.rotation.constructor(s.tilt, 0, 0)).add(s.wheel.position);
+      q1.setFromEuler(new s.wheel.rotation.constructor(s.tilt, 0, at, "XYZ"));
       if (h.side < 0 && s.move > 0.01) {
         a2.copy(s.lever);
         a1.lerp(a2, s.move);

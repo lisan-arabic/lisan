@@ -5316,6 +5316,10 @@ function cockpit29(n,dt,xt,s,beam,hub,base,metal,dark,seat,addBox,pad){
 }
 
 function Cu(n, t, e = 0, i, s = 0) {
+  const c = Cu0(n, t, e, i, s);
+  return n === Hero.FOR && Hero.ready && !Go(i)[5] ? Hero.dress(c, n, s) : c;
+}
+function Cu0(n, t, e = 0, i, s = 0) {
   const outlets28=[];
   Vo = s;
   let r = Go(i),
@@ -7280,6 +7284,7 @@ material.clearcoat*=(1.-dirt)*(1.-max(scr,bare));
       red: rt,
       own: N,
       glow: At,
+      hero: { rim: rimCol, cal: CALIP[r[20]], lamp: r[12] ? lampCol : null },
       beams,
       sig,
       flame: ct,
@@ -7807,7 +7812,7 @@ var Gr = new D(),
       for (let h of l.glow)
         h.material.opacity = c ? 0.72 : l.night ? 0.42 : 0.07;
       if((this===F||this.hum)&&H.view){needles28(l,this.vf,this.rpm);l.cab.userData.map29?.(this)}
-      ((l.cab.userData.st.rotation.z = this.st * 1.9),
+      ((l.cab.userData.st.rotation.z = this.st * 1.9), l.cab.userData.tick?.(),
         fire28(l.flame,!!this.boost,t,this.vf));
     }
   };
@@ -8763,7 +8768,7 @@ function Vl(n) {
     return;
   Zn = n;
   let e = n == 1 || n == 2;
-  ((Qo = 0), ($s = 0), (nightK = 0));
+  ((Qo = 0), ($s = 0), (nightK = 0), (envAt = 0));
   let i = e && t.snow;
   ((jr = e && !i ? 1 : 0),
     (Hp = jr),
@@ -8926,7 +8931,8 @@ const bolt = (() => {
 })();
 let boltAt = 0,
   skyLeft = 0,
-  skyTick = 0;
+  skyTick = 0,
+  envAt = 0;
 window.__bolt = bolt;
 var G_ = [2.2, 4.6, 13.1, 21.8];
 function $_(n) {
@@ -8957,6 +8963,9 @@ function $_(n) {
         Vu(day);
       }
       (Ou += n) > 12 && Ee > 1 && tm();
+      // отражения на машинах темнеют вместе с небом
+      const sum = day + dark;
+      if (Math.abs(sum - envAt) > 0.14) ((envAt = sum), tm());
     }
     {
       const b = $s > 0.45 && Zn == 2 && en == "race" && !hs;
@@ -10959,7 +10968,9 @@ function Gi() {
   revved = H.car;
   showroom.fog = te.fog;
   if (Nn) releaseVehicle(Nn);
+  Hero.garage = 1;
   Nn = Cu(H.car, Xr[H.color], H.track, wornLook(), 0);
+  Hero.garage = 0;
   placeCar(W("#garage").hidden);
   Lu = 0.87;
   spinResume = performance.now() + 2600;
@@ -13473,6 +13484,7 @@ function Fm(n) {
   (Nm(e), IM(t));
 }
 function Nm(n) {
+  Hero.tick(n);
   if (en === "drag") return void Drag.step(n);
   if (en !== "race" && Nn) {
     vM(n);
@@ -13690,6 +13702,9 @@ window.__back = () => {
   return back ? (back.click(), !0) : !1;
 };
 window.__g = {
+  get car() {
+    return Nn;
+  },
   day: () => ec().d,
   get p2() {
     return Ot;
@@ -13738,6 +13753,8 @@ window.__g = {
   } catch {}
   try {
     await decodeMountain();
+    // старый телефон без распаковщика просто оставит прежнюю машину
+    await Hero.load().catch(() => {});
     (yi(),
       js(),
       oo(H.track),

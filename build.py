@@ -18,7 +18,7 @@ def asset(m):
     return base64.b64encode((root / "assets" / m[1]).read_bytes()).decode()
 
 
-js = read("vendor/three.js") + ";" + read("src/update.js") + read("src/engine.js") + read("src/game.js") + read("src/parts.js") + read("src/drag.js") + read("src/talk.js") + read("src/cabin.js") + read("src/world.js")
+js = read("vendor/three.js") + ";" + read("src/update.js") + read("src/engine.js") + read("src/game.js") + read("src/parts.js") + read("src/drag.js") + read("src/talk.js") + read("src/cabin.js") + read("src/world.js") + read("src/hero.js")
 js = js.replace("__VER__", str(VER)).replace("__NOTES__", json.dumps(rel["notes"], ensure_ascii=False))
 js = js.replace("</script", "<\\/script")
 html = read("src/layout.html").replace("@@CSS@@", read("src/style.css"))
