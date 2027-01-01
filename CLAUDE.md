@@ -50,3 +50,10 @@
 ## 25
 - Страница установки: web/index.html, адрес https://lisan-arabic.github.io/lisan/pereval/ (папка pereval в ветке main, сайт GitHub Pages). Android сразу скачивает Pereval.apk, iPhone получает подсказку «На экран Домой», сама игра лежит в pereval/play/. На том же сайте живут другие приложения владельца (LISAN, Лови): чужие папки и кэши не трогать, свои кэши только с именем pereval-.
 - Выпуск одной командой: tools/publish.sh (ветка pereval и папка pereval в main).
+
+## 48
+- src/big.js: остров «Большой край» (Fe[-1], I.track -1, ne.big). bigCore(buf) чистый расчёт без внешних имён: его текст уходит в фоновый поток, поэтому не используй в нём функции игры. ground(x,z) высота, road(x,z) ближайшая дорога (d до края полотна, h до асфальта, bd мост), tree/bush/rock по клеткам, tile плитка рельефа. Физика (Big.h) считает ту же сетку 6,25 м, что и картинка.
+- Плитки: дерево квадратов, L0 250 м … L6 16 км, this.fine решает, как далеко подробные. Секторы 1 × 1 км (bigSector): дороги, мосты, отбойники, фонари, дома; грузятся с 900 м, уходят с 1300 м вместе с преградами. Места: places33 на подставном мире.
+- h(x,z,y): третий параметр высота машины, иначе под мостом вернётся мост.
+- Данные: cd tools/world && gcc -O2 -shared -fPIC core.c -o /tmp/core.so -lm && python3 gen.py ../../assets/w-island.bin /tmp/isl.png (numpy, Pillow).
+- Проверки без браузера: test/soft (gen.py собирает привязку GLES, s.sh запускает): drive, hit, step, ui, mem, net.sh, ctl, bots.

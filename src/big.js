@@ -529,7 +529,7 @@ var Big = class {
   lod(a, b) { this.stream(a, b); }
   stream(a, b, hurry) {
     this.frame++;
-    const k = [0.62, 0.75, 1][be.tier];
+    const k = [0.52, 0.75, 1][be.tier];
     this.fine = k;
     this.eyes = [[a.x, a.z, 0]];
     b && this.eyes.push([b.x, b.z, 0]);
