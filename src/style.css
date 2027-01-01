@@ -1802,3 +1802,13 @@ html:not(.wide) #dres .two2 { grid-template-columns: 1fr; }
 #tkg div { justify-self: start; max-width: 88%; padding: 6px 12px; border-radius: 12px; background: #ffffff14; font: 500 15px/1.3 system-ui; overflow-wrap: anywhere; } #tkg div.my { justify-self: end; background: #ffc24d2e; }
 #tkg b { display: block; font: 600 12px system-ui; color: var(--dim); }
 #tkf { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } #tkf li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 500 14px system-ui; } #tkf button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: #ffffff17; color: inherit; font: 600 13px system-ui; }
+
+/* ---------- ручная коробка и помощники */
+#aid { display: inline-block; font: 700 12px system-ui; font-style: normal; color: #ffb52e; min-width: 0; }
+#aid:empty { display: none; }
+#pad > b.gb { --w: 56px; right: calc(20px + var(--sr)); bottom: calc(126px * var(--k) + 16px + var(--sb)); font: 700 calc(28px * var(--k)) system-ui; }
+#pad > #gdn { right: calc(28px + 56px * var(--k) + var(--sr)); }
+.ped #pad > #gup { right: calc(126px * var(--k) + 20px + var(--sr)); } .ped #pad > #gdn { right: calc(190px * var(--k) + 20px + var(--sr)); }
+.lefty #pad > b.gb { right: auto; left: calc(28px + 56px * var(--k) + var(--sl)); } .lefty #pad > #gdn { left: calc(20px + var(--sl)); right: auto; }
+.lefty.ped #pad > #gup { right: auto; left: calc(190px * var(--k) + 20px + var(--sl)); } .lefty.ped #pad > #gdn { right: auto; left: calc(126px * var(--k) + 20px + var(--sl)); }
+.touch.incab #sp { display: none; }

@@ -5141,7 +5141,7 @@ function cockpit29(n,dt,xt,s,beam,hub,base,metal,dark,seat,addBox,pad){
  stripe.push($t([-.012,R,0],[.012,R,0],.0185));
  for(const k of [-1,1])stripe.push($t([0,.012,-.041],[k*.012,-.009,-.041],.0027));
  for(const [a,m] of [[rim,materials[3]],[spokes,dark],[trim,metal],[stripe,materials[2]]])wheel.add(new qt($e(a.map(Li)),m));
- wheel.position.set(B,P-.39,Q+.34);wheel.scale.setScalar(.91);wheel.rotation.x=.38;dt.add(wheel);
+ wheel.position.set(B,P-.355-Math.max(0,R-.16)*.95,Q+.345);wheel.scale.setScalar(.91);wheel.rotation.x=.38;dt.add(wheel);
  dt.userData.st=wheel;dt.userData.gauges=[];
  if(s)return;
  const color='#'+accent.toString(16).padStart(6,'0');
@@ -5195,7 +5195,12 @@ function cockpit29(n,dt,xt,s,beam,hub,base,metal,dark,seat,addBox,pad){
     ctx.fillStyle='#aac3cd';ctx.font='14px sans-serif';ctx.fillText(k?'RPM':'KM/H',x,126);
    }
    ctx.fillStyle='#f5fbff';ctx.font='bold 73px sans-serif';ctx.fillText(String(speed),256,103);
-   ctx.fillStyle=color;ctx.font='bold 19px sans-serif';ctx.fillText('КМ/Ч',256,135);
+   ctx.fillStyle=color;ctx.font='bold 19px sans-serif';ctx.fillText('КМ/Ч',256,130);
+   {
+    const me=en==="race"&&F?.mesh.userData.cab===dt?F:null;
+    if(me){const t=me.limit?"↑":I.t<(I.aidT||-9)?I.aidN:"";ctx.fillStyle='#f5fbff';ctx.font='bold 27px sans-serif';ctx.fillText(me.vf<-.6?"R":String(me.gear||1),mode===2?470:226,mode===2?100:40);
+     if(t){ctx.fillStyle='#ffb52e';ctx.font='bold 22px sans-serif';ctx.fillText(t,mode===2?50:280,mode===2?98:38)}}
+   }
    if(mode===1){ctx.strokeStyle=color;ctx.strokeRect(172,14,168,132)}
    tex.needsUpdate=true;
  };
@@ -6654,6 +6659,7 @@ function Cu(n, t, e = 0, i, s = 0) {
       },
       k: { value: 0 },
       rb: { value: 1 },
+      g: { value: 0 },
       c: { value: Uu.none },
       d: { value: Array.from({ length: 8 }, () => new Le(0, 0, 0, 0)) },
     },
@@ -6772,6 +6778,7 @@ varying vec3 vO,vNO;uniform float uHp,uCk,uRb,uDir,uWet;uniform vec4 uTop;unifor
       (B) => {
         let P = Fe[e].mud;
         ((B.uniforms.uD = N.d),
+          (B.uniforms.uG = N.g),
           (B.uniforms.uS = N.s),
           (B.uniforms.uS2 = N.s2),
           (B.vertexShader = B.vertexShader
@@ -6789,12 +6796,12 @@ vO=position;vNO=normal;vDn=0.;for(int i=0;i<8;i++){if(uD[i].w>.3){vec3 e=positio
             .replace(
               "#include <common>",
               `#include <common>
-varying vec3 vO,vNO;varying float vDn;uniform float uS;uniform vec3 uS2;uniform vec4 uD[8];float dirt,scr,bare;` + Or,
+varying vec3 vO,vNO;varying float vDn;uniform float uS,uG;uniform vec3 uS2;uniform vec4 uD[8];float dirt,scr,bare;` + Or,
             )
             .replace(
               "#include <color_fragment>",
               `#include <color_fragment>
-{float q=vN(vO*5.)*.55+vN(vO*17.)*.45;dirt=(1.-smoothstep(.34,.92,vO.y+(q-.5)*.55))*.49*step(-.6,vNO.y);${Fe[e].snow ? "dirt=max(dirt*.7,smoothstep(.62,.95,normalize(vNO).y)*smoothstep(.4,.62,q));" : "dirt=max(dirt,smoothstep(.6,1.,vNO.y)*q*.07);"}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${P})*(.75+.5*q),dirt);
+{float q=vN(vO*5.)*.55+vN(vO*17.)*.45;dirt=(1.-smoothstep(.34,.92+uG*.75,vO.y+(q-.5)*(.55+uG*.5)))*(.3+uG*.62)*step(-.6,vNO.y);${Fe[e].snow ? "dirt=max(dirt*.7,smoothstep(.62,.95,normalize(vNO).y)*smoothstep(.4,.62,q));" : "dirt=max(dirt,smoothstep(.6,1.,vNO.y)*q*.07);"}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(${P})*(.75+.5*q),dirt);
 scr=0.;bare=0.;for(int i=0;i<8;i++){if(uD[i].w>0.){vec3 e=vO-uD[i].xyz;e.z*=.55;float m=(1.-smoothstep(.1,.34+.3*uD[i].w,length(e)))*min(1.,.45+uD[i].w);float a=vN(vec3(vO.x*5.,vO.y*62.+vO.z*5.,vO.z*2.6+float(i)*7.)),b=vN(vec3(vO.x*7.,vO.y*21.-vO.z*3.,vO.z*3.4+float(i)*3.));scr=max(scr,m*smoothstep(.52,.6,a));bare=max(bare,m*smoothstep(.66,.74,b));}}
 {float st=0.;float ax=abs(vO.x);if(uS>.5){if(uS<1.5)st=step(.09,ax)*step(ax,.27)*step(.35,abs(vNO.y)+abs(vNO.z)*.9);else if(uS<2.5){float d=fract((vO.z+vO.y*.9)*.62);st=step(.55,abs(vNO.x))*(step(.1,d)*step(d,.3)+step(.36,d)*step(d,.42));}else if(uS<3.5)st=step(vO.z,-.25)*mod(floor(vO.z*5.)+floor(vO.y*5.)+floor((vO.x+3.)*5.*step(abs(vNO.x),.6)),2.);else if(uS<4.5){float w=abs(fract(vO.y*3.2+vO.x*2.1)-.5)*2.;st=smoothstep(0.,.04,vO.z-(-.1+w*1.15+.25*vN(vO*3.)));}else if(uS<5.5)st=smoothstep(.52,.54,vN(vO*2.4));
  else if(uS<6.5){float q=abs(fract(vO.z*.85)-.5)*4.-1.,d=abs(vO.y-.82-.13*q);st=max(step(d,.05),step(abs(d-.1),.012))*step(.45,abs(vNO.x));}
@@ -7125,6 +7132,26 @@ material.clearcoat*=(1.-dirt)*(1.-max(scr,bare));
       (Y.position.set(B * tt, Gt, bendAt(tt, Gt, Ut)), h.add(Y));
     }
   }
+  const sig = [1, -1].map((side) => {
+    const g = new qe(),
+      bulbs = [
+        [side * (tt + 0.1), Gt - 0.085, 1],
+        [side * (backX + 0.03), backY - 0.085, -1],
+      ].map(([x, y, d]) => new Ze(0.1, 0.035, 0.03).translate(x, y, bendAt(x, y, d > 0 ? Ut : lt) + d * 0.012));
+    g.add(new qt($e(bulbs.map(Li)), new Mn({ color: "#ffa21c", fog: !1 })));
+    for (const d of [1, -1]) {
+      const q = new Ls(_p("#ff9416")),
+        x = d > 0 ? side * (tt + 0.1) : side * (backX + 0.03),
+        y = (d > 0 ? Gt : backY) - 0.085;
+      q.scale.setScalar(0.72);
+      q.material.opacity = 0.95;
+      q.position.set(x, y, bendAt(x, y, d > 0 ? Ut : lt) + d * 0.08);
+      g.add(q);
+    }
+    g.visible = !1;
+    h.add(g);
+    return g;
+  });
   const ct=jets28(outlets28,r[21]);
   return (
     (ct.visible = !1),
@@ -7143,6 +7170,7 @@ material.clearcoat*=(1.-dirt)*(1.-max(scr,bare));
       red: rt,
       own: N,
       glow: At,
+      sig,
       flame: ct,
       night: L,
     }),
@@ -7151,14 +7179,39 @@ material.clearcoat*=(1.-dirt)*(1.-max(scr,bare));
 }
 // Пять передач: обороты падают при переключении, тяга зависит от оборотов.
 const GEARS = [0, 0.17, 0.34, 0.54, 0.76, 1.2];
+// Привод: a полный, r задний, f передний.
+const DRIVE = ["a", "a", "f", "r", "a", "a", "r", "f", "r", "r", "r"],
+  DRIVES = { a: "полный", r: "задний", f: "передний" };
+const byHand = (car) => car === F && Zt.gb === 1 && !Zt.td && !Ot && !(car.fin > 0);
 function gearbox(car, t) {
   const e = Math.min(1.15, Math.abs(car.vf) / car.C.top);
   let g = car.gear || 1;
+  car.limit = 0;
   car.shift = Math.max(0, (car.shift || 0) - t);
   if (car.vf < -0.6) {
     car.gear = 0;
     car.rpm = Math.min(1, 0.3 + e * 3);
     return 1;
+  }
+  if (byHand(car)) {
+    const w = car.wantG || 0;
+    car.wantG = 0;
+    if (w > 0 && g < 5) (g++, (car.shift = car.C.shiftT * 0.7));
+    // вниз не даёт, если мотор раскрутится выше предела
+    else if (w < 0 && g > 1) e < GEARS[g - 1] * 1.1 ? (g--, (car.shift = 0.1)) : (car.deny = 1);
+    car.gear = g;
+    const lo = GEARS[g - 1], hi = GEARS[g],
+      q = (e - lo) / (hi - lo);
+    car.tb = Lt((car.tb || 0) + t * (car.inp.g && !car.inp.b ? 0.5 + 1.5 * (car.rpm || 0) : -2.6), 0, 1);
+    if (q > 1.06) {
+      // отсечка: мотор упёрся, дальше только следующая передача
+      car.limit = 1;
+      car.rpm = 0.97 + 0.03 * Math.sin(performance.now() / 22);
+      return -0.12 - (q - 1.06) * 2;
+    }
+    car.rpm = q >= 0 ? (g > 1 ? 0.52 + q * 0.48 : 0.25 + q * 0.75) : Math.max(0.2, (0.52 * e) / lo);
+    const turbo = 1 + car.C.tu * car.tb * Math.min(1, car.rpm * 1.3);
+    return turbo * (car.shift > 0 ? 0.35 : q >= 0 ? 0.92 + 0.3 * Math.sin(Math.PI * (0.18 + Math.min(1, q) * 0.72)) : Math.max(0.3, 1.08 * (e / lo) ** 1.3));
   }
   if (g < 5 && e > GEARS[g] * 1.02) (g++, (car.shift = car.C.shiftT));
   else if (g > 1 && e < GEARS[g - 1] * 0.86) g--;
@@ -7174,6 +7227,7 @@ function gearbox(car, t) {
     (car.shift > 0 ? 0.35 : 0.9 + 0.3 * Math.sin(Math.PI * (0.18 + r * 0.72)))
   );
 }
+const AIDS = { abs: 1, esp: 1, tcs: 1 };
 var Gr = new D(),
   Tu = new D(),
   zs = new D(),
@@ -7327,6 +7381,11 @@ var Gr = new D(),
       const onTrack = 1 - un(7.55, 9.55, this.dist);
       const traction = Wt(0.74, 1, onTrack);
       const pull = gearbox(this, t);
+      const drive = DRIVE[this.id] || "a",
+        aid = this === F ? Zt : AIDS;
+      let lock = 0,
+        wheelspin = 0;
+      this.aid = 0;
       let T = 0;
       if (C) {
         let et =
@@ -7336,7 +7395,14 @@ var Gr = new D(),
           (s.n && !s.b && this.nitro > 0 ? 1.24 : 1);
         (s.g &&
           !s.b &&
-          (A += i.acc * pull * (i.pk === 8 && A < 14 ? 1.25 : 1) * (1 + (this.draft || 0) * (i.pk === 9 ? 0.2 : 0.1)) * Math.max(-0.6, 1 - A / et) * t * (A < 8 ? 1.15 : 1)),
+          // Ведущие колёса держат не больше, чем позволяет дорога.
+          ((() => {
+            const hold = (drive === "a" ? 25 : drive === "r" ? 17.5 : 15.5) * e.gr * Wt(0.62, 1, onTrack) * (1 - 0.25 * Math.abs(this.st)),
+              need = i.acc * Math.max(0, pull) * 1.15 * Math.max(0, 1 - A / et);
+            if (need > hold && A > -0.5)
+              aid.tcs ? (this.aid |= 1) : (wheelspin = Math.min(1, (need / hold - 1) * 2.2 + 0.25));
+          })(),
+          A += i.acc * pull * (1 - 0.3 * wheelspin) * (aid.tcs || wheelspin ? 1 : 1.03) * (drive === "a" ? 1 : Wt(0.93, 1, onTrack)) * (i.pk === 8 && A < 14 ? 1.25 : 1) * (1 + (this.draft || 0) * (i.pk === 9 ? 0.2 : 0.1)) * Math.max(-0.6, 1 - A / et) * t * (A < 8 ? 1.15 : 1)),
           s.n && !s.b && this.nitro > 0 && s.g
             ? ((A += i.np * Math.max(0, 1 - A / (et * 1.05)) * t),
               (this.nitro = Math.max(
@@ -7348,7 +7414,9 @@ var Gr = new D(),
           void 0);
         if (s.b) {
           if (A > 0.14) {
-            A = Math.max(0, A - 21 * i.brk * e.gr * traction * t);
+            const slip = A > 6 && 21 * i.brk * (0.55 + 0.45 * Math.abs(this.st)) > 15 * e.gr;
+            slip && (aid.abs ? (this.aid |= 2) : (lock = 1));
+            A = Math.max(0, A - 21 * i.brk * e.gr * traction * (lock ? 0.8 : 1) * t);
             this.reverseWait = 0;
           } else if (driver && A > -0.45 && this.reverseWait < 0.31) {
             A = 0;
@@ -7365,7 +7433,9 @@ var Gr = new D(),
             ((this.st * Math.sign(A) * Math.min(ut * 0.13, 1.62)) /
               (1 + ut * 0.0135)) *
             i.steer *
-            (it ? 1.35 : 1);
+            (it ? 1.35 : 1) *
+            (lock ? 0.34 : 1) *
+            (drive === "f" ? 1 - 0.3 * wheelspin - (s.g && ut > 9 ? 0.035 : 0) : 1);
         let safeTurn =
           this.hum || this === F
             ? Lt(1 - Math.max(0, ut - 16) * 0.008, 0.72, 1)
@@ -7380,10 +7450,17 @@ var Gr = new D(),
             traction *
             (it ? 0.37 : 1) *
             (1 - (driver ? 0.36 : 0.16) * over) *
-            (s.g && !s.b && A < 13 && Math.abs(this.st) > 0.55 ? 0.86 : 1),
+            (s.g && !s.b && A < 13 && Math.abs(this.st) > 0.55 ? (drive === "r" ? 0.8 : drive === "f" ? 0.94 : 0.88) : 1) *
+            (drive === "f" ? 1 : 1 - (drive === "r" ? 0.5 : 0.25) * wheelspin) *
+            (aid.esp || A < 7 ? 1 : 1 - Math.max(over, un(0.35, 0.8, Math.abs(this.st))) * (drive === "r" ? (s.g ? 0.5 : 0.3) : drive === "a" ? (s.g ? 0.36 : 0.24) : 0.15)),
           Z = S;
         // Тормоз грузит перед: руль острее. Задняя ось в заносе помогает доворачивать.
         this.yr *= 1 + (load - 1) * Math.min(1, t * 9);
+        // Без ESP корма продолжает уходить, руль надо ловить самому.
+        if (Math.abs(S) > 3.2 && ut > 8)
+          aid.esp
+            ? over > 0.3 && (this.aid |= 4)
+            : (this.yr -= Lt(S, -14, 14) * (drive === "r" ? 0.2 : drive === "a" ? 0.13 : 0.07) * (s.g ? 1 : 0.6) * t);
         ((S *= Math.exp(-bt * t)),
           (T = Math.abs(Z)),
           // Шины только поворачивают скорость: часть уходит в тепло, лишняя не берётся.
@@ -7412,7 +7489,9 @@ var Gr = new D(),
       }
       if (
         ((this.nitro = Math.min(1, this.nitro + t * 0.022)),
-        (this.slide = T),
+        (this.slide = Math.max(T, lock ? 5.5 : 0, wheelspin > 0.3 ? 2 + 4 * wheelspin : 0)),
+        (this.lock = lock),
+        (this.wspin = wheelspin),
         (this.vx = o * A + a * S),
         (this.vz = a * A - o * S),
         C)
@@ -7577,7 +7656,17 @@ var Gr = new D(),
       ((l.body.position.y =
         (this.C.lift || 0) + (l.ride || 0) + this.sus - (this.air > 0.05 ? -0.07 : 0)),
         l.body.rotation.set(this.dive, 0, this.roll * -1),
-        (this.spin += (this.vf * t) / this.C.wr));
+        (this.spin += this.lock ? 0 : ((this.vf + (this.wspin && DRIVE[this.id] !== "r" ? 13 * this.wspin : 0)) * t) / this.C.wr),
+        (this.spinB = (this.spinB || 0) + (this.lock ? 0 : ((this.vf + (this.wspin && DRIVE[this.id] !== "f" ? 13 * this.wspin : 0)) * t) / this.C.wr)));
+      {
+        // Кузов пачкается на бездорожье и отмывается дождём.
+        const g = l.own?.g;
+        if (g && t) {
+          const v = Math.min(1, Math.abs(this.vf) / 20),
+            rain = (Zn === 1 || Zn === 2) && !this.world.T.snow;
+          g.value = Lt(g.value + t * v * (this.gnd ? (this.road ? 0.006 : 0.05) : 0) - (rain ? t * 0.012 : 0), 0, 1);
+        }
+      }
       for (let h of l.wheels) {
         let u = this.C.wr;
         if (this.air > 0.05) u -= 0.1;
@@ -7598,7 +7687,7 @@ var Gr = new D(),
                       Math.sin(this.st * 0.48),
                 )
               : 0),
-          (h.w.rotation.x = this.spin));
+          (h.w.rotation.x = h.z > 0 ? this.spin : this.spinB));
       }
       let c = this.inp.b;
       l.red.emissiveIntensity = c ? 3 : 0.5;
@@ -9398,6 +9487,13 @@ var lm = {
     op: 0,
     hd: 0,
     inv: 0,
+    gb: 0,
+    abs: 1,
+    esp: 1,
+    tcs: 1,
+    mi: 1,
+    seh: 1,
+    sed: 1,
     pos: {},
   },
   Bp = {
@@ -9411,6 +9507,13 @@ var lm = {
     op: 2,
     hd: 1,
     inv: 1,
+    gb: 1,
+    abs: 1,
+    esp: 1,
+    tcs: 1,
+    mi: 2,
+    seh: 2,
+    sed: 2,
   },
   cm = {
     ArrowLeft: "l",
@@ -9426,6 +9529,9 @@ var lm = {
     ShiftRight: "n",
     KeyC: "v",
     KeyR: "x",
+    KeyE: "u",
+    KeyQ: "d",
+    KeyH: "h",
     Escape: "p",
   },
   iM = [
@@ -9442,6 +9548,9 @@ var lm = {
       "x",
       "\u0412\u0435\u0440\u043D\u0443\u0442\u044C\u0441\u044F \u043D\u0430 \u0442\u0440\u0430\u0441\u0441\u0443",
     ],
+    ["u", "Передача выше"],
+    ["d", "Передача ниже"],
+    ["h", "Аварийка"],
     ["p", "\u041F\u0430\u0443\u0437\u0430"],
   ],
   Zt = (H.ctl = (() => {
@@ -9463,6 +9572,10 @@ var lm = {
   typeof H.keys != "object" ||
   !Object.values(H.keys).includes("p")) &&
   (H.keys = { ...cm });
+// Новые клавиши добавляем и тем, у кого уже есть свои настройки.
+for (const [k, a] of [["KeyE", "u"], ["KeyQ", "d"], ["KeyH", "h"]])
+  Object.values(H.keys).includes(a) || H.keys[k] || (H.keys[k] = a);
+H.haz = 0;
 var sM = (n) =>
     ({
       ArrowLeft: "\u2190",
@@ -9495,7 +9608,7 @@ var sM = (n) =>
     get(n) {
       if (Ot) return Nl[n] || null;
       let t = H.keys[n];
-      return t && "lrgbn".includes(t) ? t : null;
+      return t && "lrgbnud".includes(t) ? t : null;
     },
   },
   ps = null;
@@ -9515,13 +9628,14 @@ addEventListener("keydown", (n) => {
   heldCodes.add(n.code);
   let t = H.keys[n.code];
   (Ot && (Nl[n.code] || af[n.code]) && (t = Nl[n.code]),
-    !(!t || (Ot && "lrgbn".includes(t) && !Nl[n.code])) &&
+    !(!t || (Ot && "lrgbnud".includes(t) && !Nl[n.code])) &&
       (n.preventDefault(),
-      "lrgbn".includes(t)
+      "lrgbnud".includes(t)
         ? Ks.add(t)
         : n.repeat ||
           (t == "x" && of(),
           t == "v" && hf(H.view ? 0 : 1),
+          t == "h" && (H.haz = H.haz ? 0 : 1),
           t == "p" && sa())));
 });
 addEventListener("keyup", (n) => {
@@ -9604,6 +9718,11 @@ jo.addEventListener("pointerdown", (n) => {
     }
     return;
   }
+  {
+    // короткое касание тоже переключает передачу
+    const k = hm(n.clientX, n.clientY);
+    F && (k === "u" || k === "d") && ((F.wantG = k === "u" ? 1 : -1), (F.gearKey = F.wantG));
+  }
   let t = oM();
   if (t && !on && Zt.st == 2) {
     // Ползунок появляется под пальцем в любом месте своей половины экрана.
@@ -9679,6 +9798,7 @@ function js() {
   let n = document.body.classList;
   (n.toggle("ped", Zt.gas == 1),
     n.toggle("lefty", Zt.hd == 1),
+    n.toggle("hand", Zt.gb == 1 && !Zt.td),
     jo.style.setProperty("--k", tf()),
     jo.style.setProperty("--op", [1, 0.7, 0.42][Zt.op]));
   let t = !!Zt.td;
@@ -9688,6 +9808,7 @@ function js() {
     (W("#whl").hidden = Zt.st != 1 || t),
     (W("#jst").hidden = Zt.st != 2 || t),
     (W("#gs").hidden = Zt.gas != 1 || t),
+    (W("#gup").hidden = W("#gdn").hidden = Zt.gb != 1 || t),
     (W("#bk span").textContent = t
       ? "\u0417\u0430\u043D\u043E\u0441"
       : "\u0422\u043E\u0440\u043C\u043E\u0437"),
@@ -9897,6 +10018,12 @@ function cM(n) {
     a > 0 && (s = -Math.sign(Gl) * Lt((a * e) / 0.42, 0, 1));
   }
   ((t.b = Jr("b")), (t.n = Jr("n")));
+  {
+    const p = $u(),
+      w = (Jr("u") || (!Ot && p?.buttons[12]?.pressed) ? 1 : 0) - (Jr("d") || (!Ot && p?.buttons[13]?.pressed) ? 1 : 0);
+    w && w !== F.gearKey && (F.wantG = w);
+    F.gearKey = w;
+  }
   let r = Jr("g"),
     o = Ot ? null : $u();
   if (o) {
@@ -10202,14 +10329,14 @@ function gm(n) {
       p = zl();
     ((Iu += ((F.sus || 0) * 0.6 - Iu) * Math.min(1, n * 14)),
       zp
-        .set(g[0], g[1] + y + Iu + Lt(F.dive,-.08,.08)*.32, g[2]+Lt(F.gAcc||0,-12,12)*.004)
+        .set(g[0], g[1] + y + Iu + (Zt.seh - 1) * 0.055 + Lt(F.dive,-.08,.08)*.32, g[2] - 0.05 + (Zt.sed - 1) * 0.085 +Lt(F.gAcc||0,-12,12)*.004)
         .applyQuaternion(m)
         .add(F.mesh.position),
       Xt.position.copy(zp),
       xi > 0 &&
         (hs || (Xt.position.y += (Math.random() - 0.5) * xi * 0.06),
         (xi -= n * 2.4)),
-      Op.set(g[0] + F.st * 1.6 - F.roll * 4, g[1] + y - 1.46, g[2] + 12)
+      Op.set(g[0] + F.st * 1.6 - F.roll * 4, g[1] + y - 1.95 + (Zt.seh - 1) * 0.055, g[2] + 12)
         .applyQuaternion(m)
         .add(F.mesh.position),
       Xt.up.set(0, 1, 0).applyQuaternion(m),
@@ -11277,6 +11404,11 @@ function RM() {
     ),
     pe("#kmh", String(Math.round(Math.abs(F.vf) * 3.6))));
   pe("#gear", F.vf < -0.6 ? "R" : String(F.gear || 1));
+  {
+    const a = F.aid || 0;
+    a && ((I.aidN = a & 2 ? "ABS" : a & 1 ? "TCS" : "ESP"), (I.aidT = I.t + 0.35));
+    pe("#aid", F.limit ? "↑" : I.t < (I.aidT || -9) ? I.aidN : "");
+  }
   W("#tach").style.transform = `scaleX(${(F.rpm || 0.2).toFixed(2)})`;
   {
     let r = n.indexOf(F),
@@ -11760,7 +11892,7 @@ function ln() {
     b.setAttribute("aria-pressed", String(H.color === i)),
   );
   let n = mine();
-  (pe("#cn", n.name), pe("#cd", n.note), pe("#pk", Qe[H.car].perk));
+  (pe("#cn", n.name), pe("#cd", n.note), pe("#pk", Qe[H.car].perk + ". Привод " + DRIVES[DRIVE[H.car]]));
   {
     let i = ys(H.car),
       s = W("#go"),
@@ -13119,7 +13251,7 @@ function Nm(n) {
     j_();
     return;
   }
-  (en == "race" ? (Xt.view && Xt.clearViewOffset(), fs || SM(n)) : vM(n),
+  (en == "race" ? (Xt.view && Xt.clearViewOffset(), fs || (SM(n), Cabin.signals(n))) : vM(n),
     Y_(fs ? 0 : n),
     en == "race" && ne.lod(Xt.position, Ot ? Bi.position : null),
     fs || (be.t.value += n),
@@ -13164,7 +13296,10 @@ function Nm(n) {
       he.render(te, Bi),
       he.setScissorTest(!1),
       he.setViewport(0, 0, fn, Ve));
-  } else j_();
+  } else {
+    Cabin.frame(fs ? 0 : n);
+    j_();
+  }
 }
 var LM = () => {
   let others = Fi.slice();
