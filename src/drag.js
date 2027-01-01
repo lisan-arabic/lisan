@@ -176,7 +176,17 @@ const ROAD = [
  float fr=.05+.95*pow(1.-max(-dir.y,0.),5.);vec3 rf=facade(q.z,q.y,s,.75)+.5*facade(q.z+1.5,q.y*1.12,s,1.);
  float L=mod(p.z,30.)-15.;vec3 lamp=vec3(1.,.66,.34);c+=lamp*.13*exp(-(L*L+pow(w+1.-abs(p.x),2.))*.018);
  float RL=mod(q.z,30.)-15.;rf+=lamp*3.*exp(-RL*RL*.12)*exp(-abs(q.y-8.5)*.35);
- c+=rf*fr*wet*.85+vec3(.02,.016,.04)*fr;`,
+ float tracks=abs(fract((p.x+.9)/3.6)-.5);
+ float pool=smoothstep(.48,.64,g2.b+.055*g.g);
+ float lampGrip=exp(-pow(abs(abs(p.x)-w+1.)*.54,2.)-L*L*.04);
+ float trail=exp(-abs(abs(p.x)-w+1.+(g.r-.5)*.9)*1.85)*exp(-abs(L)*.13);
+ c*=1.-.15*pool-.075*(1.-smoothstep(.02,.12,tracks));
+ c+=lamp*(.21*lampGrip+.43*trail*wet*(.45+g.b));
+ if(active28>.5){vec4 pr28=m28*vec4(p,1.);vec2 uv28=.5+.5*pr28.xy/max(.01,pr28.w);
+ uv28+=(g.gb-.5)*vec2(.006,.024)*(.95-.7*pool);
+ vec3 real28=texture2D(r28,uv28).rgb*.5+.25*(texture2D(r28,uv28+vec2(0.,.006)).rgb+texture2D(r28,uv28-vec2(0.,.006)).rgb);
+ rf=mix(rf,real28,.76);}
+ c+=rf*fr*wet*(.64+.52*pool)+vec3(.02,.016,.04)*fr;`,
   `vec3 g=texture2D(uN,p.xz*.09).rgb,g2=texture2D(uN,p.xz*vec2(.05,.004)).rgb;vec3 c=vec3(.40,.40,.385)*(.82+.3*g.r);
  float sl=min(abs(fract(p.z/7.5)-.5)*7.5,99.);c*=1.-.25*smoothstep(3.72,3.75,sl);
  float lane=abs(fract(p.x/4.1+.5*mod(uW,2.))-.5)*4.1;c*=1.-.62*smoothstep(.55,.2,abs(lane-.85))*(.45+.55*g2.g)*smoothstep(260.,10.,p.z);`,
@@ -184,7 +194,7 @@ const ROAD = [
  float sand=smoothstep(w-2.6,w,abs(p.x)+(g2.g-.5)*3.)+.35*smoothstep(.62,.75,g2.b);c=mix(c,vec3(.52,.27,.13)*(.8+.4*g.g),clamp(sand,0.,1.)*.85);
  vec3 dir=normalize(p-cameraPosition);c+=vec3(1.,.42,.16)*pow(max(0.,dir.z),24.)*pow(1.-max(-dir.y,0.),6.)*.55;`,
 ];
-const roadFrag = (k) => `varying vec3 p;uniform sampler2D uN;uniform float w,D,uW,t;uniform vec3 me;${FOG}${HASH}${k ? "" : FACADE}
+const roadFrag = (k) => `uniform float active28;uniform sampler2D r28;uniform mat4 m28;varying vec3 p;uniform sampler2D uN;uniform float w,D,uW,t;uniform vec3 me;${FOG}${HASH}${k ? "" : FACADE}
 void main(){${ROAD[k]}
  vec3 paint=${k === 2 ? "vec3(.85,.52,.10)" : "vec3(.86,.87,.85)"};float m=0.,lx=p.x/4.1+.5*uW;float d=abs(fract(lx+.5)-.5)*4.1;
  if(abs(p.x)<uW*2.05-.5)m=step(d,.075)*step(fract(p.z/9.),.5);m=max(m,step(abs(abs(p.x)-uW*2.05-.12),.09));
@@ -204,6 +214,20 @@ const SKYF = [
  float a=atan(d.x,d.z)*3.2;float m=texture2D(uN,vec2(a*.045,.2)).b;float H=.012+.085*smoothstep(.5,.56,m)+.028*smoothstep(.60,.63,m);c=mix(c,vec3(.20,.065,.075)+vec3(.35,.12,.04)*smoothstep(.0,.05,d.y)*.4,smoothstep(H+.0015,H-.0015,d.y));`,
 ];
 const stage = { k: -1, n: 0, g: null, env: [] };
+const wet28=new ai(8,8), mirror28=new cn(), mp28=new ve();
+function reflect28(){
+ if(stage.k!==0||Ee<2)return;
+ const road=stage.road,eye=Xt.position,dir=Xt.getWorldDirection(new D());
+ if(!road||eye.y<=0)return;
+ const width=Math.min(768,Math.max(128,Math.round(he.domElement.width*.48)));
+ wet28.setSize(width,Math.max(72,Math.round(width/Xt.aspect)));
+ mirror28.copy(Xt);mirror28.position.y=-eye.y;
+ const up=new D(0,1,0).applyQuaternion(Xt.quaternion);up.y*=-1;mirror28.up.copy(up);
+ dir.y*=-1;mirror28.lookAt(dir.add(mirror28.position));mirror28.updateMatrixWorld();
+ mp28.multiplyMatrices(mirror28.projectionMatrix,mirror28.matrixWorldInverse);
+ const old=he.getRenderTarget();road.visible=false;
+ try{he.setRenderTarget(wet28);he.render(strip,mirror28)}finally{road.visible=true;he.setRenderTarget(old)}
+}
 const PASS = `varying vec3 p,nn,vc,lp;${FOG}${HASH}`;
 function inst(g, geo, mat, list, color) {
   const m = new Fr(geo, mat, list.length),
@@ -269,9 +293,9 @@ function buildStage(k, lanes) {
   sky.onBeforeRender = (r, s, c) => (sky.position.copy(c.position), sky.updateMatrixWorld());
   sky.frustumCulled = !1;
   g.add(sky);
-  const road = new qt(new Ke(w * 2, len).rotateX(-Math.PI / 2).translate(0, 0, len / 2 - 80), shaderMat(roadFrag(k), { uniforms: { uW } }));
+  const road = new qt(new Ke(w * 2, len).rotateX(-Math.PI / 2).translate(0, 0, len / 2 - 80), shaderMat(roadFrag(k), { uniforms: { uW, active28:{value:Ee>1?1:0}, m28:{value:mp28},r28:{value:wet28.texture} } }));
   road.renderOrder = 2;
-  g.add(road);
+  stage.road=road;g.add(road);
   const box = new Ze(1, 1, 1).translate(0, 0.5, 0),
     side = (z0, z1, step, f) => {
       for (let z = z0; z < z1; z += step) for (const s of [-1, 1]) f(z, s);
@@ -297,13 +321,18 @@ function buildStage(k, lanes) {
       m.position.x = s * (w + 8);
       g.add(m);
     }
-    const pole = $e([new Jt(0.07, 0.11, 9, 8).translate(0, 4.5, 0), new Ze(2.6, 0.09, 0.12).translate(-1.2, 8.95, 0), new Ze(0.9, 0.12, 0.34).translate(-2.3, 8.86, 0)].map(Li)),
+    const pole = $e([new Jt(.16,.23,.74,12).translate(0,.37,0),new Jt(.13,.13,.19,10).translate(0,8.4,0),new Ze(1.68,.08,.08).rotateZ(-.49).translate(-.74,8.52,0),new Jt(0.07, 0.11, 9, 8).translate(0, 4.5, 0), new Ze(2.6, 0.09, 0.12).translate(-1.2, 8.95, 0), new Ze(0.9, 0.12, 0.34).translate(-2.3, 8.86, 0)].map(Li)),
       poles = [];
     side(15, 1500, 30, (z, s) => {
       poles.push({ x: s * (w + 1.3), z, r: s > 0 ? 0 : Math.PI, c: "#2a3036" });
       lights.push({ x: s * (w - 1), y: 8.7, z, s: 4.4, c: "#ffb066" });
     });
     inst(g, pole, litMat(k), poles, 1);
+    if(Ee>0){
+      const shafts=poles.map(o=>({x:Math.sign(o.x)*(w-1),y:4.45,z:o.z}));
+      const mist=shaderMat(`varying float h27;varying float d27;void main(){float f=clamp(h27,0.,1.);gl_FragColor=vec4(1.,.68,.34,.065*f*exp(-.016*d27));}`,{clear:1,add:1,vert:`varying float h27;varying float d27;void main(){vec4 p27=modelViewMatrix*instanceMatrix*vec4(position,1.);h27=position.y/8.5+.5;d27=-p27.z;gl_Position=projectionMatrix*p27;}`});
+      inst(g,new Jt(.32,3.45,8.5,16,1,true),mist,shafts).renderOrder=5;
+    }
     const signs = [],
       hue = ["#ff2e86", "#27b9ff", "#ff9326", "#9a5bff", "#2dffa0"];
     side(10, 1400, 31, (z, s) => {
@@ -389,7 +418,7 @@ function buildStage(k, lanes) {
     gate.push({ x: 0, y: 6, z: base, sx: w * 2 + 1.8, sy: 1.1, sz: 0.35, c });
   }
   stage.gate = inst(g, box, litMat(k, "c=mix(c,vec3(.02),step(6.,p.y)*step(p.y,7.2)*step(.5,fract(p.x*.45+step(6.55,p.y)*.5))*step(9.5,p.z+0.));"), gate, 1);
-  people(-14, 62, 90);
+  people(-14, 62, 90);if(k===0)for(const a of crowd)a.y=.14;
   stage.people = crowd.length;
   const manG = $e(
     [
@@ -647,7 +676,7 @@ const Drag = {
     }
     pose(dt);
     hud(dt);
-    he.render(strip, Xt);
+    reflect28();he.render(strip, Xt);
   },
   // с ботами
   bots() {
@@ -725,16 +754,7 @@ function pose(dt) {
       const drivenBack = q.z < 0 || C.off > 0.85;
       q.w.rotation.x += w + (r.spin > 0.5 && drivenBack ? 28 * dt : 0);
     }
-    u.flame.visible = !!r.burn;
-    if (r.burn) {
-      // короткий язык пламени и мягкое свечение вместо длинных полос
-      u.flame.scale.set(0.9, 0.9, 0.34 + Math.random() * 0.22);
-      r.fw = (r.fw || 0) - dt;
-      if (r.fw <= 0) {
-        r.fw = 0.03;
-        for (const s of [-0.5, 0.5]) puff(r.x + s, 0.36, r.mesh.position.z - C.wb - 1, FLAMES[r.look[21]], 0.28, r.v - 9);
-      }
-    }
+    needles28(u,r.v,r.f);fire28(u.flame,!!r.burn,dt,r.v);
     u.red.emissiveIntensity = r.fin ? 3 : r.look[23] === 2 ? 1.7 : 0.5;
     for (const q of u.glow) q.material.opacity = r.fin ? 0.8 : u.night ? 0.42 : 0.07;
     if (r.spin > 0.5 || (r.v < 1 && r.f > 0.86 && r.gone)) {
@@ -772,7 +792,7 @@ function pose(dt) {
     const e = u.eye;
     camAt.set(P.x + e[0] + jx, (Qe[m.car].lift || 0) + (u.ride || 0) + e[1] - 0.01 + jy, P.z + e[2] - 0.02);
     lookAt.set(camAt.x, camAt.y - 0.02 - m.dive * 1.4, camAt.z + 10);
-    Xt.fov = 66 + Math.min(16, m.v * 0.17);
+    Xt.fov = 66 + H.pvview + Math.min(16, m.v * 0.17);
   } else {
     const tall = Qe[m.car].lift ? 1.5 : 1,
       intro = Lt((-3.1 - d.t) / 1.5, 0, 1),
@@ -784,7 +804,7 @@ function pose(dt) {
     d.far = (d.far ?? dist) + (dist - (d.far ?? dist)) * Math.min(1, dt * 3.5);
     camAt.set(P.x + Math.sin(ang) * d.far + jx, hgt + jy, P.z - Math.cos(ang) * d.far);
     lookAt.set(P.x, (0.95 - 0.75 * (1 - Math.max(e, over))) * tall, P.z + 6 * (1 - Math.max(e, over)));
-    Xt.fov = 56 + Math.min(20, m.v * 0.22) + (m.burn ? 4 : 0);
+    Xt.fov = 56 + H.pvview + Math.min(20, m.v * 0.22) + (m.burn ? 4 : 0);
   }
   Xt.position.copy(camAt);
   Xt.lookAt(lookAt);
