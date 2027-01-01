@@ -82,6 +82,7 @@ const Solid = (() => {
       const o = (t.o ||= { x: t[0], z: t[1], r: t[2], m: t[2] === 0.5 ? MAT.tyre : MAT.tree, y0: w.gh(t[0], t[1]) - 1 });
       car.y < o.y0 + (t[2] === 0.5 ? 1.7 : 5) && near.push(o);
     }
+    if (w.cellAt) for (let i = cell(car.x) - 1; i <= cell(car.x) + 1; i++) for (let j = cell(car.z) - 1; j <= cell(car.z) + 1; j++) w.cellAt(i, j, near);
     if (w.movers) for (const o of w.movers) o.on && Math.hypot(o.x - car.x, o.z - car.z) < 9 && near.push(o);
   }
   function touch(car, v) {
@@ -192,7 +193,7 @@ const Props = (() => {
   function step(dt) {
     for (const p of live) {
       p.t += dt;
-      if (p.w !== ne) { live.delete(p); continue; }
+      if ((p.w.big || p.w) !== ne) { live.delete(p); continue; }
       if (p.t < 6 && !p.still) {
         ((p.vy -= 12 * dt), (p.x += p.vx * dt), (p.y += p.vy * dt), (p.z += p.vz * dt), (p.a += p.wa * dt));
         const g = p.w.h(p.x, p.z) + 0.06, flat = Math.PI / 2;

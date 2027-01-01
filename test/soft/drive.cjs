@@ -1,0 +1,23 @@
+// Автопилот по дорогам острова: высота без провалов, память, время подгрузки, дыры в земле
+const { boot, shot } = require('./run.cjs'), fs = require('fs');
+(async () => { const [, , f, from, to, vmax = 45, secs = 45, out = ''] = process.argv; const q = await boot(f, { ls: { gq: 1, ver: 99, hn: 9, steer23: 1, car: 10, own: [10], k38: 1, gas48: 1, traffic44: process.env.TR ? true : false, ctl: { st: 2, gas: 1, gasc: 1 } }, w: 800, h: 370 }), g = q.g, R = g.R.render.bind(g.R); g.R.render = () => {}; q.W('#big48').click(); await q.wait(800); const W = g.world;
+  const A = from.split(',').map(Number), B = to.split(',').map(Number); __roam.begin({ t: -1, x: A[0], z: A[1], a: 0, v: {}, k: 0 }); for (let i = 0; i < 300 && !g.race.go; i++) g.step(1 / 60); __roam.goal({ t: -1, x: B[0], z: B[1], n: 'тест' });
+  const m = g.me, rt = __roam.route; if (!rt) { console.log('нет маршрута'); process.exit(1); } const n = rt.n.slice(); console.log('маршрут', (rt.d[0] / 1000).toFixed(1), 'км'); m.yaw = Math.atan2(n[3][0] - m.x, n[3][1] - m.z);
+  let k = 0, inp = {}, sq = 0, rv = 0; const S = m.step.bind(m); m.step = (t) => { Object.assign(m.inp, { s: 0, g: 0, b: 0, n: 0, hb: 0, rv: 0, nr: 0, hold: 0 }, inp); S(t); };
+  const L = W.lod.bind(W); let lt = 0, lm = 0, ln = 0, over = 0; W.lod = (a, b) => { const t = performance.now(); L(a, b); const d = performance.now() - t; lt += d; ln++; lm = Math.max(lm, d); d > 12 && over++; };
+  let stuck = 0, py = m.y, jump = 0, holes = 0, hit = 0, km = 0, res = 0, mxN = 0, mxS = 0, mxSol = 0, fr = 0, pics = 0, air = 0, pos = [m.x, m.z]; const rs = m.respawn.bind(m); m.respawn = () => { res++; console.log('  возврат на дорогу', m.x | 0, m.z | 0, m.y | 0); rs(); }; const T0 = Date.now();
+  while ((Date.now() - T0) / 1000 < +secs && k < n.length - 3) {
+    while (k < n.length - 2 && Math.hypot(n[k][0] - m.x, n[k][1] - m.z) < 9 + m.vf * 0.35) k++;
+    const a = n[Math.max(0, k - 1)], b = n[k], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, rx = -(b[1] - a[1]) / l, rz = (b[0] - a[0]) / l, tx = b[0] + rx * 2.3, tz = b[1] + rz * 2.3;
+    let d = Math.atan2(tx - m.x, tz - m.z) - m.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); let bend = 0; for (let j = k; j < Math.min(n.length - 2, k + 9); j++) { const h0 = Math.atan2(n[j + 1][0] - n[j][0], n[j + 1][1] - n[j][1]), h1 = Math.atan2(n[j + 2][0] - n[j + 1][0], n[j + 2][1] - n[j + 1][1]); bend = Math.max(bend, Math.abs(Math.atan2(Math.sin(h1 - h0), Math.cos(h1 - h0)))); }
+    const want = Math.min(+vmax, 9 + 2.6 / (bend + 0.02)); inp = { s: Math.max(-1, Math.min(1, d * 2.2)), g: m.vf < want ? 1 : 0, b: m.vf > want + 3 ? 1 : 0, ga: 1, ba: 1 };
+    sq = Math.abs(m.vf) < 0.8 ? sq + 1 : 0; if (sq > 90) { rv = 100; sq = 0; stuck++; } if (rv > 0) { rv--; inp = { s: -Math.sign(d), rv: 1, ga: 1 }; }
+    const hp = m.hp; g.step(1 / 60); fr++; if (m.hp < hp) { hit++; hit < 6 && console.log('  удар', m.x.toFixed(0), m.z.toFixed(0), 'км/ч', (m.vf * 3.6) | 0, 'до полотна', W.dist(m.x, m.z).toFixed(1)); }
+    const dy = Math.abs(m.y - py); if (dy > 0.05 + m.vf / 60 * 0.45) { jump++; jump < 6 && console.log('  скачок высоты', dy.toFixed(2), m.x.toFixed(1), m.z.toFixed(1)); } py = m.y; m.air > 0.1 && air++;
+    km += Math.hypot(m.x - pos[0], m.z - pos[1]); pos = [m.x, m.z];
+    if (!W.show.some((t) => t.L < 2 && Math.abs(t.cx - m.x) <= t.s / 2 && Math.abs(t.cz - m.z) <= t.s / 2)) holes++;
+    mxN = Math.max(mxN, [...W.nodes.values()].filter((t) => t.g).length); mxS = Math.max(mxS, W.sectors.size); mxSol = Math.max(mxSol, W.solids.size);
+    if (fr % 3 === 0) await new Promise((r) => setImmediate(r)); if (process.env.RT && fr % 6 === 0) { const ahead = fr * 1000 / 60 - (Date.now() - T0); ahead > 2 && await q.wait(ahead); }
+    if (out && fr % 420 === 200 && pics < 6) { g.R.render = R; g.step(1 / 60); g.R.render = () => {}; fs.writeFileSync(out + pics++ + '.jpg', shot().toBuffer('image/jpeg', 88)); }
+  }
+  const mem = process.memoryUsage(); console.log(`проехал ${(km / 1000).toFixed(1)} км, игровых секунд ${(fr / 60) | 0}, дошёл ${k}/${n.length}, скачков ${jump}, ударов ${hit}, возвратов ${res}, застревал ${stuck}, кадров в воздухе ${air}, без подробной земли под машиной ${holes} из ${fr}`); console.log(`подгрузка: средняя ${(lt / ln).toFixed(2)} мс, худшая ${lm.toFixed(1)} мс, дольше 12 мс ${over}; плиток до ${mxN}, секторов до ${mxS}, клеток преград до ${mxSol}; загружено ${W.stat.load}, выгружено ${W.stat.drop}; геометрий ${g.R.info.memory.geometries}, память ${(mem.rss / 1e6) | 0} МБ, куча ${(mem.heapUsed / 1e6) | 0}`); console.log(__errs.slice(0, 4)); process.exit(0); })();

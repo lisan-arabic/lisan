@@ -519,7 +519,7 @@ function places33(w) {
       peg(-4.4, -3, 0.95, 2, "wall");
       const y = ground(-4.6, 21);
       box(-4.6, y + 1.2, 21, 0.1, 2.6, 0.1, "#dfe4e6");
-      sign(TOWNS[w.T.id], "#f4f4ee", "#15181a", -4.6, y + 2.5, 21.08, 3, 0.75);
+      sign(s.name || TOWNS[w.T.id], "#f4f4ee", "#15181a", -4.6, y + 2.5, 21.08, 3, 0.75);
       peg(-4.6, 21, 0.08, 2.5);
     } else {
       parts.push(pad(15, -6, 13.5));
@@ -656,7 +656,7 @@ const Roam = (() => {
     route = null;
     const q = I.goal33;
     if (!q) return;
-    const g = net(ne), h = hops(I.track, q.t);
+    const g = net(ne), h = ne.big ? 0 : hops(I.track, q.t);
     let tx = q.x, tz = q.z;
     if (h) ((tx = Math.sign(h) * 490), (tz = 0));
     const a = closest(g, F.x, F.z)[0], b = closest(g, tx, tz)[0], p = path(g, a, b);
@@ -766,15 +766,15 @@ const Roam = (() => {
   function save() {
     if (!I?.tour || !F || I.online) return;
     (I.visits29 ??= {})[I.track] = ne.stops.map((p) => !!p.hit);
-    H.roam = { t: I.track, x: +F.x.toFixed(1), z: +F.z.toFixed(1), a: +F.yaw.toFixed(2), k: Math.round(I.km28 || 0), v: I.visits29, g: I.goal33?.job ? null : I.goal33 || null, s: Math.round(Math.max(0, I.t) % 255) };
+    H[ne.big ? "big" : "roam"] = { t: I.track, x: +F.x.toFixed(1), z: +F.z.toFixed(1), a: +F.yaw.toFixed(2), k: Math.round(I.km28 || 0), v: I.visits29, g: I.goal33?.job ? null : I.goal33 || null, s: Math.round(Math.max(0, I.t) % 255) };
     fe();
   }
-  const good = (r) => r && Number.isInteger(r.t) && r.t >= 0 && r.t < Fe.length && [r.x, r.z, r.a].every(Number.isFinite) && Math.abs(r.x) < 470 && Math.abs(r.z) < 460;
+  const good = (r) => r && Number.isInteger(r.t) && r.t >= -1 && r.t < Fe.length && [r.x, r.z, r.a].every(Number.isFinite) && Math.abs(r.x) < (r.t < 0 ? 7900 : 470) && Math.abs(r.z) < (r.t < 0 ? 7900 : 460);
   const count = () => Object.values(I.visits29 || {}).reduce((a, v) => a + v.filter(Boolean).length, 0);
-  function begin(r=H.roam) {
+  function begin(r = ne?.big ? H.big : H.roam) {
     if (!I?.tour || !good(r) || r.t !== I.track) return;
     I.visits29 = {};
-    for (const k in r.v || {}) Array.isArray(r.v[k]) && Fe[k] && (I.visits29[k] = r.v[k].slice(0, 9).map(Boolean));
+    for (const k in r.v || {}) Array.isArray(r.v[k]) && Fe[k] && (I.visits29[k] = r.v[k].slice(0, 40).map(Boolean));
     ne.stops.forEach((p, i) => ((p.hit = !!I.visits29[I.track]?.[i]), (p.inside = Math.hypot(p.x - r.x, p.z - r.z) < 21)));
     I.km28 = +r.k || 0;
     I.count28 = count();
@@ -785,6 +785,7 @@ const Roam = (() => {
       const e = Math.hypot(ne.px[k] - q[0], ne.pz[k] - q[1]);
       e < bd && ((bd = e), (b = k));
     }
+    ne.big && ne.settle(...q);
     F.place(b, 0);
     ((F.x = q[0]), (F.z = q[1]), (F.yaw = r.a), (F.y = ne.h(...q) + 0.05), (F.ghost = 1.5));
     F.pose(0.016);
@@ -794,7 +795,7 @@ const Roam = (() => {
     const w = r.g;
     if (w && Fe[w.t] && Number.isFinite(w.x) && Number.isFinite(w.z)) I.goal33 = { t: w.t, x: w.x, z: w.z, n: String(w.n || "Метка").slice(0, 40) };
     plan();
-    if(r===H.roam)jn("Продолжаем: " + Fe[I.track].name, 2);
+    if(r===H.roam||r===H.big)jn("Продолжаем: " + Fe[I.track].name, 2);
   }
   // ---------- каждый шаг
   function step(dt) {
@@ -870,9 +871,10 @@ const Roam = (() => {
   }
   // ---------- большая карта
   let page = 0, scale = 1;
-  const SZ = 1440, P = (x) => SZ / 2 - (x * SZ) / 980;
+  const SZ = 1440, WS = () => (page < 0 ? 16000 : 980), P = (x) => SZ / 2 - (x * SZ) / 980;
   const loaded = (t) => (ne.T.id === t ? ne : queue29.get(t)) || null;
   function paint(t) {
+    if (t < 0) return bigPaint();
     const w = loaded(t), old = maps.get(t);
     if (old && (old.full || !w)) return old;
     const c = document.createElement("canvas");
@@ -926,10 +928,10 @@ const Roam = (() => {
   // вид карты: центр в метрах мира и точек экрана на метр
   const view = { x: 0, z: 0, k: 0 }, cvm = W("#wmc");
   let pick = null, filt = "", mw = 0, mh = 0, dpr = 1;
-  const K0 = () => Math.min(mw, mh) / 980, mx = (x) => mw / 2 - (x - view.x) * view.k, my = (z) => mh / 2 - (z - view.z) * view.k;
+  const K0 = () => Math.min(mw, mh) / WS(), mx = (x) => mw / 2 - (x - view.x) * view.k, my = (z) => mh / 2 - (z - view.z) * view.k;
   function aim(k = view.k) {
-    view.k = Lt(k || K0(), K0(), K0() * 7);
-    const a = Math.max(0, 490 - mw / 2 / view.k), b = Math.max(0, 490 - mh / 2 / view.k);
+    view.k = Lt(k || K0(), K0(), K0() * (page < 0 ? 44 : 7));
+    const a = Math.max(0, WS() / 2 - mw / 2 / view.k), b = Math.max(0, WS() / 2 - mh / 2 / view.k);
     view.x = Lt(view.x, -a, a);
     view.z = Lt(view.z, -b, b);
   }
@@ -946,9 +948,10 @@ const Roam = (() => {
     q.setTransform(dpr, 0, 0, dpr, 0, 0);
     q.fillStyle = "#0b0e13";
     q.fillRect(0, 0, mw, mh);
-    const e = 980 * view.k;
+    const e = WS() * view.k;
     q.imageSmoothingQuality = "high";
-    q.drawImage(m, mx(490), my(490), e, e);
+    q.drawImage(m, mx(WS() / 2), my(WS() / 2), e, e);
+    t < 0 && bigRoads(q, mx, my, view.k);
     if (route && t === I.track) {
       const way = (w, c) => { q.beginPath(); route.n.slice(near).forEach(([x, z], i) => q[i ? "lineTo" : "moveTo"](mx(x), my(z))); ((q.lineWidth = w), (q.strokeStyle = c), (q.lineJoin = q.lineCap = "round"), q.stroke()); };
       way(8, "#0b0e13");
@@ -968,7 +971,7 @@ const Roam = (() => {
       if (view.k > K0() * 1.7 || on) ((q.font = "600 12.5px M42, sans-serif"), (q.lineWidth = 4), (q.strokeStyle = "#0b0e13d0"), q.strokeText(s.n, x, y + 23), (q.fillStyle = "#fff"), q.fillText(s.n, x, y + 23));
     });
     // выезды в соседние регионы
-    for (const d of [1, -1]) {
+    if (t >= 0) for (const d of [1, -1]) {
       const s = Fe[adj29(t, d)].name, x = Lt(mx(d * 484), 12, mw - 12), y = Lt(my(0), 30, mh - 30);
       ((q.font = "600 12.5px M42, sans-serif"), (q.textAlign = d > 0 ? "left" : "right"), (q.lineWidth = 4), (q.strokeStyle = "#0b0e13d0"), (q.fillStyle = "#fff"));
       const l = d > 0 ? "‹ " + s : s + " ›";
@@ -989,9 +992,9 @@ const Roam = (() => {
     const gl = g ? g.n + (g.t !== I.track ? ", " + Fe[g.t].name : "") + (route ? " · " + (route.h ? "≈ " : "") + dist(left()) : "") : m.full ? "Выбери место или точку на дороге" : "Выбери точку. Места появятся, когда приедешь в регион";
     pe("#wmt", gl);
     W("#wmd").hidden = !g || !!g.job;
-    pe("#wmk", `Найдено мест: ${((I.visits29 ||= {}), (I.visits29[I.track] = ne.stops.map((p) => !!p.hit)), count())} из ${Fe.length * 9} · проехал ${((I.km28 || 0) / 1000).toFixed(1).replace(".", ",")} км`);
+    pe("#wmk", `Найдено мест: ${((I.visits29 ||= {}), (I.visits29[I.track] = ne.stops.map((p) => !!p.hit)), count())} из ${ne.big ? ne.stops.length : Fe.length * 9} · проехал ${((I.km28 || 0) / 1000).toFixed(1).replace(".", ",")} км`);
     W("#wmr").replaceChildren(
-      ...Fe.map((f, i) => {
+      ...(ne.big ? [] : Fe).map((f, i) => {
         const b = ee("button", "", f.name);
         b.setAttribute("aria-pressed", String(i === t));
         i === I.track && b.classList.add("here");
@@ -1006,7 +1009,7 @@ const Roam = (() => {
     const key = page + s.n;
     if (shots.has(key) || page !== I.track) return shots.get(key) || null;
     const st = ne.stops.find((q) => q.n === s.n);
-    if (!st) return null;
+    if (!st || (ne.big && Math.hypot(st.x - F.x, st.z - F.z) > 500)) return null;
     const cam = Xt.clone(), r = st.site ? st.site.r : 8, a = (st.site ? st.site.a : Math.atan2(st.x, st.z) + 0.65) + 0.55, d = Math.min(r * 1.15 + 11, 62), y = ne.h(st.x, st.z), x = st.x + Math.sin(a) * d, z = st.z + Math.cos(a) * d;
     cam.position.set(x, Math.max(y + 4 + r * 0.2, ne.h(x, z) + 2.5), z);
     cam.lookAt(st.x, y + 2 + r * 0.06, st.z);
@@ -1064,7 +1067,7 @@ const Roam = (() => {
     pick = null;
     W("#wpl").hidden = !0;
     size();
-    ((view.x = F.x), (view.z = F.z), aim(K0() * 1.8));
+    ((view.x = F.x), (view.z = F.z), aim(K0() * (page < 0 ? 5 : 1.8)));
     draw();
   }
   function close() {
@@ -1094,7 +1097,7 @@ const Roam = (() => {
   cvm.addEventListener("wheel", (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, ...at(e)); }, { passive: !1 });
   W("#wzi").onclick = () => zoom(1.5);
   W("#wzo").onclick = () => zoom(1 / 1.5);
-  W("#wzm").onclick = () => { page = I.track; view.x = F.x; view.z = F.z; aim(K0() * 2.4); choose(null); };
+  W("#wzm").onclick = () => { page = I.track; view.x = F.x; view.z = F.z; aim(K0() * (page < 0 ? 12 : 2.4)); choose(null); };
   function tap(px, py) {
     const x = view.x - (px - mw / 2) / view.k, z = view.z - (py - mh / 2) / view.k, m = paint(page);
     let best = null, d = 24 / view.k;
@@ -1111,7 +1114,7 @@ const Roam = (() => {
       const g = net(w), [i, q] = closest(g, x, z);
       ((p = [g.X[i], g.Z[i]]), (k = q));
     } else for (const q of m.loop || []) Math.hypot(q[0] - x, q[1] - z) < k && ((k = Math.hypot(q[0] - x, q[1] - z)), (p = q));
-    if (!p || k > 60 || Math.abs(p[0]) > 440) return choose(null);
+    if (!p || k > (page < 0 ? Math.max(60, 34 / view.k) : 60) || (page >= 0 && Math.abs(p[0]) > 440)) return choose(null);
     choose({ t: page, x: +p[0].toFixed(1), z: +p[1].toFixed(1), n: "Моя метка", own: 1 });
   }
   W("#wmd").onclick = () => (goal(null), draw());
@@ -1136,6 +1139,6 @@ const Roam = (() => {
     if (g?.t === I.track) ((ctx.fillStyle = "#ff3d2e"), ctx.beginPath(), ctx.arc(120 - g.x * 0.24, 120 - g.z * 0.24, 8, 0, 7), ctx.fill());
   }
   const off = () => ((lineMesh.visible = !1), (route = null), (W("#gps").hidden = !0), (W("#wmap").hidden = !0));
-  return { choose, zoom, view, step, begin, save, goal, plan, pins, off, open, close, count, net, path, closest, get route() { return route; }, get near() { return near; }, left };
+  return { dist, choose, zoom, view, step, begin, save, goal, plan, pins, off, open, close, count, net, path, closest, get route() { return route; }, get near() { return near; }, left };
 })();
 window.__roam = Roam;

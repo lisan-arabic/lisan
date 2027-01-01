@@ -1,0 +1,2 @@
+const { boot, shot } = require('./run.cjs');
+(async()=>{const [,,f,track]=process.argv;const q=await boot(f,{ls:{gq:+(process.env.GQ||2),ver:99,hn:9,steer23:1,car:10,own:[10],k38:1,gas48:1,roam:{t:0,x:0,z:0,a:0,v:{},k:0},ctl:{st:2,gas:1,gasc:1}},w:960,h:440}),g=q.g;q.W(track).click();await q.wait(1200);for(let i=0;i<300&&!g.race.go;i++)g.step(1/60);g.keys.add('g');for(let i=0;i<300;i++)g.step(1/60);const I=g.R.info.render;console.log(track,'gq',process.env.GQ,'вызовов',I.calls,'треугольников',I.triangles,'уровень',g.world.tier);process.exit(0)})()

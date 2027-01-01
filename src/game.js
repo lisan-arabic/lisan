@@ -466,7 +466,7 @@ function flush29(){
 }
 function warm29(){
  clearTimeout(preload29);
- if(!ne?.roam||!I?.tour)return;
+ if(!ne?.roam||!I?.tour||ne.big)return;
  const owner=ne,n=ne.T.id;
  for(const [key,w] of queue29)if(w.tier!==Ee||![adj29(n,1),adj29(n,-1)].includes(key)){w.dispose();queue29.delete(key)}
  const todo=[1,-1].map(d=>adj29(n,d)).filter(id=>!queue29.has(id));
@@ -599,7 +599,7 @@ function posts28(w){
 }
 function roam28(dt){
  if(!I.tour||!I.go)return;
- if(Math.abs(F.x)>=480&&Math.abs(F.z)<7.65)cross29();
+ if(!ne.big&&Math.abs(F.x)>=480&&Math.abs(F.z)<7.65)cross29();
  I.km28=(I.km28||0)+Math.hypot(F.vx,F.vz)*dt;
  for(const [idx,p] of ne.stops.entries()){
    const d=Math.hypot(F.x-p.x,F.z-p.z),R=p.site?p.site.r+9:13;
@@ -608,7 +608,7 @@ function roam28(dt){
    p.inside=true;
    const fresh=!p.hit;p.hit=true;
    (I.visits29??={})[I.track]=ne.stops.map(q=>!!q.hit);I.count28=Roam.count();
-   const all=Fe.length*9;
+   const all=ne.big?ne.stops.length:Fe.length*9;
    if(p.kind){
     if(fresh&&!p.site?.city)jn(p.n+' · '+I.count28+'/'+all,2);
     else if(p.kind==='f'||p.kind==='g')jn(p.n+': заедь на площадку',2);
@@ -616,7 +616,7 @@ function roam28(dt){
    F.nitro=1;if(!idx)F.setHp(100);
    jn(p.n+' · '+(idx?'Нитро пополнено':'Ремонт и нитро')+' · '+I.count28+'/'+all,2);
  }
- Roam.step(dt);Orders.step(dt);
+ Roam.step(dt);ne.big||Orders.step(dt);
 }
 function pins28(ctx){
  for(const p of ne.pass29){
@@ -625,7 +625,7 @@ function pins28(ctx){
  Roam.pins(ctx);
 }
 queueMicrotask(()=>{W("#fuel43").checked=!!H.fuel43;W("#fuel43").onchange=e=>{H.fuel43=e.target.checked;fe()}});function guide28(){return (H.fuel43?Math.ceil(I.litres??50)+" л · ":"")+guide43()}function guide43(){
- return Fe[I.track].name+' · '+(I.count28||0)+'/'+Fe.length*9;
+ return Fe[I.track].name+' · '+(I.count28||0)+'/'+(ne?.big?ne.stops.length:Fe.length*9);
 }
 
 var Tl = class {
@@ -5270,6 +5270,7 @@ function cockpit29(n,dt,xt,s,beam,hub,base,metal,dark,seat,addBox,pad){
     for(let j=0;j<x.length;j++)c.lineTo(210-x[j]*.225,139-z[j]*.205);
     c.stroke();
    };
+   if(ne.big)return;
    plot(ne.px,ne.pz,color,6);
    for(const a of ne.alts)plot(a.px,a.pz,'#f8d17f',3);
    c.fillStyle='#fff';c.beginPath();c.arc(210-ne.px[0]*.225,139-ne.pz[0]*.205,7,0,Math.PI*2);c.fill()
@@ -5283,6 +5284,7 @@ function cockpit29(n,dt,xt,s,beam,hub,base,metal,dark,seat,addBox,pad){
    dt.userData.navTime=performance.now();
    const c=info.image.getContext("2d");c.drawImage(bg,0,0);
    if(car.world!==ne||!I?.tour||car!==F)return;
+   if(ne.big){bigNav(c,car,420,245);info.needsUpdate=true;return}
    c.fillStyle="#ffffff";c.beginPath();c.arc(210-car.x*.225,139-car.z*.205,9,0,Math.PI*2);c.fill();info.needsUpdate=true
  };
 
@@ -7480,7 +7482,7 @@ var Gr = new D(),
         a = Math.cos(this.yaw),
         l = i.wb,
         c = i.w,
-        h = (et, it) => e.h(this.x + o * it + a * et, this.z + a * it - o * et),
+        h = (et, it) => e.h(this.x + o * it + a * et, this.z + a * it - o * et, this.y),
         u = h(c, l),
         d = h(-c, l),
         f = h(c, -l),
@@ -7636,7 +7638,7 @@ var Gr = new D(),
       this.vf = A;
       Solid.move(this, t);
       let b =
-        e.h(this.x, this.z) * 0.5 +
+        e.h(this.x, this.z, this.y) * 0.5 +
         y * 0.5 +
         ((this.vx * -this.nx - this.vz * this.nz) / this.ny) * t * 0.5;
       ((this.vy -= 19 * t), (this.y += this.vy * t));
@@ -7680,12 +7682,13 @@ var Gr = new D(),
               this.pit > 1.2 && ((this.pit = 0), this.respawn()));
         }
       }
-      if (r.water > -50 && this.y < r.water - 0.3) {
+      const sea = e.waterAt ? e.waterAt(this.x, this.z) : r.water;
+      if (sea > -50 && this.y < sea - 0.3) {
         let et = Math.exp(-(i.pk == 1 ? 0.6 : 2.4) * t);
         ((this.vx *= et),
           (this.vz *= et),
           (this.wet = (this.wet || 0) + t),
-          (this.wet > (i.pk == 1 ? 4 : 1.6) || this.y < r.water - 2.2) &&
+          (this.wet > (i.pk == 1 ? 4 : 1.6) || this.y < sea - 2.2) &&
             ((this.wet = 0), this.respawn()));
       } else this.wet = 0;
       if (this.ghost > 0) this.ghost -= t;
@@ -7700,11 +7703,11 @@ var Gr = new D(),
         Math.abs(G) < 60 && (this.s += G),
         (this.i = N));
       let rt = k ? 0 : Math.hypot(this.x - e.px[N], this.z - e.pz[N]);
-      if(roamDriver&&Math.abs(this.x)>406&&Math.abs(this.z)<10&&Math.abs(this.z)>6.64){this.z=Math.sign(this.z)*6.64;this.vz*=-.14}
+      if(roamDriver&&!e.big&&Math.abs(this.x)>406&&Math.abs(this.z)<10&&Math.abs(this.z)>6.64){this.z=Math.sign(this.z)*6.64;this.vz*=-.14}
       ((this.off = rt > 48 ? this.off + t : 0),
         (!roamDriver&&(this.off > 3 || rt > 150) ||
-          Math.abs(this.x) > (roamDriver&&Math.abs(this.z)<7.65?510:470) ||
-          Math.abs(this.z) > 470) &&
+          Math.abs(this.x) > (e.big?7900:roamDriver&&Math.abs(this.z)<7.65?510:470) ||
+          Math.abs(this.z) > (e.big?7900:470)) &&
           this.respawn());
       let J = k ? k.a.tx[k.k] * o + k.a.tz[k.k] * a : e.tx[N] * o + e.tz[N] * a;
       ((this.wrong = J < -0.35 && A > 4 ? (this.wrong || 0) + t : 0),
@@ -7750,7 +7753,7 @@ var Gr = new D(),
       this.dive = Lt(this.dive + this.pw * t, -0.11, 0.13);
       let l = r.userData;
       l.shade.position.y =
-        0.065 - Lt(this.y - this.world.h(this.x, this.z), 0, 2);
+        0.065 - Lt(this.y - this.world.h(this.x, this.z, this.y), 0, 2);
       l.shade.visible = this.air < 0.35;
       ((l.body.position.y =
         (this.C.lift || 0) + (l.ride || 0) + this.sus - (this.air > 0.05 ? -0.07 : 0)),
@@ -7774,7 +7777,7 @@ var Gr = new D(),
             f = this.x + Gr.x * d + zs.x * h.z,
             g = this.z + Gr.z * d + zs.z * h.z,
             y = this.y + Gr.y * d + zs.y * h.z;
-          u += Lt(this.world.h(f, g) - y, -0.16, 0.17);
+          u += Lt(this.world.h(f, g, this.y) - y, -0.16, 0.17);
         }
         ((h.h.position.y += (u - h.h.position.y) * (1 - Math.exp(-28 * t))),
           (h.h.rotation.y =
@@ -7912,8 +7915,8 @@ var Ul = class {
       !Array.isArray(t) ||
       t.length < 9 ||
       t.some((r) => typeof r != "number" || !isFinite(r)) ||
-      Math.abs(t[1]) > 500 ||
-      Math.abs(t[3]) > 500
+      Math.abs(t[1]) > (this.car.world.big ? 8000 : 500) ||
+      Math.abs(t[3]) > (this.car.world.big ? 8000 : 500)
     )
       return;
     let i = e - t[0];
@@ -7962,18 +7965,18 @@ var Ul = class {
         (u = o[4]),
         (e.vf = o[5]),
         (d = o[6]),
-        x && (h = Math.max(h, e.world.h(l, c))));
+        x && (h = Math.max(h, e.world.h(l, c, h))));
     }
     ((e.st = d), (e.yr = 0), (e.x = l), (e.z = c), (e.yaw = u));
     let f = e.world,
-      g = f.h(l, c);
+      g = f.h(l, c, h);
     ((e.y = Math.max(h, g - 0.1)),
       (e.air = e.y - g > 0.5 ? 0.2 : 0),
       (e.gnd = !e.air),
       (e.slide = 0));
     let y = 1.4,
-      m = (f.h(l + y, c) - f.h(l - y, c)) / (2 * y),
-      p = (f.h(l, c + y) - f.h(l, c - y)) / (2 * y),
+      m = (f.h(l + y, c, h) - f.h(l - y, c, h)) / (2 * y),
+      p = (f.h(l, c + y, h) - f.h(l, c - y, h)) / (2 * y),
       _ = Math.hypot(m, 1, p);
     ((e.nx = -m / _),
       (e.ny = 1 / _),
@@ -8679,7 +8682,7 @@ function oo(n,roam=false,travel=false) {
   if(ne){te.remove(ne.group);if(travel)queue29.set(ne.T.id,ne);else ne.dispose()}
   be.tier=Ee;
   let t = Fe[n];
-  ((ne = (travel&&queue29.get(n))||new Tl(t, Ee > 0,roam)),queue29.delete(n), (ne.tier = Ee), te.add(ne.group));
+  ((ne = (travel&&queue29.get(n))||new (t.big ? Big : Tl)(t, Ee > 0,roam)),queue29.delete(n), (ne.tier = Ee), te.add(ne.group));
   let e = (o) => new Bt(o);
   ((hi.uniforms.a.value = e(t.sky[0])),
     (hi.uniforms.b.value = e(t.sky[1])),
@@ -8705,6 +8708,7 @@ function oo(n,roam=false,travel=false) {
     (Qr.color = e(t.hemi[0])),
     (Qr.groundColor = e(t.hemi[1])),
     (Qr.intensity = t.hemiI));
+  ne.big && ne.settle(...ne.start());
   let i = new Br(),
     s = new qt(new Xn(50, 16, 12), hi),
     r = new qt(new ul(49, 24), new Mn({ color: e(t.hemi[1]) }));
@@ -9171,7 +9175,7 @@ function rut(car) {
       const o = e * w + q * half,
         X = bx + c * o,
         Z = bz - s * o;
-      row.push(X, ne.h(X, Z) + (car.tar ? 0.06 : 0.035), Z);
+      row.push(X, ne.h(X, Z, car.y) + (car.tar ? 0.06 : 0.035), Z);
     }
   const strong = Lt(0.085 + (car.slide || 0) * 0.07 + (car.inp?.b ? 0.12 : 0), 0, 0.62),
     old = car.tk;
@@ -9426,7 +9430,7 @@ function sm(n, t, e, i, s, r = 0, o = 0, a = {}) {
     Qu.uniforms.c.value.set(ne.T.dust));
   clearTracks();
   for (let l of i) {
-    let c = tM(l.k),
+    let c = ne.big ? ne.slot(l.k) : tM(l.k),
       h = Xr[l.color];
     if (l.me) {
       ((F = new Os(ne, l.car, h, l.name, to(l.car), eo(l.car), Ee ? 0 : 1)),
@@ -9639,7 +9643,7 @@ function Qs(n) {
     rivals = pickRivals(rating(mine()) * [0.9, 0.97, 1.03][i], n.day),
     h = Xr.map((f, g) => g).filter((f) => f != H.color),
     u = [0.72, 0.86, 1][i],
-    d = n.tour ? 3 : a == 3 ? 0 : s ? 4 : 5;
+    d = n.tour ? (t < 0 ? 0 : 3) : a == 3 ? 0 : s ? 4 : 5;
   for (let f = 0; f < d; f++)
     l.push({
       bot: 1,
@@ -10456,7 +10460,7 @@ function dM(n) {
     s = t.yaw,
     r = t.x - Math.sin(s) * i,
     o = t.z - Math.cos(s) * i,
-    a = Math.max(t.y + 3, ne.h(r, o) + 1.5);
+    a = Math.max(t.y + 3, ne.h(r, o, t.y + 1) + 1.5);
   ((qn.x += (r - qn.x) * (1 - Math.exp(-n * 12))),
     (qn.z += (o - qn.z) * (1 - Math.exp(-n * 12))),
     (qn.y += (a - qn.y) * (1 - Math.exp(-n * 6.5))),
@@ -10645,12 +10649,12 @@ function gm(n) {
   let a = Solid.sight(ne, F.x, F.z, o, e + i * 1.3 + Ws * 1.5),
     l = F.x - Math.sin(o) * a,
     c = F.z - Math.cos(o) * a,
-    h = Math.max(F.y + 2.7 + (t < 0.8 ? 1.1 : 0), ne.h(l, c) + 1.5),
+    h = Math.max(F.y + 2.7 + (t < 0.8 ? 1.1 : 0), ne.h(l, c, F.y + 1) + 1.5),
     u = 1 - Math.exp(-n * 9);
   ((Yn.x += (l - Yn.x) * (1 - Math.exp(-n * 13))),
     (Yn.z += (c - Yn.z) * (1 - Math.exp(-n * 13))),
     (Yn.y += (h - Yn.y) * (1 - Math.exp(-n * 6.5))),
-    (Yn.y = Math.max(Yn.y, ne.h(Yn.x, Yn.z) + 0.9)),
+    (Yn.y = Math.max(Yn.y, ne.h(Yn.x, Yn.z, F.y + 1) + 0.9)),
     (as.x += (F.x + Math.sin(o) * 3 - as.x) * (1 - Math.exp(-n * 20))),
     (as.z += (F.z + Math.cos(o) * 3 - as.z) * (1 - Math.exp(-n * 20))),
     (as.y += (F.y + 1.35 - as.y) * u),
@@ -11029,7 +11033,7 @@ var yM = W("#map"),
   jt = yM.getContext("2d"),
   Jo = null;
 function _M() {
-  let n = ne,
+  let n = ne.big ? { M: 1, px: [1e6], pz: [1e6], alts: [], roam: 1 } : ne,
     t = 240;
   ((Jo = document.createElement("canvas")), (Jo.width = Jo.height = t));
   let e = Jo.getContext("2d"),
@@ -11054,6 +11058,7 @@ function _M() {
 }
 let mapSkip = 0;
 function MM() {
+  if (ne.big) return bigMini(jt);
   if ((jt.clearRect(0, 0, 240, 240), I.tour||Zt.mp == 1)) {
     (jt.fillStyle="#0b0e13a6",jt.beginPath(),jt.arc(120,120,119,0,7),jt.fill());jt.drawImage(Jo, 0, 0);if(I.tour)pins28(jt);
     let l = (c) => ((c + (I.tour?500:400)) / (I.tour?1000:800)) * 240;
@@ -12471,7 +12476,7 @@ function cityStart44(){
   Roam.begin({t:0,x,z,a:s.a+Math.PI,v:H.roam?.v,k:H.roam?.k});
 }
 {
- const more=W("#more45"), primary=["ord46","town45","su","gar","on"];
+ const more=W("#more45"), primary=["big48","ord46","su","gar","on"];
  function showExtras(open){
  for(const btn of W("#nav35").children)if(btn!==more)btn.hidden=primary.includes(btn.id)===open;
  more.querySelector("b").textContent=open?"Назад":"Ещё";more.setAttribute("aria-expanded",String(open));W("#nav35").scrollTop=0
@@ -12481,6 +12486,7 @@ function cityStart44(){
  showExtras(false);
 }
 W("#city44").onclick=()=>{Ql();if(!ys(H.car)){H.car=H.own[0];fe()}heavy(cityStart44)};
+W("#big48").onclick=W("#bigs48").onclick=()=>{Ql();if(!ys(H.car)){H.car=H.own[0];fe()}heavy(()=>{Qs({tour:true,track:-1,gm:0,laps:1});Roam.begin()})};
 W("#tour27").onclick=()=>{Ql();if(!ys(H.car)){H.car=H.own[0];fe()}heavy(()=>{Qs({tour:true,gm:0,laps:1});Roam.begin()})};
 W("#sgo").onclick = () => W("#go").onclick();
 var wm = () =>
@@ -12809,7 +12815,7 @@ function vs() {
         : "\u0413\u043E\u043D\u043A\u0430, 2 \u043A\u0440\u0443\u0433\u0430, \u0442\u0440\u0430\u0441\u0441\u0430 \u0441\u043B\u0443\u0447\u0430\u0439\u043D\u0430\u044F"
       : l[2] === 4
         ? "Прямая \xB7 " + PLACES[Lt(l[0], 0, 2)].n + " \xB7 " + distName(l[1] === 2 ? 1 : 0)
-      : Fe[l[0]]
+      : Fe[l[0]] && (l[0] >= 0 || l[2] === 5)
         ? Fe[l[0]].name +
           " \xB7 " +
           (l[2]===5?"Свободная поездка":Ys[l[2] || 0][0]) +
@@ -12825,10 +12831,10 @@ function vs() {
   }
   ((W("#st").hidden = !!Dt.pub || !t), (W("#st").disabled = !n.length));
 }
-W("#free43").onclick=()=>{Dt.gm=5;ce.send("hi",$i());vs()};
-W("#st").onclick = () => Hm(Dt.track, Dt.laps, Dt.gm, Dt.wx);
+W("#free43").onclick=()=>{Dt.gm=5;Dt.track=-1;ce.send("hi",$i());vs()};
+W("#st").onclick = () => Hm(Dt.gm === 5 ? Dt.track : Math.max(0, Dt.track), Dt.laps, Dt.gm, Dt.wx);
 W("#lt").onclick = () => {
-  ((Dt.track = (Dt.track + 1) % (Dt.gm === 4 ? 3 : Fe.length)), fe(), ce.send("hi", $i()), vs());
+  ((Dt.track = Dt.gm === 5 && Dt.track === Fe.length - 1 ? -1 : (Dt.track + 1) % (Dt.gm === 4 ? 3 : Fe.length)), fe(), ce.send("hi", $i()), vs());
 };
 W("#lf").onclick = () => {
   ((Dt.fair = H.fair = Dt.fair ? 0 : 1), fe(), ce.send("hi", $i()), vs());
@@ -12947,7 +12953,7 @@ ce.on = (n, t, e) => {
   if (t == "s") {
     let i = Qn.get(n);
     if(i&&I?.online&&I.tour){
-      if(!Array.isArray(e)||!Jn(e[12],Fe.length-1))return;
+      if(!Array.isArray(e)||!(e[12]===-1||Jn(e[12],Fe.length-1)))return;
       if(e[12]!==i.zone43)i.buf.length=0;
       i.zone43=e[12];i.car.world=ne;
       if(i.zone43!==I.track){i.car.left=true;te.remove(i.car.mesh);i.last=performance.now();return}
@@ -12987,7 +12993,7 @@ ce.on = (n, t, e) => {
     }
     t == "go" &&
       en == "menu" &&
-      Jn(e.track, Fe.length - 1) &&
+      (Jn(e.track, Fe.length - 1) || (e.track === -1 && e.m === 5)) &&
       (e.m == null || Jn(e.m, 5)) &&
       (e.w == null || Jn(e.w, 6)) &&
       Jn(e.laps, 5) &&
@@ -13380,7 +13386,7 @@ addEventListener("orientationchange", () => setTimeout(yi, 250));
 document.addEventListener("focusout", () => setTimeout(yi, 350));
 function Lm() {
   if (!te.fog) return;
-  let n = Math.min(1500, te.fog.far + 40);
+  let n = Math.min(ne?.T.far || 1500, te.fog.far + 40);
   ((Xt.far = Bi.far = n),
     qs.scale.setScalar((n * 0.96) / 1300),
     Xt.updateProjectionMatrix());

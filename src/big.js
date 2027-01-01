@@ -125,8 +125,8 @@ function bigCore(buf) {
       if (rough > 0) { const a = 1 - Math.abs(noise(x / 88, z / 88, 3)), b = 1 - Math.abs(noise(x / 37, z / 37, 4)); d += rough * (a * a * 15 - 8 + (b * b - 0.6) * 6.5 * a + noise(x / 15, z / 15, 5) * 1.1); }
       y += d * soft;
     }
-    if (q.d < R) { const w = Math.min(41, Math.max(7, 7 + 1.7 * Math.abs(y - q.y))); y = q.y + (y - q.y) * ss(2.6, 2.6 + w, q.d); }
     if (site) { y = y + (site.y - y) * sk; g.site = sk; }
+    if (q.d < R) { const w = Math.min(41, Math.max(7, 7 + 1.7 * Math.abs(y - q.y))); y = q.y + (y - q.y) * ss(2.6, 2.6 + w, q.d); }
     if (rd < 40) { const k = ss(11, 33, rd); y = Math.min(y, rh - 2.4 + (Math.max(y, rh + 1.4) - rh + 2.4) * k); g.wet = Math.max(g.wet, 1 - ss(24, 34, rd)); }
     return y;
   }
@@ -152,6 +152,15 @@ function bigCore(buf) {
     const y = ground(x, z);
     if (Math.min(g.d, q.bd) < 4.5 || c > wood(x, z, y) * 0.86) return null;
     return [x, y, z, 0.72 + hash(i, j, 24) * 0.62, hash(i, j, 25)];
+  }
+  // куст клетки 9 × 9 м: опушки, луга, обочины
+  function bush(i, j) {
+    const c = hash(i, j, 41);
+    if (c > 0.5) return null;
+    const x = (i + hash(i, j, 42)) * 9, z = (j + hash(i, j, 43)) * 9, y = ground(x, z);
+    if (y < 2.6 || y > 560 || Math.min(g.d, q.bd) < 3.6 || g.site > 0.02 || g.wet > 0.02 || g.s > 0.75) return null;
+    const n = 0.1 + 0.55 * ss(0.05, 0.6, noise(x / 60, z / 60, 8)) + 0.2 * wood(x, z, y);
+    return c < n * (1 - 0.6 * g.city) * 0.8 ? [x, y, z, 0.3 + hash(i, j, 44) * 0.6, hash(i, j, 45)] : null;
   }
   // валун клетки 24 × 24 м
   function rock(i, j) {
@@ -190,19 +199,20 @@ function bigCore(buf) {
         for (let m = 0; m < 3; m++) ((pos[t * 3 + m] = pos[f * 3 + m] - (m === 1 ? drop : 0)), (nor[t * 4 + m] = nor[f * 4 + m]));
         ra[t * 2] = ra[f * 2]; ra[t * 2 + 1] = ra[f * 2 + 1];
       }
-    const trees = [], rocks = [];
+    const trees = [], rocks = [], shrubs = [];
+    if (!L && hi > 2) for (let j = Math.floor(z0 / 9); j * 9 < z0 + size; j++) for (let i = Math.floor(x0 / 9); i * 9 < x0 + size; i++) { const t = bush(i, j); t && t[0] >= x0 && t[0] < x0 + size && t[2] >= z0 && t[2] < z0 + size && shrubs.push(...t); }
     if (L < 3 && hi > 2) {
       const keep = [1, 0.46, 0.17][L];
       for (let j = Math.floor(z0 / 12); j * 12 < z0 + size; j++) for (let i = Math.floor(x0 / 12); i * 12 < x0 + size; i++) { if (L && hash(i, j, 25) > keep) continue; const t = tree(i, j); t && t[0] >= x0 && t[0] < x0 + size && t[2] >= z0 && t[2] < z0 + size && trees.push(t[0], t[1], t[2], t[3] * (L === 2 ? 1.18 : 1), t[4]); }
       if (L < 2) for (let j = Math.floor(z0 / 24); j * 24 < z0 + size; j++) for (let i = Math.floor(x0 / 24); i * 24 < x0 + size; i++) { const t = rock(i, j); t && (!L || t[3] > 1.3) && t[0] >= x0 && t[0] < x0 + size && t[2] >= z0 && t[2] < z0 + size && rocks.push(...t); }
     }
-    return { L, ix, iz, lo: lo - drop, hi, pos, nor, ra, trees: new Float32Array(trees), rocks: new Float32Array(rocks) };
+    return { L, ix, iz, lo: lo - drop, hi, pos, nor, ra, trees: new Float32Array(trees), rocks: new Float32Array(rocks), shrubs: new Float32Array(shrubs) };
   }
   return { base, N, S, D, HW, px, pz, py, pf, pk, pr, ps, pe, tx, tz, M, roads, rx, rz, ry, lakes, info, road, ground, water, wood, tree, rock, tile, hash, noise, q, g, K, head, list, G, C };
 }
 const BIG = (Fe[-1] = {
   ...Fe[0], id: -1, big: 1, real: 0, name: "Большой край", note: "Остров 16 × 16 км, три города, перевалы и побережье", seed: 77, water: 0, trees: 0, gr: null,
-  fr: [700, 7600], far: 9000, hd: 0, dirt: [122, 104, 82], sunPos: [0.55, 0.62, -0.35], wat: ["#1c4654", 0.08, 0.94, 0.02],
+  fr: [180, 7200], far: 9000, hd: 0, dirt: [122, 104, 82], sunPos: [0.55, 0.62, -0.35], wat: ["#1c4654", 0.08, 0.94, 0.02],
 });
 const BigData = (() => {
   let buf = null, core = null, work = null, url = null;
@@ -220,7 +230,7 @@ const BigData = (() => {
     start() {
       if (work || work === 0) return;
       try {
-        url = URL.createObjectURL(new Blob([`${bigCore.toString()};let c;onmessage=(e)=>{if(e.data.buf){c=bigCore(e.data.buf);return}const {id,L,x,z}=e.data,t=c.tile(L,x,z);t.id=id;postMessage(t,[t.pos.buffer,t.nor.buffer,t.ra.buffer,t.trees.buffer,t.rocks.buffer])}`], { type: "text/javascript" }));
+        url = URL.createObjectURL(new Blob([`${bigCore.toString()};let c;onmessage=(e)=>{if(e.data.buf){c=bigCore(e.data.buf);return}const {id,L,x,z}=e.data,t=c.tile(L,x,z);t.id=id;postMessage(t,[t.pos.buffer,t.nor.buffer,t.ra.buffer,t.trees.buffer,t.rocks.buffer,t.shrubs.buffer])}`], { type: "text/javascript" }));
         work = new Worker(url);
         work.onmessage = (e) => { const f = wait.get(e.data.id); wait.delete(e.data.id); f?.(e.data); };
         work.onerror = () => { work = 0; for (const f of wait.values()) f(null); wait.clear(); };
@@ -251,7 +261,7 @@ function bigMats() {
     w.vertexShader = w.vertexShader.replace("vRoad=ra.x;", "vRoad=roadDist;");
     natureGround(w, BIG);
     w.vertexShader = w.vertexShader.replace("vRoad=roadDist;", "vRoad=ra.x;");
-    w.uniforms.uCity = { value: BigData.core().info.city.map((c) => new bigV4(c.x, c.z, c.w, c.h)) };
+    w.uniforms.uCity = { value: BigData.core().info.city.map((c) => new Le(c.x, c.z, c.w, c.h)) };
     w.fragmentShader = w.fragmentShader
       .replace("varying float vRoad;", "varying float vRoad,vWood;uniform vec4 uCity[3];")
       // дорога рисуется в земле только у грунтовок и площадок, вдали лес и снег видны цветом
@@ -286,7 +296,7 @@ vP=pv;{float L=distance((modelMatrix*vec4(position,1.)).xyz,cameraPosition);tran
  col=mix(col,vec3(.62,.62,.58)*(.8+.3*a1.r),ln*smoothstep(.16,.44,a1.g*.55+a2.g*.5)*.85*(1.-smoothstep(300.,700.,vFogDepth)*.6));
  // обочина: щебень, в городе плитка с бордюром
  float ed=ax-hw+(1.-town)*((a1.g-.5)*.5+(a2.r-.5)*.5);
- if(ed>0.){vec3 gv=texture2D(gravelTex,vFW.xz*.24).rgb;vec3 sh=gv*gv*vec3(.62,.57,.50)*(.6+.8*a1.r);
+ if(ed>0.){vec3 gv=texture2D(gravelTex,vFW.xz*.24).rgb;vec3 sh=mix(vec3(dot(gv*gv,vec3(.4,.4,.2))),gv*gv,.25)*vec3(.74,.70,.64)*(.6+.8*a1.r);
   if(town>.5){vec2 t=abs(fract(vec2(s*.9,ax*.9))-.5);float gp=smoothstep(.44,.5,max(t.x,t.y))*far;sh=vec3(.265,.255,.24)*(.82+.3*a2.g)*(1.+nr*(a4.r-.5)*.3)*(1.-.35*gp);sh=mix(sh,vec3(.42,.41,.39),step(ed,.28));}
   col=mix(col,sh,smoothstep(0.,.1+fw,ed));}
  float pu=uWet*smoothstep(.535,.6,a2.g*.34+a3.b*.56+a1.b*.1)*(1.-smoothstep(60.,150.,vFogDepth))*step(ax,hw);
@@ -302,7 +312,7 @@ vP=pv;{float L=distance((modelMatrix*vec4(position,1.)).xyz,cameraPosition);tran
 {vec2 q=vFW.xz;float far=exp(-vFogDepth*.006);
  vec2 a=texture2D(dt,q*.021+uT*vec2(.006,.004)).rg-.5,b=texture2D(dt,q.yx*.067-uT*vec2(.011,.007)).gb-.5,c=texture2D(dt,q*.19+uT*vec2(-.02,.017)).rb-.5;
  vec2 w=(a*.6+b*.5+c*.4)*.14*(.3+.7*far);normal=normalize((viewMatrix*vec4(normalize(vec3(w.x,1.,w.y)),0.)).xyz);
- float cv=clamp(dot(normalize(vViewPosition),normal),0.,1.);diffuseColor.rgb*=.75+.55*texture2D(dt,q*.0021).b;diffuseColor.rgb=mix(diffuseColor.rgb,fogColor*.62,pow(1.-cv,4.)*.75);}`);
+ float cv=clamp(dot(normalize(vViewPosition),normal),0.,1.);diffuseColor.rgb*=.75+.55*texture2D(dt,q*.0021).b;diffuseColor.rgb=mix(diffuseColor.rgb,fogColor*vec3(.36,.50,.60),pow(1.-cv,4.)*.7);}`);
   }, "bigwater");
   m.tree = natureTree(rn, 0);
   m.bush = natureTree(rn, 1);
@@ -325,7 +335,7 @@ vec3 transformed=position+of/sz;vB=transformed*sz;vBn=normal;vSz=sz;vId=fract(si
  else{float cols=max(1.,floor(W/2.9)),cw=W/cols,fy=(y-4.2)/3.05,i=floor((u+W*.5)/cw),j=floor(fy);vec2 f=vec2(fract((u+W*.5)/cw)*cw-cw*.5,fract(fy)*3.05);
   float aa=max(fwidth(u),fwidth(y))+.01;
   if(y<4.2){ // первый этаж: витрины между простенками
-   float sh=(1.-smoothstep(1.05,1.05+aa,abs(f.x)))*smoothstep(.45,.45+aa,y)*(1.-smoothstep(3.1,3.1+aa,y));c=mix(c*vec3(.80,.78,.75),vec3(.045,.060,.070),sh);gGl=sh*.9;
+   float sh=(1.-smoothstep(1.05,1.05+aa,abs(f.x)))*smoothstep(.45,.45+aa,y)*(1.-smoothstep(3.1,3.1+aa,y));vec3 gs=mix(vec3(.060,.078,.090),vec3(.19,.24,.28),smoothstep(.9,3.1,y)*.7)*(.6+.8*bh(vec2(i,vId*53.)))+vec3(.16,.10,.05)*step(.55,bh(vec2(i,vId*17.)))*(1.-smoothstep(.4,2.2,y));float pn=smoothstep(.03,.03+aa,abs(abs(f.x)-.52))*smoothstep(.03,.03+aa,abs(y-2.55));c=mix(c*vec3(.80,.78,.75),mix(vec3(.16,.15,.14),gs,pn),sh);gGl=sh*.9;
    float lit=step(.35,bh(vec2(i,vId*91.)));gLit=vec3(1.,.72,.40)*sh*lit*(.55+.45*t.g);c=mix(c,vec3(.33,.13,.10)+.25*vec3(vId,fract(vId*7.),fract(vId*3.)),(1.-smoothstep(.16,.16+aa,abs(y-3.45)))*step(.4,vId));
   }else if(y<H-1.1){
    float bal=step(.72,bh(vec2(i,vId*37.))),wx=mix(.72,1.05,bal),wy=mix(.95,.25,bal);
@@ -335,7 +345,7 @@ vec3 transformed=position+of/sz;vB=transformed*sz;vBn=normal;vSz=sz;vId=fract(si
    vec3 gc=mix(vec3(.040,.055,.068),vec3(.20,.19,.17),step(.6,bh(vec2(i,j)+vId))*.55);c=mix(c,mix(gc,c*1.1,mu),gl);gGl=gl*(1.-mu);
    gLit=vec3(1.,.74,.42)*gl*step(.52,bh(vec2(i*1.7,j)+vId*13.))*(.35+.65*bh(vec2(j,i)+vId));
    float sl=(1.-smoothstep(.07,.07+aa,abs(f.y)))*.5;c=mix(c,c*.72,sl*far);
-   if(bal>.5){float rl=step(abs(f.x),1.2)*step(f.y,1.15)*(step(fract(f.x*4.5),.25)+step(1.05,f.y)+step(f.y,.12));c=mix(c,vec3(.10,.10,.11),clamp(rl,0.,1.)*far);}
+   if(bal>.5){float rl=step(abs(f.x),1.2)*step(f.y,1.15)*(step(fract(f.x*4.5),.25)+step(1.05,f.y)+step(f.y,.12));c=mix(c,vec3(.10,.10,.11),mix(step(abs(f.x),1.2)*step(f.y,1.15)*.3,clamp(rl,0.,1.),smoothstep(.06,.025,aa)));}
   }}
  diffuseColor.rgb=c;}`)
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.16,gGl);")
@@ -345,10 +355,10 @@ vec3 transformed=position+of/sz;vB=transformed*sz;vBn=normal;vSz=sz;vId=fract(si
     // коробка, карниз, козырёк первого этажа и надстройка; of: поправка в метрах
     const part = (x0, x1, y0, y1, o) => { const b = new Ze(1, 1, 1).translate(0, 0.5, 0), p = b.attributes.position, a = []; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i); a.push(Math.sign(X) * o[0], Y > 0.5 ? o[2] : o[1], Math.sign(Z) * o[0]); p.setXYZ(i, X * (X > 0 ? x1 : x0), Y > 0.5 ? y1 : y0, Z * x1); } b.setAttribute("of", new se(a, 3)); b.deleteAttribute("uv"); return b; };
     m.houseGeo = $e([part(1, 1, 0, 1, [0, -2.5, 0]), part(1, 1, 1, 1, [0.32, -0.28, 0.5]), part(1, 1, 0, 0, [0.5, 3.72, 3.92]), part(0.34, 0.34, 1, 1, [0, 0, 2.9])]);
+    m.houseFar = $e([part(1, 1, 0, 1, [0, -2.5, 0]), part(1, 1, 1, 1, [0.32, -0.28, 0.5])]);
   }
   return m;
 }
-const bigV4 = class { constructor(x, y, z, w) { this.x = x; this.y = y; this.z = z; this.w = w; } };
 // Мир из секторов 1 × 1 км (дороги, дома, отбойники, места) и плиток рельефа с уровнями детализации.
 var Big = class {
   constructor(T, lowTier, roam) {
@@ -358,7 +368,7 @@ var Big = class {
     Object.assign(this, { px: c.px, pz: c.pz, ph: c.py, tx: c.tx, tz: c.tz, M: c.M, len: c.M * 4, curv: new Float32Array(c.M), H: [0, 0, 0, 0, 0, 0, 0] });
     this.mat = bigMats();
     this.glow33 = this.mat.glow;
-    this.idx = [terrainIndex(c.K, 1)];
+    this.idx = [terrainIndex(c.K, 1), terrainIndex(c.K, 2)];
     this.nodes = new Map(); this.sectors = new Map(); this.props = new Map(); this.cells = new Map(); this.verts = new Map(); this.ready = []; this.frame = 0; this.stat = { load: 0, drop: 0 };
     const names = { f: "Заправка", g: "Мастерская", v: "Посёлок", o: "Смотровая" };
     this.sites = c.info.sites.map((s) => ({ kind: s.k === "c" ? "v" : s.k, city: s.k === "c", x: s.x, z: s.z, y: s.y, r: s.r, a: s.a, off: s.off, name: s.n }));
@@ -468,7 +478,7 @@ var Big = class {
       geo.setAttribute("position", new De(t.pos, 3));
       geo.setAttribute("normal", new De(t.nor, 4, !0));
       geo.setAttribute("ra", new De(t.ra, 2));
-      geo.setIndex(this.idx[0]);
+      geo.setIndex(this.idx[be.tier < 1 && n.L ? 1 : 0]);
       geo.boundingSphere = new bigSphere(new D(0, (t.lo + t.hi) / 2, 0), Math.hypot(n.s * 0.71, (t.hi - t.lo) / 2));
       const q = new qt(geo, m.ground);
       q.position.set(n.cx, 0, n.cz);
@@ -500,6 +510,7 @@ var Big = class {
     };
     inst(t.trees, m.tree, !1, n.L === 0);
     inst(t.rocks, m.rock, !0, n.L === 0);
+    inst(t.shrubs, m.bush, !1, !1);
     g.visible = !1;
     g.updateMatrixWorld(!0);
     g.traverse((o) => (o.matrixAutoUpdate = !1));
@@ -553,6 +564,16 @@ var Big = class {
     this.mat.night.value = night * 1.5;
     for (const q of this.lods) { let d = Math.hypot(q.x - a.x, q.z - a.z); b && (d = Math.min(d, Math.hypot(q.x - b.x, q.z - b.z))); q.m.visible = d - q.r < q.f * 1.2 && (!q.n || d >= q.n); }
   }
+  // начальное место: прямой участок у квартала «Каменград»
+  get home() {
+    if (this._home) return this._home;
+    const c = this.c, t = this.sites.find((s) => s.city);
+    let b = 0, bd = 1e9;
+    for (let i = 20; i < c.M - 20; i++) { if (c.pr[i - 18] !== c.pr[i] || c.pe[i] < 60 || c.pe[i - 16] < 40 || c.pk[i] > 1) continue; const d = Math.hypot(c.px[i] - t.x, c.pz[i] - t.z); d < bd && ((bd = d), (b = i)); }
+    return (this._home = b);
+  }
+  slot(k) { return [this.home - Math.floor(k / 2) * 2, k % 2 ? 5.6 : 2.4]; }
+  start() { const r = H.big; return !I?.online && r && Number.isFinite(r.x) && Number.isFinite(r.z) ? [r.x, r.z] : [this.px[this.home], this.pz[this.home]]; }
   // сразу подготовить место перед появлением машины
   settle(x, z) {
     const p = { x, z };
@@ -576,12 +597,15 @@ var Big = class {
       if (!hurry) break;
     }
     if (this.frame % 15 && !hurry) return;
+    // дальние секторы упрощаются: дорога через ряд, дома без козырьков
+    for (const s of this.sectors.values()) { const far = this.boxDist(s.i, s.j) > [160, 260, 420][be.tier]; if (s.far === far || s.todo) continue; s.far = far; for (const [m, a, b] of s.lod || []) m.geometry = far ? b : a; }
     for (const [k, s] of this.sectors) if (this.boxDist(s.i, s.j) > U) { this.freeSector(s); this.sectors.delete(k); }
   }
   boxDist(i, j) { const x = i * 1000 - 7500, z = j * 1000 - 7500; let d = 1e9; for (const p of this.eyes) d = Math.min(d, Math.hypot(Math.max(0, Math.abs(p[0] - x) - 500), Math.max(0, Math.abs(p[1] - z) - 500))); return d; }
   freeSector(s) {
     this.group.remove(s.g);
     s.g.traverse((o) => { o.isInstancedMesh ? o.dispose() : o.isMesh && o.geometry.dispose(); });
+    for (const [m, a, b] of s.lod || []) m.isInstancedMesh || (a.dispose(), b.dispose());
     for (const o of s.solid) this.unput(o);
     this.stat.drop++;
   }
@@ -605,7 +629,7 @@ var Big = class {
         if (!hurry) break;
       } else if (p && d > 900) {
         this.group.remove(p.group);
-        Tl.prototype.dispose.call({ group: p.group }, this.mat.glow);
+        p.group.traverse((o) => { o.isInstancedMesh ? o.dispose() : o.isMesh && o.geometry.dispose(); });
         for (const o of p.list) this.unput(o);
         this.lods = this.lods.filter((q) => q.own !== p);
         if (p === this.city) ((this.city = null), (this.movers = this.cars || []));
@@ -616,7 +640,79 @@ var Big = class {
   cellExtra(w, t) { const o = { x: t[0], z: t[1], r: t[2], m: Solid.MAT.tree, y0: -1e9, y1: 1e9 }; w.list.add(o); const k = Math.floor(t[0] / 12) * 1e3 + Math.floor(t[1] / 12); (this.solids.get(k) || this.solids.set(k, []).get(k)).push(o); }
   h0(x, z) { return this.h(x, z); }
   get city44() { return this.city?.city44; }
-  traffic44(t, p) { this.city?.traffic44(t, p); }
+  traffic44(t, p) {
+    this.city?.traffic44(t, p);
+    const dt = this.tT === undefined ? 0 : Lt(t - this.tT, 0, 0.05);
+    this.tT = t;
+    this.flow(dt, p);
+  }
+  // ---------- машины на дорогах: едут по своей полосе, притормаживают в поворотах и перед машиной впереди
+  flow(dt, p) {
+    const on = H.traffic44 !== !1 && !I.online, N = on ? [4, 6, 8][be.tier] : 0, c = this.c;
+    if (!this.cars) { this.cars = []; this.auto = []; this.joint = new Map(); c.roads.forEach((r, i) => { for (const [id, e] of [[r.ja, 0], [r.jb, 1]]) id >= 0 && (this.joint.get(id) || this.joint.set(id, []).get(id)).push([i, e]); }); }
+    while (this.auto.length < N) {
+      const k = this.auto.length, kinds = [0, 2, 4, 7, 1, 3, 5, 8], car = new Os(this, kinds[k % 8] % Qe.length, ["#d8dcde", "#2f4a63", "#7c8288", "#8a2f2b", "#e7e1d2", "#31463a", "#23272b", "#b28a4a"][k % 8], "", 0, 0, 2);
+      car.mesh.traverse((o) => o.isSprite && (o.visible = !1));
+      this.group.add(car.mesh);
+      car.mesh.visible = !1;
+      const o = { on: 0, x: 0, z: 0, hx: 1, hz: 2.3, s: 0, c: 1, m: Solid.MAT.wall, y0: -1e9, y1: 1e9, vx: 0, vz: 0 };
+      this.cars.push(o);
+      this.auto.push({ car, o, r: -1, d: 1, s: 0, v: 0 });
+      this.movers = (this.city ? this.city.movers : []).concat(this.cars);
+    }
+    for (const [k, a] of this.auto.entries()) {
+      const { car, o } = a, away = Math.hypot(car.x - p.x, car.z - p.z);
+      if (k >= N) { o.on = 0; car.mesh.visible = !1; continue; }
+      if (a.r < 0 || away > 560) { this.born(a, p); if (a.r < 0) { o.on = 0; car.mesh.visible = !1; continue; } }
+      const road = c.roads[a.r], hw = c.HW[road.k], lane = road.k < 2 ? hw - 2.7 : hw * 0.52;
+      // точка полосы впереди
+      const spot = (s) => { const q = Lt(s, 0, road.len), g = road.i0, n = road.n; let i = Lt(Math.floor((q / road.len) * (n - 1)), 0, n - 2); while (i < n - 2 && c.ps[g + i + 1] < q) i++; while (i > 0 && c.ps[g + i] > q) i--; const e = g + i, f = Lt((q - c.ps[e]) / (c.ps[e + 1] - c.ps[e] || 1), 0, 1), x = Wt(c.px[e], c.px[e + 1], f), z = Wt(c.pz[e], c.pz[e + 1], f), tx = c.tx[e] * a.d, tz = c.tz[e] * a.d; return [x - tz * lane, z + tx * lane, tx, tz]; };
+      const look = 5 + a.v * 0.35, t = spot(a.s + a.d * look), f = spot(a.s + a.d * (12 + a.v * 1.3)), left = a.d > 0 ? road.len - a.s : a.s;
+      let want = [25, 14, 15, 14, 9][road.k], bend = 1 - (Math.sin(car.yaw) * f[2] + Math.cos(car.yaw) * f[3]);
+      want = Math.min(want, 4.5 + 22 / (1 + 26 * bend));
+      if (left < 30 && (a.d > 0 ? road.jb : road.ja) >= 0) want = Math.min(want, 7 + left * 0.35);
+      const fs = Math.sin(car.yaw), fc = Math.cos(car.yaw);
+      let brake = 0;
+      for (const q of [p, ...Array.from(Qn.values(), (r) => r.car), ...this.auto.map((b) => b.car)]) {
+        if (q === car || !Number.isFinite(q.x)) continue;
+        const X = q.x - car.x, Z = q.z - car.z, l = X * fs + Z * fc, w = Math.abs(X * fc - Z * fs);
+        if (l > 0 && w < 2.3 && l < 9 + a.v * 1.6) { const qv = Math.max(0, (q.vx || 0) * fs + (q.vz || 0) * fc); want = Math.min(want, qv + Math.max(0, l - 8) * 0.55); brake = 1; }
+      }
+      a.v += Lt(want - a.v, -9 * dt, 3.2 * dt);
+      a.v < 0.05 && want < 0.1 && (a.v = 0);
+      const turn = Math.atan2(t[0] - car.x, t[1] - car.z) - car.yaw, dy = Math.atan2(Math.sin(turn), Math.cos(turn)), step = a.v * dt;
+      car.yaw += Lt(dy * 3.2, -1.5, 1.5) * dt * Math.min(1, a.v / 3);
+      car.st = Lt(dy * 1.6, -1, 1);
+      const x0 = car.x, z0 = car.z;
+      car.x += Math.sin(car.yaw) * step; car.z += Math.cos(car.yaw) * step;
+      a.s += a.d * step * Lt(Math.sin(car.yaw) * spot(a.s)[2] + Math.cos(car.yaw) * spot(a.s)[3], 0.3, 1);
+      if (a.d > 0 ? a.s >= road.len - 3 : a.s <= 3) {
+        const id = a.d > 0 ? road.jb : road.ja, opts = (this.joint.get(id) || []).filter(([r]) => r !== a.r && c.roads[r].k !== 4);
+        if (opts.length) { const [r, e] = opts[Math.floor(Math.random() * opts.length)]; a.r = r; a.d = e ? -1 : 1; a.s = e ? c.roads[r].len - 2 : 2; }
+        else { a.d = -a.d; }
+      }
+      const h = this.h(car.x, car.z, car.y + 0.5), e = 1.4, mx = (this.h(car.x + e, car.z, h + 0.5) - this.h(car.x - e, car.z, h + 0.5)) / (2 * e), mz = (this.h(car.x, car.z + e, h + 0.5) - this.h(car.x, car.z - e, h + 0.5)) / (2 * e), l = Math.hypot(mx, 1, mz);
+      Object.assign(car, { y: h, nx: -mx / l, ny: 1 / l, nz: -mz / l, vf: a.v, vx: (car.x - x0) / (dt || 1), vz: (car.z - z0) / (dt || 1), vy: 0, air: 0, gnd: !0, slide: 0, road: !0 });
+      car.inp.b = brake || want < a.v - 1 ? 1 : 0;
+      car.mesh.visible = !0;
+      dt && car.pose(dt);
+      Object.assign(o, { on: 1, x: car.x, z: car.z, s: Math.sin(car.yaw), c: Math.cos(car.yaw), vx: car.vx, vz: car.vz, y0: h - 1, y1: h + 1.5 });
+    }
+  }
+  // новая машина появляется на дороге поодаль от игрока
+  born(a, p) {
+    const c = this.c, runs = [];
+    for (const s of this.sectors.values()) for (const q of s.runs || []) q[0].k !== 4 && q[0].len > 60 && runs.push(q);
+    a.r = -1;
+    for (let n = 0; n < 12 && runs.length; n++) {
+      const [r, i0, i1] = runs[Math.floor(Math.random() * runs.length)], i = i0 + Math.floor(Math.random() * (i1 - i0)), d = Math.hypot(c.px[i] - p.x, c.pz[i] - p.z);
+      if (d < 190 || d > 480 || c.pe[i] < 25 || this.auto.some((b) => b !== a && b.r >= 0 && Math.hypot(b.car.x - c.px[i], b.car.z - c.pz[i]) < 40)) continue;
+      a.r = c.roads.indexOf(r); a.d = Math.random() < 0.5 ? 1 : -1; a.s = c.ps[i]; a.v = 10;
+      const w = r.k < 2 ? c.HW[r.k] - 2.7 : c.HW[r.k] * 0.52;
+      Object.assign(a.car, { x: c.px[i] - c.tz[i] * a.d * w, z: c.pz[i] + c.tx[i] * a.d * w, yaw: Math.atan2(c.tx[i] * a.d, c.tz[i] * a.d), y: c.py[i] });
+      return;
+    }
+  }
   // ---------- вся сеть тонкой лентой: видна дальше 800 м
   farRoads() {
     const c = this.c, bins = new Map();
@@ -657,7 +753,7 @@ function* bigSector(w, s) {
   const geom = (p, n, v, ix) => { const g = new Ce(); g.setAttribute("position", new se(p, 3)); n && g.setAttribute("normal", new se(n, 3)); v && g.setAttribute(v.length / (p.length / 3) === 4 ? "pv" : "color", new se(v, v.length / (p.length / 3))); g.setIndex(ix); g.computeBoundingSphere(); return g; };
   // полотно с обочинами; мост: плита с боками
   {
-    const p = [], n = [], v = [], ix = [], dk = [], dn = [], dc = [], di = [], ends = new Map();
+    const p = [], n = [], v = [], ix = [], ix2 = [], dk = [], dn = [], dc = [], di = [], ends = new Map();
     for (const [r, a, b] of runs) {
       if (r.k === 4) continue;
       const hw = HWD[r.k], town = (r.k === 1 || r.k === 2) && inCity(c.px[a], c.pz[a]), code = (r.k + (town ? 5 : 0)) * 100 + hw, X = [-hw - 3.3, -hw - 2, -hw, 0, hw, hw + 2, hw + 3.3], Y = [-0.8, -0.03, 0.035, 0.035, 0.035, -0.03, -0.8], st = p.length / 3;
@@ -666,12 +762,13 @@ function* bigSector(w, s) {
         for (let m = 0; m < 7; m++) {
           const x = c.px[i] - c.tz[i] * X[m], z = c.pz[i] + c.tx[i] * X[m];
           let y = c.py[i];
-          if (!br) { const q = c.road(c.px[i] - c.tz[i] * Lt(X[m], -hw, hw), c.pz[i] + c.tx[i] * Lt(X[m], -hw, hw)); q.d < 900 && (y = q.y); }
+          if (!br) { const q = c.road(c.px[i] - c.tz[i] * Lt(X[m], -hw, hw), c.pz[i] + c.tx[i] * Lt(X[m], -hw, hw)); q.d < 900 && (y = q.y); if (Math.abs(X[m]) > hw + 1 && c.road(x, z).d < -0.1) y -= 0.3 - Y[m]; }
           p.push(x - cx, y + Y[m], z - cz);
           const l = Math.hypot(up, 1); n.push((-up * c.tx[i]) / l, 1 / l, (-up * c.tz[i]) / l);
           v.push(X[m], c.ps[i], c.pe[i], code);
         }
         if (i > a) { const e = st + (i - a) * 7; for (let m = 0; m < 6; m++) ix.push(e - 7 + m, e - 6 + m, e + m, e + m, e - 6 + m, e + 1 + m); }
+        if (i === b || (i > a && (i - a) % 3 === 0)) { const e = st + (i - a) * 7, f = st + Math.max(0, Math.ceil((i - a) / 3) - 1) * 21; for (const [m, o] of [[0, 2], [2, 3], [3, 4], [4, 6]]) ix2.push(f + m, f + o, e + m, e + m, f + o, e + o); }
         if (i > a && br && c.pf[i - 1] & 1) {
           // боковины, низ и опоры
           const E = (q, side, y) => [c.px[q] - c.tz[q] * side * (hw + 2.1) - cx, c.py[q] + y, c.pz[q] + c.tx[q] * side * (hw + 2.1) - cz];
@@ -689,10 +786,16 @@ function* bigSector(w, s) {
       for (let t = 0; t <= 20; t++) {
         const A = (t / 20) * Math.PI * 2, x = c.px[e] + (t ? Math.cos(A) * R : 0), z = c.pz[e] + (t ? Math.sin(A) * R : 0), q = c.road(x, z);
         p.push(x - cx, (q.d < 900 ? q.y : c.py[e]) + 0.02, z - cz); n.push(0, 1, 0); v.push(0, 0, 0, 90);
-        t && ix.push(st, st + (t % 20) + 1, st + t);
+        t && ix.push(st, st + (t % 20) + 1, st + t); t && t % 2 === 0 && ix2.push(st, st + t, st + (t === 2 ? 20 : t - 2));
       }
     }
-    if (ix.length) { const g = geom(p, n, v, ix), m = place(new qt(g, w.mat.road)); m.receiveShadow = !0; m.renderOrder = 1; }
+    if (ix.length) {
+      const g = geom(p, n, v, ix), m = place(new qt(g, w.mat.road)), f = new Ce();
+      for (const k in g.attributes) f.setAttribute(k, g.attributes[k]);
+      f.setIndex(ix2); f.boundingSphere = g.boundingSphere;
+      (s.lod ||= []).push([m, g, f]);
+      m.receiveShadow = !0; m.renderOrder = 1;
+    }
     if (di.length) { const m = place(new qt(geom(dk, dn, dc, di), w.mat.steel)); m.castShadow = m.receiveShadow = !0; }
   }
   yield;
@@ -771,7 +874,97 @@ function* bigSector(w, s) {
       f.computeBoundingSphere();
       f.castShadow = f.receiveShadow = !0;
       place(f);
+      (s.lod ||= []).push([f, w.mat.houseGeo, w.mat.houseFar]);
       s.houses = list.length;
     }
   }
+}
+// ---------- мини-карта у машины: дороги вокруг, маршрут, места. Поворачивается вместе с машиной.
+function bigLocal(c, cx, cy, k, rad, yaw, thick) {
+  const e = Math.sin(yaw), i = Math.cos(yaw), X = (x, z) => cx - ((x - F.x) * i - (z - F.z) * e) * k, Y = (x, z) => cy - ((x - F.x) * e + (z - F.z) * i) * k, W = ne.c, far = rad / k;
+  c.lineJoin = c.lineCap = "round";
+  for (const pass of [0, 1])
+    for (const s of ne.sectors.values())
+      for (const [r, a, b] of s.runs || []) {
+        c.beginPath();
+        let on = 0;
+        for (let n = a; n <= b + 1; n += 3) { const j = Math.min(n, b); if (Math.abs(W.px[j] - F.x) + Math.abs(W.pz[j] - F.z) > far * 1.7) { on = 0; if (j === b) break; continue; } c[on ? "lineTo" : "moveTo"](X(W.px[j], W.pz[j]), Y(W.px[j], W.pz[j])); on = 1; if (j === b) break; }
+        c.lineWidth = (pass ? [7, 6, 4.5, 4.5, 3][r.k] : [11, 10, 8, 8, 6][r.k]) * thick;
+        c.strokeStyle = pass ? (r.k === 4 ? "#c9a56c" : r.k < 2 ? "#ffffff" : "#d5dbe0") : "#0d1315";
+        c.stroke();
+      }
+  if (Roam.route) {
+    c.beginPath();
+    Roam.route.n.slice(Math.max(0, Roam.near - 1), Roam.near + 90).forEach(([x, z], n) => c[n ? "lineTo" : "moveTo"](X(x, z), Y(x, z)));
+    ((c.lineWidth = 6 * thick), (c.strokeStyle = "#2f9bff"), c.stroke());
+  }
+  return [X, Y];
+}
+function bigMini(c) {
+  c.clearRect(0, 0, 240, 240);
+  c.save();
+  (c.beginPath(), c.arc(120, 120, 118, 0, 7), (c.fillStyle = "rgba(12,17,21,.68)"), c.fill(), c.clip());
+  const k = 0.3, [X, Y] = bigLocal(c, 120, 150, k, 150, F.yaw, 1), dot = (x, y, r, col) => { ((c.fillStyle = col), (c.strokeStyle = "#0d1315"), (c.lineWidth = 3), c.beginPath(), c.arc(x, y, r, 0, 7), c.fill(), c.stroke()); };
+  for (const p of ne.stops) { const x = X(p.x, p.z), y = Y(p.x, p.z); Math.hypot(x - 120, y - 120) < 112 && dot(x, y, 8, KINDS[p.kind].c); }
+  for (const r of Qn.values()) r.car.left || dot(X(r.car.x, r.car.z), Y(r.car.x, r.car.z), 8, r.car.color);
+  const g = I.goal33;
+  if (g && g.t === -1) { let x = X(g.x, g.z) - 120, y = Y(g.x, g.z) - 120, d = Math.hypot(x, y); d > 104 && ((x *= 104 / d), (y *= 104 / d)); dot(120 + x, 120 + y, 10, "#ff3d2e"); }
+  c.restore();
+  // север
+  { const a = F.yaw, x = 120 + Math.sin(a) * 104, y = 120 - Math.cos(a) * 104; ((c.font = "bold 22px sans-serif"), (c.textAlign = "center"), (c.textBaseline = "middle"), (c.lineWidth = 5), (c.strokeStyle = "#0d1315"), c.strokeText("С", x, y), (c.fillStyle = "#fff"), c.fillText("С", x, y)); }
+  ((c.fillStyle = "#fff"), (c.strokeStyle = "#0d1315"), (c.lineWidth = 3), c.beginPath(), c.moveTo(120, 134), c.lineTo(132, 162), c.lineTo(120, 155), c.lineTo(108, 162), c.closePath(), c.fill(), c.stroke());
+}
+// экран в салоне
+function bigNav(c, car, w, h) {
+  ((c.fillStyle = "#0b161d"), c.fillRect(0, 0, w, h));
+  bigLocal(c, w / 2, h * 0.66, 0.42, 300, car.yaw, 1.1);
+  ((c.fillStyle = "#fff"), c.beginPath(), c.moveTo(w / 2, h * 0.66 - 16), c.lineTo(w / 2 + 11, h * 0.66 + 12), c.lineTo(w / 2, h * 0.66 + 5), c.lineTo(w / 2 - 11, h * 0.66 + 12), c.closePath(), c.fill());
+}
+// ---------- большая карта: рельеф один раз, дороги линиями поверх
+let bigMap = null;
+function bigPaint() {
+  if (bigMap) return bigMap;
+  const c = BigData.core(), n = 1024, m = document.createElement("canvas"), q = (m.width = m.height = n, m.getContext("2d")), im = q.createImageData(n, n), N = c.N, B = c.base, at = (x, z) => { const u = Lt(x, 0, N - 1.001), v = Lt(z, 0, N - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i; return (B[k] * (1 - a) + B[k + 1] * a) * (1 - b) + (B[k + N] * (1 - a) + B[k + N + 1] * a) * b; };
+  const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    const u = (1 - (i + 0.5) / n) * (N - 1), v = (1 - (j + 0.5) / n) * (N - 1), h = at(u, v), sx = at(u - 0.7, v) - at(u + 0.7, v), sz = at(u, v - 0.7) - at(u, v + 0.7), X = u * c.D - 8000, Z = v * c.D - 8000;
+    let col;
+    if (h < 0.3) col = mix([44, 92, 118], [66, 124, 146], Lt(1 + h / 14, 0, 1));
+    else {
+      const wood = Lt(c.noise(X / 420, Z / 420, 6) * 0.9 + 0.25, 0, 1);
+      col = mix(mix([118, 138, 84], [72, 102, 58], h < 480 ? wood : 0), [150, 142, 130], un(300, 620, h));
+      h > 610 && (col = mix(col, [236, 241, 246], un(610, 720, h)));
+      for (const t of c.info.city) if (Math.abs(X - t.x) < t.w + 40 && Math.abs(Z - t.z) < t.h + 40) col = [158, 154, 146];
+      const l = Lt(0.96 + (-sx * 0.9 + sz * 0.8) * 0.011, 0.5, 1.4);
+      col = col.map((v) => v * l);
+    }
+    const o = (j * n + i) * 4;
+    for (let k = 0; k < 3; k++) im.data[o + k] = col[k];
+    im.data[o + 3] = 255;
+  }
+  q.putImageData(im, 0, 0);
+  const P = (x) => ((8000 - x) / 16000) * n;
+  ((q.fillStyle = q.strokeStyle = "#427c92"), (q.lineWidth = 3.4), q.beginPath());
+  c.rx.forEach((x, i) => q[i ? "lineTo" : "moveTo"](P(x), P(c.rz[i])));
+  q.stroke();
+  for (const l of c.lakes) (q.beginPath(), q.arc(P(l.x), P(l.z), (l.r * 1.1 * n) / 16000, 0, 7), q.fill());
+  m.stops = (ne.big ? ne.stops : []).map((s) => ({ x: s.x, z: s.z, n: s.n, kind: s.kind }));
+  m.full = 1;
+  return ne.big ? (bigMap = m) : m;
+}
+function bigRoads(q, mx, my, k) {
+  const c = BigData.core(), st = k > 0.12 ? 1 : k > 0.05 ? 3 : 6, near = Lt(k / 0.2, 0, 1);
+  q.lineJoin = q.lineCap = "round";
+  for (const pass of [0, 1])
+    for (const kind of [4, 3, 2, 1, 0]) {
+      if (kind === 2 && k < 0.028) { if (pass) continue; }
+      q.beginPath();
+      for (const r of c.roads) { if (r.k !== kind) continue; for (let i = 0; ; i += st) { const e = r.i0 + Math.min(i, r.n - 1); q[i ? "lineTo" : "moveTo"](mx(c.px[e]), my(c.pz[e])); if (i >= r.n - 1) break; } }
+      const w = Math.max([2.6, 2, 1.3, 1.6, 1][kind], c.HW[kind] * 2 * k) + near;
+      q.lineWidth = pass ? w : w + 2;
+      q.strokeStyle = pass ? ["#ffd27a", "#ffffff", "#eef0f0", "#f7e3c2", "#c79f63"][kind] : "#1b2226";
+      q.stroke();
+    }
+  ((q.textAlign = "center"), (q.textBaseline = "middle"), (q.font = "700 15px M42, sans-serif"), (q.lineWidth = 5), (q.strokeStyle = "#0b0e13d0"), (q.fillStyle = "#fff"));
+  if (k < 0.16) for (const t of c.info.city) (q.strokeText(t.n, mx(t.x), my(t.z)), q.fillText(t.n, mx(t.x), my(t.z)));
 }
