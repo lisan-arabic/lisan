@@ -9440,6 +9440,7 @@ function sm(n, t, e, i, s, r = 0, o = 0, a = {}) {
       h = Xr[l.color];
     if (l.me) {
       ((F = new Os(ne, l.car, h, l.name, to(l.car), eo(l.car), Ee ? 0 : 1)),
+        Spray.apply(F.mesh, l.car),
         (F.C = withEngine(F.C, engNo(l.car))),
         (F.eng = soundOf(l.car, engNo(l.car))),
         !F.mesh.userData.cab.parent &&
@@ -10757,8 +10758,9 @@ Xr.forEach((color, idx) => {
     ["Красный", "Золотой", "Зелёный", "Синий", "Белый", "Графитовый", "Вишнёвый", "Оранжевый", "Оливковый", "Бирюзовый", "Фиолетовый", "Серебристый"][idx],
   );
   b.onclick = () => {
-    if (H.color === idx) return;
+    if (H.color === idx && !H.pt?.[H.car]?.b) return;
     H.color = idx;
+    Spray.clear(H.car);
     fe();
     const a = Lu;
     Gi();
@@ -10881,7 +10883,8 @@ function vM(n) {
   if (rotationEnabled && !orbitDrag && performance.now() > spinResume)
     Lu += live ? n * 0.035 * Math.cos(menuTime * 0.16) : n * 0.095;
   const wide = fn / Ve > 1.15,
-    sidebar = wide && !lobby ? Math.min(400, fn * 0.46) : 0,
+    spray = document.body.classList.contains("spray"),
+    sidebar = wide && !lobby ? (spray ? -Math.min(300, fn * 0.36) : Math.min(400, fn * 0.46)) : 0,
     model = Nn.userData.modelIndex,
     zoom = [1.025, 1.17, 0.98, 0.99, 1.34, 1.43, 0.92, 0.98, 1, 0.92, 0.92][model],
     swoop = hs ? 0 : Math.exp(-menuTime * 2.1),
@@ -10909,7 +10912,7 @@ function vM(n) {
     // в главном меню камера ближе и ниже и медленно дышит, в гараже машина стоит справа от панели
     const asp = fn / Ve,
       hero = model === 10 ? 1 : 1.06,
-      R = (lobby ? 6.35 * Math.max(1, 1.95 / asp) : inspectionZoom * 8.3 * Math.max(1, 1.9 / Math.max(0.5, (fn - sidebar) / Ve) * 0.62)) * zoom * hero * (1 + swoop * 0.3),
+      R = (lobby ? 6.35 * Math.max(1, 1.95 / asp) : inspectionZoom * 8.3 * Math.max(1, 1.9 / Math.max(0.5, (fn - Math.abs(sidebar)) / Ve) * 0.62)) * zoom * hero * (1 + swoop * 0.3),
       r0 = Math.min(R, 9.7),
       el = (lobby ? 0.155 + 0.03 * Math.sin(menuTime * 0.21) : 0.215) + swoop * 0.12;
     Xt.position.set(Math.sin(Lu) * r0 * Math.cos(el), Math.max(0.5, zoom * 0.55 + Math.sin(el) * r0), center + Math.cos(Lu) * r0 * Math.cos(el));
@@ -10974,6 +10977,7 @@ function Gi() {
   if (Nn) releaseVehicle(Nn);
   Hero.garage = 1;
   Nn = Cu(H.car, Xr[H.color], H.track, wornLook(), 0);
+  trying || Spray.apply(Nn, H.car);
   Hero.garage = 0;
   placeCar(false);
   Lu = 0.87;
@@ -12106,6 +12110,7 @@ W("#again").onclick = () => {
         : heavy(() => Qs(ju));
 };
 function En(n) {
+  n !== "garage" && document.body.classList.contains("spray") && Spray.show(0);
   if(n!=="garage"&&inspection29)inspect29(false);
   W("#showTools").hidden = W("#quickPaint").hidden = n !== "garage";
   W("#hub").hidden = W("#carbar").hidden = n !== "menu";
@@ -12144,7 +12149,7 @@ const powerText = (C) => {
 };
 function ln() {
   Ae("#quickPaint button").forEach((b, i) =>
-    b.setAttribute("aria-pressed", String(H.color === i)),
+    b.setAttribute("aria-pressed", String(b.className === "any" ? !!H.pt?.[H.car]?.b : H.color === i && !H.pt?.[H.car]?.b)),
   );
   let n = mine();
   me35();
@@ -12530,7 +12535,7 @@ Xr.forEach((n, t) => {
   (e.style.setProperty("--c", n),
     e.setAttribute("aria-label", "\u0426\u0432\u0435\u0442 " + (t + 1)),
     (e.onclick = () => {
-      ((H.color = t), fe(), Gi(), ln());
+      ((H.color = t), Spray.clear(H.car), fe(), Gi(), ln());
     }),
     W("#cols").append(e));
 });

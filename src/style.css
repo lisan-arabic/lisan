@@ -1897,3 +1897,23 @@ html:not(.wide) #logo { top: calc(66px + var(--st)); }
 .low #menu #go { min-height: 66px; min-width: 176px; }
 .low #nav35 button small { display: none; }
 .low #nav35 button { min-height: 58px; }
+
+/* ---------- Версия 37: малярная */
+#quickPaint .any, .studio #quickPaint button.any { display: block; background: conic-gradient(#f33, #fc3, #3d5, #3cf, #55f, #f3c, #f33); }
+#paint37 { position: fixed; z-index: 6; right: calc(14px + var(--sr)); top: calc(60px + var(--st)); bottom: calc(14px + var(--sb)); width: min(286px, 42vw); padding: 11px; display: flex; flex-direction: column; gap: 9px; border-radius: 18px; background: #0b0d10d9; border: 1px solid var(--gb); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); animation: rise 0.25s both; }
+#paint37[hidden] { display: none; }
+#paint37 button { min-height: 40px; border: 1px solid transparent; border-radius: 11px; background: #ffffff12; color: #fff; font: 600 12.5px/1.1 system-ui; cursor: pointer; padding: 4px; }
+#paint37 button[aria-pressed="true"] { background: linear-gradient(180deg, #ffc765, #ff9d1c); color: #171005; }
+#paint37 .aims { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; background: none; padding: 0; }
+#paint37 .aims[hidden], #paint37 .kinds[hidden] { display: none; }
+#paint37 .kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+#paint37 .sv { position: relative; flex: 1; min-height: 64px; border-radius: 12px; touch-action: none; cursor: crosshair; background: linear-gradient(0deg, #000, transparent), linear-gradient(90deg, #fff, var(--h, red)); }
+#paint37 .sv i { position: absolute; width: 24px; height: 24px; margin: -12px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 1px 6px #000a; pointer-events: none; }
+#paint37 .hue { -webkit-appearance: none; appearance: none; width: 100%; height: 22px; margin: 4px 0; border-radius: 11px; background: linear-gradient(90deg, red, #ff0, #0f0, #0ff, #00f, #f0f, red); touch-action: none; }
+#paint37 .hue::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 6px #000a; }
+#paint37 .hue::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 0; }
+#paint37 .row37 { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#paint37 .back37 { background: #ffffff26; }
+body.spray #heroTools, body.spray #quickPaint, body.spray #showTools { display: none !important; }
+body.spray #garage { visibility: hidden; }
+#paint37 .hue { flex: none; }

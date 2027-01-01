@@ -1,0 +1,14 @@
+import {open} from './lib.mjs';
+const {b,p,er}=await open(process.argv[2],JSON.stringify({gq:3,ver:99,hn:9,name:'Джабраил',pts:4200,own:[0,8,10],car:10,ctl:{st:2}}),{width:844,height:390},{hasTouch:true,isMobile:true,deviceScaleFactor:1.6});
+await p.evaluate(()=>{window.__hour=10;__hall.bake()});
+const st=()=>p.evaluate(()=>{const g=__g;g.rr=g.rr||g.R.render.bind(g.R);g.R.render=()=>{};for(let i=0;i<40;i++)g.step(1/20);g.R.render=g.rr;g.step(1/60)});let n=0;const sh=async()=>{await st();await p.waitForTimeout(400);await p.screenshot({path:`/tmp/c${n++}.png`})};
+await p.click('#gar');await p.click('#autoCar');await p.click('#quickPaint .any');await p.waitForTimeout(400);
+const box=await p.locator('#paint37 .sv').boundingBox();const tap=(x,y)=>p.mouse.click(box.x+box.width*x,box.y+box.height*y);const hue=v=>p.evaluate(v=>{const h=document.querySelector('#paint37 .hue');h.value=v;h.dispatchEvent(new Event('input'))},v);const kind=i=>p.click(`#paint37 .kinds button:nth-child(${i})`),aim=i=>p.click(`#paint37 .aims button:nth-child(${i})`);
+await hue(215);await tap(.95,.25);await kind(2);await aim(2);await hue(42);await tap(.7,.2);await sh();
+await aim(1);await hue(0);await tap(.02,.1);await kind(5);await sh();
+await hue(95);await tap(.75,.55);await kind(4);await aim(3);await hue(55);await tap(.95,.1);await aim(4);await hue(20);await tap(.75,.5);await sh();
+await aim(1);await hue(285);await tap(.9,.4);await kind(6);await sh();
+console.log(await p.evaluate(()=>localStorage.pereval.match(/"pt":.*?\}\}/)?.[0]));
+await p.evaluate(()=>{document.querySelector('.back37').click();document.querySelectorAll('#quickPaint button')[3].click()});await sh();
+await p.evaluate(()=>{const g=__g;g.S.pt={10:{b:'#1f6bff',bk:1}};document.querySelectorAll('.scr:not([hidden]) .back').forEach(x=>x.click());g.offline({track:0,gm:0,laps:1,wx:0});});await p.evaluate(()=>{const g=__g;g.R.render=()=>{};for(let i=0;i<500;i++)g.step(1/60);g.R.render=g.rr;g.step(1/60)});await p.screenshot({path:'/tmp/c5.png'});
+console.log(er.filter(e=>!/resource|ERR_/.test(e)).slice(0,3));await b.close();

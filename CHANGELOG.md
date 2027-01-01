@@ -1,4 +1,5 @@
 # Кто и что менял
+- 37 (01.01.2027, Claude): src/paint.js (малярная, H.pt по машинам: b,r,c,s цвета и bk,rk,ck виды краски). Онлайн друзья пока видят ближайший готовый цвет H.color. Проверка: test/paint37.mjs.
 - 36 (01.01.2027, Claude): водитель «Кометы» (src/driver.js, навык .claude/skills/human-character-motion, данные assets/21.bin, MakeHuman CC0). Руль: знак поворота исправлен у всех машин. Навык машин .claude/skills/car-studio. Проверка: scripts/animation_validator.py, test/man35.mjs, видео test/manvid.mjs.
 - 35 (01.01.2027, Claude): «Комета» построена своей мастерской tools/cars/studio (Python: поверхности по линиям, раскрой панелей, салон, мотор), чужая модель убрана. src/hall.js: шоурум, отражающий пол, хребет за окном, он же фон меню. Новое главное меню (#nav35, #me35). Снимки: test/shot1080.mjs, test/road1080.mjs, test/phone35.mjs.
 - 34 (01.01.2027, Claude): эталонная машина src/hero.js (id 10), данные assets/20.bin из tools/cars/pack.mjs. Модель Car Concept, CC BY 4.0, автор указан в настройках, логотипы убраны. Остальные машины переводить только после одобрения владельца.

@@ -34,6 +34,7 @@
 ## 24
 - src/hero.js: «Комета» (id 10). Cu строит старую машину (Cu0), Hero.dress меняет кузов, колёса, салон. Геометрия своя: tools/cars/studio (body.py линии кузова, exterior.py раскрой панелей, details.py фары, колёса, карбон, interior.py салон и мотор). Сборка: cd tools/cars/studio && PYTHONPATH=. python3 run.py details,interior && python3 bake.py && node ../pack.mjs. Просмотр: ./go.sh details,interior f34,cab 900 20 (нужны bpy, scipy, shapely, triangle).
 - src/driver.js: водитель (Man.seat, SEAT на каждую машину). Движение считают runtime/*.js навыка .claude/skills/human-character-motion, build.py вставляет их сам. Сборка модели: scripts/character_generator.py → export.py → pack_human.mjs.
+- src/paint.js: любой цвет и вид краски (Spray.apply после каждой постройки своей машины).
 - src/hall.js: шоурум и фон меню (Hall.render, Hall.bake). Час для проверки: window.__hour.
 - src/world.js: открытый мир (места, карта, навигатор). sites33 выбирает места до расчёта рельефа, atSite33 не даёт ставить там деревья.
 - src/cabin.js: вид из салона (Cabin.frame до кадра, зеркало рисуется раз в 3 кадра в rt) и сигналы (Cabin.signals). Настройки в Zt (H.ctl): gb, abs, esp, tcs, mi, seh, sed. Проверка: test/assist.mjs.
