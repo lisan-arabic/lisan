@@ -1772,3 +1772,33 @@ html:not(.wide) #dres .two2 { grid-template-columns: 1fr; }
 #dgo.on { transform: none; } #dgo.on .g { transform: perspective(320px) rotateX(-24deg) scale(.96); } #dgo.on .s { transform: translateY(3px) scale(.95); }
 #dgo.now .s { color: #4dff83; filter: drop-shadow(0 0 16px #37d968); }
 #dgo span { position: absolute; left: 0; right: 0; bottom: calc(100% - 2px); text-shadow: 0 1px 4px #000; font-size: 15px; } #dgo.now span { color: #6bff93; }
+
+/* ---------- разговор с друзьями */
+#talk { position: absolute; z-index: 30; right: calc(16px + var(--sr)); bottom: calc(14px + var(--sb)); display: grid; justify-items: end; gap: 6px; pointer-events: none; max-width: 46%; }
+#talk[hidden], #tkp[hidden], #tkn[hidden] { display: none; }
+.talkrun #talk { right: auto; left: calc(18px + var(--sl)); bottom: auto; justify-items: start; }
+.talkrun #talk { top: calc(132px + var(--st)); }
+.lefty.talkrun #talk { left: auto; right: calc(18px + var(--sr)); top: calc(150px + var(--st)); justify-items: end; }
+#talk .tb { display: flex; gap: 8px; pointer-events: auto; }
+#talk .tb button { position: relative; width: 52px; height: 52px; border-radius: 50%; border: 2px solid #ffffff40; background: #10161ae0; color: #fff; display: grid; place-items: center; touch-action: manipulation; }
+#talk .tb svg { width: 25px; height: 25px; }
+#talk .tb #tkm[aria-pressed="true"] { background: #1fa653; border-color: #b8ffd0; box-shadow: 0 0 0 5px #1fa65340; }
+#tkm[aria-pressed="true"] .off { display: none; }
+#tkc i { position: absolute; top: -5px; right: -5px; min-width: 21px; height: 21px; padding: 0 5px; border-radius: 11px; background: #ff5a3d; font: 700 13px/21px system-ui; text-align: center; }
+#tkc i[hidden] { display: none; }
+#tkw { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 5px; }
+#tkw li { padding: 3px 10px; border-radius: 10px; background: #10161ab8; font: 600 13px system-ui; color: #c5cfd3; }
+#tkw li.on { background: #1fa653; color: #fff; }
+#tkl { display: grid; gap: 4px; justify-items: inherit; }
+#tkl div, #tkn { padding: 6px 12px; border-radius: 12px; background: #0d1216d9; font: 500 15px/1.3 system-ui; overflow-wrap: anywhere; }
+#tkl b { color: var(--tape); }
+#tkn { pointer-events: auto; display: flex; gap: 10px; align-items: center; } #tkn button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: var(--tape); color: #14181a; font: 700 14px system-ui; }
+#tkp { position: absolute; z-index: 45; top: calc(8px + var(--st)); left: 50%; transform: translateX(-50%); width: min(480px, calc(100% - 24px)); max-height: calc(100% - 20px); display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 18px; background: #0d171df2; border: 1px solid #ffffff2c; }
+#tkp .th, #tkp .ti { display: flex; align-items: center; gap: 8px; justify-content: space-between; } #tkp .th b { font: 400 17px "Russo One", system-ui; }
+#tkx { width: 40px; height: 40px; border: 0; border-radius: 10px; background: #ffffff17; color: inherit; font-size: 22px; }
+#tki { flex: 1; min-width: 0; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid #ffffff38; background: #ffffff12; color: inherit; font: 500 17px system-ui; }
+#tks { min-height: 46px; padding: 0 16px; border: 0; border-radius: 12px; background: var(--tape); color: #14181a; font: 700 15px system-ui; }
+#tkg { overflow: auto; display: grid; gap: 5px; min-height: 30px; max-height: 34vh; } #tkg p { margin: 0; color: var(--dim); font: 500 14px system-ui; }
+#tkg div { justify-self: start; max-width: 88%; padding: 6px 12px; border-radius: 12px; background: #ffffff14; font: 500 15px/1.3 system-ui; overflow-wrap: anywhere; } #tkg div.my { justify-self: end; background: #ffc24d2e; }
+#tkg b { display: block; font: 600 12px system-ui; color: var(--dim); }
+#tkf { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; } #tkf li { display: flex; align-items: center; justify-content: space-between; gap: 8px; font: 500 14px system-ui; } #tkf button { min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: #ffffff17; color: inherit; font: 600 13px system-ui; }

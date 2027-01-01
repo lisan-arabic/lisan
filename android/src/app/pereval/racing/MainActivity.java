@@ -1,15 +1,18 @@
 package app.pereval.racing;
 
 import android.app.Activity;
+import android.Manifest;
 import android.app.AlertDialog;
 import android.content.DialogInterface;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -58,7 +61,7 @@ public class MainActivity extends Activity {
         String agent = s.getUserAgentString();
         s.setUserAgentString(agent + " PerevalApp");
         web.addJavascriptInterface(new Bridge(), "PerevalAndroid");
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new Mic());
         web.setWebViewClient(new Pages());
         web.setOnLongClickListener(new View.OnLongClickListener() {
             @Override public boolean onLongClick(View v) {
@@ -115,7 +118,41 @@ public class MainActivity extends Activity {
         }
     }
 
+    private PermissionRequest asked;
+
+    /** Микрофон для разговора с друзьями: только нашей странице и только после согласия человека. */
+    private class Mic extends WebChromeClient {
+        @Override
+        public void onPermissionRequest(final PermissionRequest r) {
+            runOnUiThread(new Runnable() {
+                @Override public void run() {
+                    boolean audio = false;
+                    for (String s : r.getResources()) audio |= PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(s);
+                    if (!audio || !HOST.equals(r.getOrigin().getHost())) { r.deny(); return; }
+                    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                        r.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+                    } else {
+                        asked = r;
+                        requestPermissions(new String[] { Manifest.permission.RECORD_AUDIO }, 7);
+                    }
+                }
+            });
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] names, int[] got) {
+        if (code != 7 || asked == null) return;
+        if (got.length > 0 && got[0] == PackageManager.PERMISSION_GRANTED) asked.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
+        else asked.deny();
+        asked = null;
+    }
+
     private class Bridge {
+        /** Страница проверяет, что приложение умеет давать микрофон. */
+        @JavascriptInterface
+        public boolean mic() { return true; }
+
         @JavascriptInterface
         public void share(final String text) {
             runOnUiThread(new Runnable() {

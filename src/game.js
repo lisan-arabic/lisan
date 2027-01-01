@@ -1665,6 +1665,7 @@ float hh=HH(q),hx=0.,hy=0.;if(uQ>.5){hx=HH(q+qx)-hh;hy=HH(q+qy)-hh;}float fd=exp
         }
       }
       this.signsRaw = C;
+      this.decor(rn, v, A);
       const barriers = [],
         stakes = [];
       for (let j = 0; j < this.M; j++) {
@@ -1948,6 +1949,199 @@ float hh=HH(q),hx=0.,hy=0.;if(uQ>.5){hx=HH(q+qx)-hh;hy=HH(q+qy)-hh;}float fd=exp
         let l = o(70, 14, 26, 0.7, 0.7);
         (this.inst(l.slice(0, 40), v_(), Sl(i, s.tree == "leaf", s.snow), !1),
           this.inst(l.slice(40), y_(), Sl(i, s.tree == "leaf", s.snow), !1));
+      }
+    }
+    // Жизнь у трассы: покрышки на крутых поворотах, зрители и флаги у старта, цветы в траве.
+    decor(mat, solid, wrap) {
+      const e = this.T,
+        o = new ze(),
+        col = new Bt(),
+        seed = (n) => ((Math.sin(n * 12.9898) * 43758.5453) % 1 + 1) % 1,
+        at = (q, off) => {
+          q = wrap(q);
+          const x = this.px[q] - this.tz[q] * off,
+            z = this.pz[q] + this.tx[q] * off;
+          return [x, this.gh(x, z), z, Math.atan2(this.tx[q], this.tz[q])];
+        },
+        free = (p, d) =>
+          this.dist(p[0], p[2]) > d &&
+          p[1] > e.water + 0.7 &&
+          Math.hypot(p[0] - this.br.x, p[2] - this.br.z) > this.br.L + 8,
+        put = (geo, m, list, far, shadow) => {
+          const cells = new Map();
+          for (const p of list) {
+            const k = Math.floor((p.x + Be) / 96) * 40 + Math.floor((p.z + Be) / 96);
+            (cells.get(k) || cells.set(k, []).get(k)).push(p);
+          }
+          for (const l of cells.values()) {
+            const q = new Fr(geo, m, l.length);
+            l.forEach((p, i) => {
+              o.position.set(p.x, p.y, p.z);
+              o.rotation.set(0, p.r || 0, 0);
+              o.scale.set(p.w || p.s || 1, p.s || 1, p.w || p.s || 1);
+              o.updateMatrix();
+              q.setMatrixAt(i, o.matrix);
+              p.c && q.setColorAt(i, col.set(p.c));
+            });
+            q.castShadow = !!shadow;
+            q.receiveShadow = !0;
+            q.computeBoundingSphere();
+            this.group.add(q);
+            const b = q.boundingSphere;
+            this.lods.push({ m: q, x: b.center.x, z: b.center.z, r: b.radius, n: 0, f: far });
+          }
+        };
+      // стопки покрышек на внешней стороне крутых поворотов
+      const tyres = [];
+      for (let w = 0; w < this.M; w++) {
+        if (Math.abs(this.curv[w]) < 0.024) continue;
+        const k = this.curv[w] > 0 ? 1 : -1,
+          a = at(w, k * 11.5),
+          b = at(w + 1, k * 11.5),
+          n = Math.max(1, Math.round(Math.hypot(a[0] - b[0], a[2] - b[2]) / 1.15));
+        for (let i = 0; i < n; i++) {
+          const t = i / n,
+            x = a[0] + (b[0] - a[0]) * t,
+            z = a[2] + (b[2] - a[2]) * t,
+            y = this.gh(x, z);
+          if (!free([x, y, z], 10.9)) continue;
+          for (let h = 0; h < 3; h++)
+            tyres.push({ x, y: y + 0.1 + h * 0.25, z, r: seed(w + i * 7 + h) * 6, c: (w >> 1) % 2 ? "#c9c5ba" : "#8f2a1c", h });
+          solid(x, z, 0.5);
+        }
+      }
+      const tyre = new Oe(0.37, 0.15, 6, 12).rotateX(Math.PI / 2);
+      put(tyre, mat(new ye({ color: 0x1d1f21, roughness: 0.93 })), tyres.filter((t) => t.h < 2).map((t) => ({ ...t, c: 0 })), 130, 1);
+      put(tyre, mat(new ye({ roughness: 0.8 })), tyres.filter((t) => t.h == 2), 130, 1);
+
+      // зрители у старта и в одном месте посреди круга
+      const wear = ["#a33a2b", "#c79a3c", "#3b6c92", "#cfcabd", "#3f7359", "#4a545c", "#7b5d46", "#6d5a80"],
+        folk = [],
+        up = [],
+        flags = [],
+        fence = [],
+        many = [26, 40, 54][be.tier] || 40,
+        group = (node, side, count) => {
+          const c = at(node, side * 13.3),
+            sx = Math.sin(c[3]),
+            sz = Math.cos(c[3]),
+            ox = -this.tz[wrap(node)] * side,
+            oz = this.tx[wrap(node)] * side;
+          for (let i = 0; i < count; i++) {
+            const per = Math.ceil(count / 2),
+              row = (i / per) | 0,
+              p = c,
+              along = (i % per) * 1.05 + row * 0.5 + seed(i * 3.1 + node) * 0.45,
+              back = 0.9 + row * 0.95 + seed(i + node) * 0.35,
+              x = c[0] + sx * along + ox * back,
+              z = c[2] + sz * along + oz * back,
+              y = this.gh(x, z);
+            if (!free([x, y, z], 13)) continue;
+            (seed(i * 5.7 + node) > 0.55 ? up : folk).push({
+              x, y, z,
+              r: p[3] + (side * Math.PI) / 2 + (seed(i + 9) - 0.5) * 0.7,
+              s: 0.93 + seed(i * 2.3) * 0.16,
+              c: wear[(seed(i * 7.7 + node) * wear.length) | 0],
+            });
+          }
+          for (let i = 0; i < Math.ceil(count / 4) + 1; i++) {
+            const x = c[0] + sx * i * 2.35,
+              z = c[2] + sz * i * 2.35,
+              p = [x, this.gh(x, z), z, c[3]];
+            if (!free(p, 12)) continue;
+            fence.push({ x, y: p[1], z, r: p[3] });
+            solid(x, z, 0.35);
+            i % 2 == 0 && flags.push({ x, y: p[1], z, r: p[3], c: wear[(i >> 1) % 5] });
+          }
+        };
+      group(2, 1, many >> 1);
+      group(2, -1, many >> 1);
+      group((this.M >> 1) + 5, 1, many >> 2);
+      const body = [
+          new Jt(0.21, 0.16, 0.6, 9).translate(0, 1.13, 0),
+          new Jt(0.088, 0.075, 0.84, 7).translate(-0.09, 0.42, 0),
+          new Jt(0.088, 0.075, 0.84, 7).translate(0.09, 0.42, 0),
+          new Xn(0.125, 10, 8).scale(0.92, 1.14, 1).translate(0, 1.61, 0),
+          new Xn(0.135, 9, 5, 0, 6.3, 0, 1.5).translate(0, 1.64, 0),
+        ],
+        arms = (a) => [-1, 1].map((q) =>
+          a
+            ? new Jt(0.045, 0.055, 0.6, 6).rotateZ(-q * 0.42).translate(q * 0.34, 1.64, 0)
+            : new Jt(0.055, 0.045, 0.6, 6).rotateZ(q * 0.16).translate(q * 0.27, 1.1, 0.02)),
+        tint = (g) =>
+          xe(g, (x, y, z) => {
+            const r = Math.hypot(x, y - 1.61, z);
+            return y > 1.69 && r < 0.3 && Math.abs(x) < 0.15
+              ? [0.12, 0.11, 0.1]
+              : (y > 1.45 && Math.abs(x) < 0.15) || (Math.abs(x) > 0.2 && (y > 1.84 || (y < 0.86 && y > 0.7)))
+                ? [0.62, 0.44, 0.33]
+                : y < 0.06
+                  ? [0.08, 0.08, 0.08]
+                  : y < 0.85 && Math.abs(y - 0.83) > 0.004
+                    ? [0.24, 0.25, 0.29]
+                    : [1, 1, 1];
+          }),
+        cloth = mat(
+          new ye({ vertexColors: !0, roughness: 0.86 }),
+          (l) => {
+            // цвет экземпляра красит только куртку
+            l.vertexShader = l.vertexShader.replace(
+              "#include <color_vertex>",
+              "#include <color_vertex>\n if(color.r<.95)vColor.rgb=color.rgb;",
+            );
+          },
+          "folk",
+        );
+      put(tint($e([...body, ...arms(0)].map(Li))), cloth, folk, 150, be.tier > 0);
+      put(tint($e([...body, ...arms(1)].map(Li))), cloth, up, 150, be.tier > 0);
+      const bars = [];
+      for (const q of [-1.1, 1.1]) bars.push(new Jt(0.03, 0.03, 1.1, 6).translate(0, 0.5, q));
+      for (const q of [0.25, 1.04]) bars.push(new Jt(0.028, 0.028, 2.3, 6).rotateX(Math.PI / 2).translate(0, q, 0));
+      for (let q = -4; q < 5; q++) bars.push(new Ze(0.018, 0.78, 0.018).translate(0, 0.65, q * 0.23));
+      put($e(bars.map(Li)), mat(new ye({ color: 0xa9b1b5, roughness: 0.4, metalness: 0.5 })), fence, 130, 0);
+      put(new Jt(0.03, 0.04, 4.4, 7).translate(0, 2.2, 0), mat(new ye({ color: 0xdfe3e4, roughness: 0.4, metalness: 0.3 })), flags.map((f) => ({ ...f, c: 0 })), 190, 1);
+      put(
+        new Ke(0.85, 2.7, 4, 6).translate(0.44, 2.95, 0),
+        mat(
+          new ye({ roughness: 0.8, side: Ge }),
+          (l) => {
+            l.vertexShader =
+              "uniform float uT;\n" +
+              l.vertexShader.replace(
+                "#include <begin_vertex>",
+                "#include <begin_vertex>\n transformed.z+=position.x*.34*sin(uT*3.4+position.x*3.+position.y*1.6+instanceMatrix[3].x);",
+              );
+          },
+          "flag",
+        ),
+        flags,
+        190,
+        0,
+      );
+
+      // цветы кучками
+      if (e.gr && !e.snow && !e.lava && e.tree != "dead" && e.tree != "bush") {
+        const bloom = [],
+          tones = ["#f4f1e4", "#f2c53d", "#d95b6a", "#8f7bd6"];
+        for (let i = 0; i < [70, 130, 200][be.tier]; i++) {
+          const q = (seed(i * 1.7) * this.M) | 0,
+            c = at(q, (seed(i * 2.9) < 0.5 ? -1 : 1) * (11.5 + seed(i * 4.3) * 13)),
+            tone = tones[(seed(i * 6.1) * 4) | 0];
+          for (let j = 0; j < 5; j++) {
+            const x = c[0] + (seed(i * 9 + j) - 0.5) * 4,
+              z = c[2] + (seed(i * 11 + j * 3) - 0.5) * 4,
+              y = this.gh(x, z);
+            free([x, y, z], 9.4) && bloom.push({ x, y, z, r: seed(i + j) * 6, s: 0.8 + seed(j + i * 3) * 0.7, c: tone });
+          }
+        }
+        const head = [], stem = [];
+        for (let i = 0; i < 6; i++) {
+          const a = i * 2.4, r = 0.08 + i * 0.045, h = 0.3 + (i % 3) * 0.08, x = Math.cos(a) * r, z = Math.sin(a) * r;
+          head.push(new Bs(0.055, 0.05, 6).rotateX(Math.PI).translate(x, h, z));
+          stem.push(new Jt(0.006, 0.009, h, 3, 1, !0).translate(x, h / 2, z));
+        }
+        const g = xe($e([...head, ...stem].map(Li)), (x, y) => (y > 0.27 ? [1, 1, 1] : [0.16, 0.3, 0.09]));
+        put(g, mat(new ye({ vertexColors: !0, roughness: 0.9, side: Ge })), bloom, 75, 0);
       }
     }
     grass(t) {
@@ -3493,7 +3687,7 @@ var R_ = {
       const now = this.c.currentTime,
         dt = Vr(now - (this.at || now), 0.001, 0.1);
       this.at = now;
-      let o = [0, 0.4, 0.8, 1.2][this.vol];
+      let o = [0, 0.4, 0.8, 1.2][this.vol] * (window.__duck ?? 1);
       if (!t && this.rv && o && !document.hidden) {
         // В меню выбранная машина коротко газует, чтобы услышать её мотор.
         const q = now - this.rv.at;
@@ -12355,6 +12549,7 @@ function Im() {
 var Jn = (n, t) => Number.isInteger(n) && n >= 0 && n <= t;
 ce.on = (n, t, e) => {
   if (t == "d") return void Drag.net(n, e);
+  if (typeof t == "string" && /^v[hoatw]$/.test(t)) return void Talk.net(t, e);
   if (t == "s") {
     let i = Qn.get(n);
     i &&

@@ -8,7 +8,7 @@
 2. Прочитай `CLAUDE.md` (устройство кода) и `CHANGELOG.md` (кто что сделал последним).
 
 ## Где что лежит
-- `src/game.js` основной код (имена сокращены), `src/drag.js` прямая, `src/parts.js` моторы и картинки деталей, `src/engine.js` звук моторов, `src/layout.html`, `src/style.css`, `src/update.js` обновление.
+- `src/game.js` основной код (имена сокращены), `src/drag.js` прямая, `src/talk.js` голос и текстовый чат, `src/parts.js` моторы и картинки деталей, `src/engine.js` звук моторов, `src/layout.html`, `src/style.css`, `src/update.js` обновление.
 - Все файлы src склеиваются в один модуль: имена верхнего уровня не должны повторяться.
 - `vendor/three.js` урезанная сборка Three.js r170, менять не нужно.
 - `assets/` картинки и звуки, `android/` оболочка для Android, `test/` проверки (Node, playwright-core, aedes, ws; Chrome).
