@@ -1,0 +1,9 @@
+import {open} from './lib.mjs';
+const {b,p,er}=await open(process.argv[2],JSON.stringify({gq:+(process.argv[3]||2),ver:99,hn:9,name:'Джабраил',pts:4200,own:[0,2,5,10],car:10,cup:{done:[0,1,2],cur:null},ctl:{st:2}}),{width:844,height:390},{hasTouch:true,isMobile:true,deviceScaleFactor:1.6});
+await p.evaluate(()=>{window.__hour=+'10';__hall.bake()});
+const st=()=>p.evaluate(()=>{const g=__g;g.rr=g.rr||g.R.render.bind(g.R);g.R.render=()=>{};for(let i=0;i<60;i++)g.step(1/20);g.R.render=g.rr;g.step(1/60)});
+let n=0;const sh=async()=>{await st();await p.waitForTimeout(700);await p.screenshot({path:`/tmp/p${n++}.png`})};
+await sh();await p.click('#gar');await sh();await p.click('#inside29');await sh();await p.click('#inside29');await p.evaluate(()=>document.querySelector('#garage .back,#cbk')?.click());await p.evaluate(()=>document.querySelector('#menu').hidden&&document.querySelectorAll('.scr:not([hidden]) .back').forEach(b=>b.click()));
+await p.click('#su');await sh();await p.evaluate(()=>document.querySelector('#setup .back').click());await p.click('#cti');await sh();await p.evaluate(()=>document.querySelectorAll('#ctl .back,#cbk').forEach(b=>b.click()));await p.click('#cx');await sh();
+const ov=await p.evaluate(()=>{const q=[...document.querySelectorAll('#menu button:not([hidden]),#carbar button,#hub button')].filter(e=>e.offsetParent!==null||getComputedStyle(e).position==='fixed').map(e=>[e.id,e.getBoundingClientRect()]);const o=[];for(let i=0;i<q.length;i++)for(let j=i+1;j<q.length;j++){const a=q[i][1],b=q[j][1];if(a.width&&b.width&&a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1)o.push(q[i][0]+'/'+q[j][0])}return{o,small:q.filter(x=>x[1].width&&(x[1].width<40||x[1].height<40)).map(x=>x[0])}});
+console.log(JSON.stringify(ov),er.filter(e=>!/resource/.test(e)));await b.close();

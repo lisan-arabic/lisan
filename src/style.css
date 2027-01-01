@@ -1834,3 +1834,66 @@ html:not(.wide) #wmap { flex-direction: column; justify-content: flex-start; } h
 #heroTools button { min-width: 96px; min-height: 42px; padding: 0 12px; border-radius: 13px; border: 1px solid #ffffff26; background: #0d171dd9; color: #fff; font: 600 14px system-ui; }
 #heroTools button[aria-pressed="true"] { background: var(--tape); color: #14181a; }
 html:not(.wide) #heroTools { top: auto; bottom: 46%; transform: none; }
+
+/* ---------- Версия 35: главное меню в шоуруме. Графит, чёрное стекло, янтарный акцент */
+:root { --am: #ffab2e; --gl: rgba(10, 12, 15, 0.56); --gb: rgba(255, 255, 255, 0.10); --ag: #a9b0b8; }
+.scr#menu, .wide .scr#menu, .low .scr#menu { position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; padding: 0; margin: 0; overflow: hidden; display: block; background: linear-gradient(180deg, #050608b8 0, #05060800 24%, #05060800 62%, #050608d0 100%); box-shadow: none; pointer-events: none; border: 0; }
+.scr#menu[hidden] { display: none !important; }
+#menu > * { pointer-events: auto; }
+#me35 { position: absolute; left: calc(16px + var(--sl)); top: calc(12px + var(--st)); display: flex; align-items: center; gap: 10px; }
+#av35 { width: 42px; height: 46px; display: grid; place-items: center; font: 20px "Russo One", sans-serif; color: #14100a; background: linear-gradient(160deg, #ffd58a, var(--am)); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); }
+#me35 b { display: block; font: 600 15px/1.2 system-ui; color: #fff; }
+#me35 small { display: flex; gap: 10px; font: 500 11.5px/1.5 system-ui; color: var(--ag); }
+#me35 .xp { display: block; width: 148px; height: 3px; margin-top: 3px; border-radius: 3px; background: #ffffff24; overflow: hidden; }
+#me35 .xp u { display: block; height: 100%; background: var(--am); }
+#logo, .wide #logo, .low .wide #logo { left: 50%; right: auto; top: calc(13px + var(--st)); transform: translateX(-50%); text-align: center; pointer-events: none; }
+#logo h1, .wide #logo h1 { font: italic 25px/1 "Russo One", sans-serif; letter-spacing: 0.24em; margin: 0 -0.24em 0 0; color: #fff; text-transform: uppercase; text-shadow: 0 2px 16px #000a; }
+.wide #logo h1::before { display: none; }
+#hub .chip, #hub button { background: var(--gl); border: 1px solid var(--gb); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); color: #fff; }
+#nav35 { position: absolute; left: calc(16px + var(--sl)); bottom: calc(14px + var(--sb)); display: flex; gap: 6px; padding: 6px; border-radius: 18px; background: var(--gl); border: 1px solid var(--gb); backdrop-filter: blur(16px) saturate(1.2); -webkit-backdrop-filter: blur(16px) saturate(1.2); }
+#nav35 button { position: relative; width: 92px; min-height: 66px; padding: 8px 5px 7px; display: grid; justify-items: center; align-content: center; gap: 2px; border: 0; border-radius: 13px; background: none; color: #fff; cursor: pointer; transition: background 0.18s, transform 0.14s; }
+#nav35 button .ic { width: 24px; height: 24px; color: #dfe4e9; transition: color 0.18s; }
+#nav35 button b { font: 600 13px/1.15 system-ui; }
+#nav35 button small { font: 500 10.5px/1.15 system-ui; color: var(--ag); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#nav35 button::after { content: ""; position: absolute; left: 28%; right: 28%; bottom: 0; height: 2px; border-radius: 2px; background: var(--am); transform: scaleX(0); transition: transform 0.2s; }
+#nav35 button:hover, #nav35 button:focus-visible { background: #ffffff12; }
+#nav35 button:hover::after, #nav35 button:active::after, #nav35 button:focus-visible::after { transform: none; }
+#nav35 button:active { transform: scale(0.95); background: #ffffff1f; }
+#nav35 button:active .ic, #nav35 button:hover .ic { color: var(--am); }
+#menu #go { position: absolute; right: calc(16px + var(--sr)); bottom: calc(14px + var(--sb)); width: auto; min-width: 190px; min-height: 80px; padding: 0 30px; border: 0; border-radius: 18px; color: #171005; background: linear-gradient(180deg, #ffc765, #ff9d1c); font: 24px "Russo One", sans-serif; letter-spacing: 0.05em; text-transform: uppercase; box-shadow: inset 0 1px 0 #fff8, 0 10px 34px #ff9a1a3d; cursor: pointer; transition: transform 0.14s, filter 0.2s; }
+#menu #go::after { display: none; }
+#menu #go:hover { filter: brightness(1.07); }
+#menu #go:active { transform: scale(0.965); }
+#menu #go:disabled { background: #2a2e34; color: #9aa1a8; box-shadow: none; }
+#menu .sub { display: none; }
+#menu #upb { position: absolute; left: 50%; top: calc(54px + var(--st)); transform: translateX(-50%); padding: 9px 18px; border-radius: 12px; border: 1px solid var(--am); background: #14100add; color: #ffd28a; font: 600 13.5px system-ui; }
+/* имя машины: строка над навигацией, без рамки */
+#carbar, .low #carbar { left: calc(16px + var(--sl)); right: auto; bottom: calc(108px + var(--sb)); max-width: none; width: auto; margin: 0; padding: 0; gap: 12px; background: none; border: 0; box-shadow: none; backdrop-filter: none; }
+#carbar .mid { text-align: left; }
+#carbar .cl1 { display: flex; align-items: baseline; gap: 10px; }
+#carbar #cn, .low #carbar #cn { font: 27px/1.1 "Russo One", sans-serif; color: #fff; text-shadow: 0 2px 18px #000c; }
+#cp35 { font: 600 12.5px system-ui; color: var(--am); white-space: nowrap; }
+#carbar #cls, #carbar #cd, #carbar #pk, #carbar #stats { display: none; }
+#carbar #cc { font: 500 12px system-ui; color: #c6ccd2; white-space: nowrap; }
+#carbar .ar { width: 42px; height: 42px; min-height: 42px; background: var(--gl); border: 1px solid var(--gb); backdrop-filter: blur(12px); }
+@media (max-width: 900px) { #nav35 button { width: 80px; } #menu #go { min-width: 150px; padding: 0 20px; font-size: 20px; } }
+@media (max-width: 760px) { #nav35 button { width: 66px; } #nav35 button small { display: none; } #nav35 button { min-height: 54px; } #menu #go { min-height: 68px; min-width: 124px; padding: 0 14px; } #carbar, .low #carbar { bottom: calc(94px + var(--sb)); } }
+html:not(.wide) #nav35 { right: calc(12px + var(--sr)); left: calc(12px + var(--sl)); display: grid; grid-template-columns: repeat(3, 1fr); bottom: calc(92px + var(--sb)); }
+html:not(.wide) #nav35 button { width: auto; }
+html:not(.wide) #menu #go { left: calc(12px + var(--sl)); right: calc(12px + var(--sr)); min-height: 64px; }
+html:not(.wide) #carbar { bottom: calc(232px + var(--sb)); }
+html:not(.wide) #logo { top: calc(66px + var(--st)); }
+/* остальные панели в том же стекле */
+.wide .scr:not(#menu) { background: linear-gradient(90deg, #090b0ef0 66%, #090b0ec4 88%, #090b0e00); }
+.wide .studio #garage, .wide body.studio #garage { background: linear-gradient(90deg, #090b0ef4 80%, #090b0e00); }
+#showTools button, #heroTools button { background: var(--gl); border: 1px solid var(--gb); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+#heroTools button[aria-pressed="true"] { background: linear-gradient(180deg, #ffc765, #ff9d1c); color: #171005; }
+#menu #nav35 button, #menu #nav35 button:hover { border: 0; box-shadow: none; background-color: transparent; background-image: none; }
+#menu #nav35 button:hover, #menu #nav35 button:focus-visible { background-color: #ffffff14; }
+#menu #nav35 button:active { background-color: #ffffff24; }
+.low #carbar { top: calc(70px + var(--st)); bottom: auto; gap: 9px; }
+.low #carbar #cn { font-size: 22px; }
+.low #carbar .ar { width: 40px; height: 40px; min-height: 40px; }
+.low #menu #go { min-height: 66px; min-width: 176px; }
+.low #nav35 button small { display: none; }
+.low #nav35 button { min-height: 58px; }

@@ -9308,7 +9308,7 @@ function j_() {
   else if (Nn) {
     faceLamps(Nn, Xt);
     be.dir.value = 1;
-    he.render(showroom, Xt);
+    Hall.render();
     return;
   }
   be.dir.value = Ee < 2 || (Zu && !window.__post) || Ot ? 1 : 0;
@@ -10862,10 +10862,11 @@ function placeCar(live) {
 }
 function vM(n) {
   if (!Nn) return;
-  const live = W("#garage").hidden;
+  const live = false,
+    lobby = !W("#menu").hidden;
   placeCar(live);
   if(live&&inspection29)inspect29(false);
-  Nn.userData.pilot.visible=!inspection29;
+  Nn.userData.pilot.visible=false;
   if(inspection29&&!live){
     const u=Nn.userData,[x,y,z]=u.eye,m=u.body.position.y;
     Xt.near=.029;Xt.fov=80;Xt.position.set(x-.047,y+m-.023,z-.064);Xt.up.set(0,1,0);
@@ -10879,7 +10880,7 @@ function vM(n) {
   if (rotationEnabled && !orbitDrag && performance.now() > spinResume)
     Lu += live ? n * 0.035 * Math.cos(menuTime * 0.16) : n * 0.095;
   const wide = fn / Ve > 1.15,
-    sidebar = wide ? Math.min(390, fn * 0.46) : 0,
+    sidebar = wide && !lobby ? Math.min(400, fn * 0.46) : 0,
     model = Nn.userData.modelIndex,
     zoom = [1.025, 1.17, 0.98, 0.99, 1.34, 1.43, 0.92, 0.98, 1, 0.92, 0.92][model],
     swoop = hs ? 0 : Math.exp(-menuTime * 2.1),
@@ -10904,14 +10905,16 @@ function vM(n) {
     Xt.lookAt(q.x, q.y + zoom * 1.05, q.z);
     Xt.setViewOffset(fn, Ve, -sidebar * 0.5, Ve * (wide ? 0.09 : 0.25), fn, Ve);
   } else {
-    Xt.position.set(
-      Math.sin(Lu) * radius,
-      zoom * 2.82,
-      center + Math.cos(Lu) * radius,
-    );
-    Xt.fov = performance.now()<preview28 ? 29 : 39;
-    Xt.lookAt(0, zoom * 1.02, center);
-    Xt.setViewOffset(fn, Ve, -sidebar * 0.5, wide ? 0 : Ve * 0.25, fn, Ve);
+    // в главном меню камера ближе и ниже и медленно дышит, в гараже машина стоит справа от панели
+    const asp = fn / Ve,
+      hero = model === 10 ? 1 : 1.06,
+      R = (lobby ? 6.35 * Math.max(1, 1.95 / asp) : inspectionZoom * 8.3 * Math.max(1, 1.9 / Math.max(0.5, (fn - sidebar) / Ve) * 0.62)) * zoom * hero * (1 + swoop * 0.3),
+      r0 = Math.min(R, 9.7),
+      el = (lobby ? 0.155 + 0.03 * Math.sin(menuTime * 0.21) : 0.215) + swoop * 0.12;
+    Xt.position.set(Math.sin(Lu) * r0 * Math.cos(el), Math.max(0.5, zoom * 0.55 + Math.sin(el) * r0), center + Math.cos(Lu) * r0 * Math.cos(el));
+    Xt.fov = (performance.now() < preview28 ? 24 : 31) * (R > r0 ? (2 * Math.atan((Math.tan(0.27) * R) / r0) * 180) / Math.PI / 31 : 1);
+    Xt.lookAt(0, zoom * (lobby ? 0.60 : 0.66), center);
+    Xt.setViewOffset(fn, Ve, -sidebar * 0.5, lobby ? (wide ? Ve * 0.045 : 0) : wide ? 0 : Ve * 0.25, fn, Ve);
   }
   Xt.updateProjectionMatrix();
   if (!live) return;
@@ -10971,7 +10974,7 @@ function Gi() {
   Hero.garage = 1;
   Nn = Cu(H.car, Xr[H.color], H.track, wornLook(), 0);
   Hero.garage = 0;
-  placeCar(W("#garage").hidden);
+  placeCar(false);
   Lu = 0.87;
   spinResume = performance.now() + 2600;
   orbitDrag = null;
@@ -12123,6 +12126,17 @@ function Jl() {
     En("menu"),
     ln());
 }
+// карточка игрока в меню: имя, ступень карьеры, игровой номер
+function me35() {
+  const d = H.cup.done.length,
+    nm = H.name || "Гонщик";
+  pe("#av35", nm.slice(0, 1).toUpperCase());
+  pe("#nm35", nm);
+  pe("#lv35", "Ступень " + (d + 1) + " из " + ro.length);
+  pe("#id35", "ID " + String(H.pid || "").slice(0, 6).toUpperCase());
+  W("#xp35").style.width = Math.max(4, (d / ro.length) * 100) + "%";
+  pe("#cp35", powerText(mine()));
+}
 const powerText = (C) => {
   const r = rating(C);
   return "класс " + classOf(r) + " " + r;
@@ -12132,13 +12146,14 @@ function ln() {
     b.setAttribute("aria-pressed", String(H.color === i)),
   );
   let n = mine();
+  me35();
   (pe("#cn", n.name), pe("#cd", n.note), pe("#pk", Qe[H.car].perk + ". Привод " + DRIVES[DRIVE[H.car]]));
   {
     let i = ys(H.car),
       s = W("#go"),
       r = Qe[H.car].cost;
     ((s.textContent = i
-      ? "\u041F\u043E\u0435\u0445\u0430\u043B\u0438"
+      ? "Выехать"
       : H.pts >= r
         ? "\u041A\u0443\u043F\u0438\u0442\u044C \u0437\u0430 " + We(r)
         : "\u041D\u0443\u0436\u043D\u043E " + We(r)),

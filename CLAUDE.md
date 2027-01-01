@@ -32,7 +32,8 @@
 - Управление: st 2 «Палец» по умолчанию, ползунок под пальцем в любой точке своей половины; выбор #cst один раз (H.steer23) и из паузы.
 
 ## 24
-- src/hero.js: полноценная 3D-модель машины. Cu строит старую машину (Cu0), Hero.dress меняет кузов, колёса, салон и оставляет служебные узлы. Три набора подробности. Проверка: test/hero8.mjs (g гараж, r заезд, u кнопки).
+- src/hero.js: «Комета» (id 10). Cu строит старую машину (Cu0), Hero.dress меняет кузов, колёса, салон. Геометрия своя: tools/cars/studio (body.py линии кузова, exterior.py раскрой панелей, details.py фары, колёса, карбон, interior.py салон и мотор). Сборка: cd tools/cars/studio && PYTHONPATH=. python3 run.py details,interior && python3 bake.py && node ../pack.mjs. Просмотр: ./go.sh details,interior f34,cab 900 20 (нужны bpy, scipy, shapely, triangle).
+- src/hall.js: шоурум и фон меню (Hall.render, Hall.bake). Час для проверки: window.__hour.
 - src/world.js: открытый мир (места, карта, навигатор). sites33 выбирает места до расчёта рельефа, atSite33 не даёт ставить там деревья.
 - src/cabin.js: вид из салона (Cabin.frame до кадра, зеркало рисуется раз в 3 кадра в rt) и сигналы (Cabin.signals). Настройки в Zt (H.ctl): gb, abs, esp, tcs, mi, seh, sed. Проверка: test/assist.mjs.
 - src/talk.js: голос и текст, только в комнатах друзей. Письма vh (привет, ключ, микрофон), vo/va (WebRTC), vw (запасной путь: Opus, зашифрован AES-GCM, через MQTT), vt (текст). Проверка: test/talk.mjs rtc и relay. Микрофон в APK даёт MainActivity.Mic.

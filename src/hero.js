@@ -1,6 +1,6 @@
 // ---------- Эталонная машина: полноценная модель вместо собранного из секций кузова.
-// Модель: Car Concept, Eric Chadwick (Darmstadt Graphics Group) по модели Unity Fan, CC BY 4.0, изменена.
-// Данные готовит tools/cars/pack.mjs: наборы 0 гараж, 1 своя машина в заезде, 2 соперники.
+// Модель своя: поверхности, раскрой панелей, салон и механика строятся программой tools/cars/studio,
+// данные готовит tools/cars/pack.mjs: наборы 0 гараж, 1 своя машина в заезде, 2 соперники.
 // плоское кольцо для надписи на шине
 const Ru0 = function (a, b, n) {
   const g = new Ce(), p = [], u = [], m = [], x = [];
@@ -21,7 +21,7 @@ const Hero = (() => {
     garage = 0;
   const cache = new Map(),
     FOR = 10,
-    DIM = { wb: 1.358, w: 0.946, wr: 0.372 };
+    DIM = { wb: 1.358, w: 0.84, wr: 0.36 };
   async function load() {
     if (data) return;
     const z = Uint8Array.from(atob("@@ASSET_20.bin@@"), (c) => c.charCodeAt(0));
@@ -57,13 +57,13 @@ const Hero = (() => {
     Object.assign(Qe[FOR], DIM);
   }
   // одна сетка из нескольких частей; cut оставляет только одну сторону
-  function geo(list, { color, at = [0, 0, 0], cut = 0 } = {}) {
+  function geo(list, { color, at = [0, 0, 0], cut = 0, mix = 0 } = {}) {
     let V = 0, I = 0;
     for (const p of list) ((V += p.P.length), (I += p.X.length));
     const pos = new Float32Array(V), nor = new Float32Array(V), col = color && new Float32Array(V), ix = [];
     let o = 0;
     for (const p of list) {
-      for (let i = 0; i < p.P.length; i++) ((pos[o + i] = p.P[i] - at[i % 3]), (nor[o + i] = p.N[i] / 127), col && (col[o + i] = p.C ? p.C[i] : (TONE[p.k] || [0.02, 0.02, 0.02])[i % 3]));
+      for (let i = 0; i < p.P.length; i++) ((pos[o + i] = p.P[i] - at[i % 3]), (nor[o + i] = p.N[i] / 127), col && (col[o + i] = mix && TONE[p.k] ? TONE[p.k][i % 3] * (p.C ? p.C[i] : 1) : p.C ? p.C[i] : 0.02));
       for (let i = 0; i < p.X.length; i += 3) {
         if (cut && p.P[p.X[i] * 3] * cut < 0) continue;
         ix.push(p.X[i] + o / 3, p.X[i + 1] + o / 3, p.X[i + 2] + o / 3);
@@ -78,7 +78,7 @@ const Hero = (() => {
     return g;
   }
   const TONE = { accent: [0.2, 0.012, 0.008], rim: [0.03, 0.03, 0.033], disc: [0.2, 0.2, 0.21], caliper: [0.5, 0.02, 0.01], dash: [0.01, 0.01, 0.01], plate: [0.02, 0.02, 0.02], paint2: [0.012, 0.012, 0.014], head: [0.8, 0.85, 1], stop: [0.3, 0.01, 0.01], turn: [0.3, 0.12, 0.01] };
-  const INNER = ["soft", "metal", "chrome", "accent"],
+  const COL = ["soft", "metal", "chrome", "alu", "alc", "leather", "tyre", "ambient", "paint2", "rim", "disc", "caliper"],
     hot = { value: 0 };
 
   function mats(hero) {
@@ -88,14 +88,14 @@ const Hero = (() => {
     };
     return {
       // карбон: переплетение нитей считается из координат кузова
-      carbon: Fn(new dl({ color: "#ffffff", roughness: 0.34, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.03 }), (r) => {
+      carbon: Fn(new dl({ vertexColors: !0, color: "#ffffff", roughness: 0.34, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 0.72 }), (r) => {
         noise(r);
         r.fragmentShader = r.fragmentShader.replace(
           "#include <color_fragment>",
           `#include <color_fragment>
 float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)*105.;vec2 c=floor(p),f=fract(p);float s=mod(c.x+c.y,4.);float warp=step(s,1.5);float a=warp>.5?f.x:f.y,sh=.45+.55*sin(a*3.1416);
- float fade=1.-smoothstep(.25,.8,max(fwidth(p.x),fwidth(p.y)));cw=(warp-.5)*fade;diffuseColor.rgb=vec3(.021,.022,.025)*mix(1.,(warp>.5?1.55:.6)*sh,fade);}`,
-        ).replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+cw*.22,.1,1.);");
+ float fade=1.-smoothstep(.25,.8,max(fwidth(p.x),fwidth(p.y)));cw=(warp-.5)*fade;diffuseColor.rgb=vec3(.021,.022,.025)*mix(1.,(warp>.5?1.55:.6)*sh,fade)*vColor;}`,
+        ).replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+cw*.22,.1,1.);").replace("#include <opaque_fragment>", "outgoingLight*=mix(.12,1.,smoothstep(.1,.95,vColor.g));\n#include <opaque_fragment>");
       }, "h-carbon"),
       soft: Fn(new ye({ vertexColors: !0, roughness: 0.62, side: Ge }), (r) => {
         noise(r);
@@ -104,6 +104,30 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
       }, "h-soft"),
       metal: Fn(new ye({ vertexColors: !0, roughness: 0.36, metalness: 0.85 })),
       chrome: Fn(new ye({ vertexColors: !0, roughness: 0.06, metalness: 1 })),
+      alu: Fn(new ye({ vertexColors: !0, roughness: 0.3, metalness: 1 })),
+      // алькантара: матовый ворс, светлее под острым углом
+      alc: Fn(new ye({ vertexColors: !0, roughness: 0.97, side: Ge, envMapIntensity: 0.55 }), (r) => {
+        noise(r);
+        r.fragmentShader = r.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\n{float nr=1.-smoothstep(.0005,.003,length(fwidth(vO)));diffuseColor.rgb*=1.+(vN(vO*900.)+vN(vO*330.)-1.)*.7*nr;}").replace("#include <opaque_fragment>", "outgoingLight+=vec3(.016)*pow(1.-saturate(dot(normalize(vViewPosition),normal)),3.);\n#include <opaque_fragment>");
+      }, "h-alc"),
+      leather: Fn(new ye({ vertexColors: !0, roughness: 0.46, side: Ge, envMapIntensity: 0.8 }), (r) => {
+        noise(r);
+        r.fragmentShader = r.fragmentShader.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n{float nr=1.-smoothstep(.0005,.0026,length(fwidth(vO)));if(nr>.01){vec3 q=vO*260.;float c=vN(q)+.5*vN(q*2.3);normal=normalize(normal+(vec3(vN(q+.35),vN(q+5.),vN(q+9.))-.5)*.34*nr);}}");
+      }, "h-leather"),
+      // сетка во входах: шестигранные соты с настоящими просветами
+      mesh: Fn(new ye({ color: "#141517", roughness: 0.42, metalness: 0.6, side: Ge }), (r) => {
+        noise(r);
+        r.fragmentShader = r.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+{vec2 p=vO.xy/vec2(.017,.0147);p.x+=.0;vec2 q=vec2(p.x,p.y);float row=floor(q.y);vec2 best=vec2(9.);float d1=9.,d2=9.;for(int j=-1;j<2;j++)for(int i=-1;i<2;i++){float ry=row+float(j);vec2 c=vec2(floor(q.x-.5*mod(ry,2.))+float(i)+.5+.5*mod(ry,2.),ry+.5);vec2 e=(q-c)*vec2(1.,.866);float d=dot(e,e);if(d<d1){d2=d1;d1=d;}else if(d<d2)d2=d;}
+ float wall=sqrt(d2)-sqrt(d1),w=max(fwidth(p.x),fwidth(p.y));if(w<.5&&wall>.20)discard;diffuseColor.rgb*=w<.5?1.:.5;}`);
+      }, "h-mesh"),
+      lens: Fn(new ye({ color: "#dfeaf2", roughness: 0.02, metalness: 0, transparent: !0, opacity: 0.06, depthWrite: !1, envMapIntensity: 1.3 }), (r) => {
+        r.fragmentShader = r.fragmentShader.replace("#include <opaque_fragment>", "float fz=pow(1.-saturate(dot(normalize(vViewPosition),normal)),5.);diffuseColor.a=mix(.07,.6,fz);outgoingLight*=mix(2.2,1.,fz);\n#include <opaque_fragment>");
+      }, "h-lens"),
+      optic: new ye({ color: "#7fa0c4", roughness: 0.03, metalness: 0.6, emissive: "#dfeaff", emissiveIntensity: 0.05 }),
+      ambient: new Mn({ vertexColors: !0 }),
+      screen: new ye({ color: "#05080c", roughness: 0.12 }),
+      dash: new ye({ color: "#030405", roughness: 0.12 }),
       accent: Fn(new ye({ color: hero.seat, vertexColors: !1, roughness: 0.5, side: Ge }), (r) => {
         noise(r);
         // стёжка ромбом и строчка
@@ -117,9 +141,9 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
         // под острым углом стекло отражает сильнее и становится плотнее
         r.fragmentShader = r.fragmentShader.replace("#include <opaque_fragment>", "float fz=pow(1.-saturate(dot(normalize(vViewPosition),normal)),4.);diffuseColor.a=mix(diffuseColor.a,.92,fz);\n#include <opaque_fragment>");
       }, "h-glass"),
-      rim: Fn(new dl({ color: hero.rim ? new Bt(...hero.rim) : new Bt(0.022, 0.022, 0.025), roughness: 0.28, metalness: 0.75, clearcoat: 0.8, clearcoatRoughness: 0.08 })),
+      rim: Fn(new dl({ vertexColors: !0, color: hero.rim ? new Bt(...hero.rim) : new Bt(0.022, 0.022, 0.025), roughness: 0.28, metalness: 0.75, clearcoat: 0.8, clearcoatRoughness: 0.08 })),
       // вентилируемый диск с перфорацией, краснеет от долгого торможения
-      disc: Fn(new ye({ color: "#8d9093", roughness: 0.32, metalness: 0.95 }), (r) => {
+      disc: Fn(new ye({ vertexColors: !0, color: "#8d9093", roughness: 0.32, metalness: 0.95 }), (r) => {
         noise(r);
         r.uniforms.uHot = hot;
         r.fragmentShader = r.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uHot;").replace("#include <color_fragment>", `#include <color_fragment>
@@ -129,9 +153,9 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
         noise(r);
         // протектор: канавки по кругу и косые ламели
         r.fragmentShader = r.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
-{float R=length(vO.yz),a=atan(vO.y,vO.z)/6.2832;float tr=smoothstep(.345,.358,R),nr=1.-smoothstep(.003,.012,length(fwidth(vO)));float g=0.;g=max(g,1.-smoothstep(.0035,.006,abs(abs(vO.x)-.032)));g=max(g,1.-smoothstep(.0035,.006,abs(abs(vO.x)-.078)));float l=fract(a*58.+abs(vO.x)*9.);g=max(g,(1.-smoothstep(.07,.13,abs(l-.5)))*step(.034,abs(vO.x)));diffuseColor.rgb*=1.-.8*g*tr*nr;}`);
+{float R=length(vO.yz),a=atan(vO.y,vO.z)/6.2832;float tr=smoothstep(.334,.348,R),nr=1.-smoothstep(.003,.012,length(fwidth(vO)));float g=0.;g=max(g,1.-smoothstep(.0035,.006,abs(abs(vO.x)-.032)));g=max(g,1.-smoothstep(.0035,.006,abs(abs(vO.x)-.078)));g=max(g,1.-smoothstep(.0035,.006,abs(abs(vO.x)-.122)));float l=fract(a*58.+abs(vO.x)*9.);g=max(g,(1.-smoothstep(.07,.13,abs(l-.5)))*step(.034,abs(vO.x)));diffuseColor.rgb*=1.-.8*g*tr*nr;}`);
       }, "h-tyre"),
-      caliper: Fn(new dl({ color: hero.cal || "#c8281c", roughness: 0.3, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.1 })),
+      caliper: Fn(new dl({ vertexColors: !0, color: hero.cal || "#c8281c", roughness: 0.3, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.1 })),
       head: new ye({ color: "#dfe8f2", roughness: 0.08, metalness: 0.2, emissive: hero.lamp || "#dfeaff", emissiveIntensity: 1.6 }),
       turn: new ye({ color: "#3a1a04", roughness: 0.2, emissive: "#ff8a12", emissiveIntensity: 0 }),
       trim: Fn(new ye({ vertexColors: !0, roughness: 0.5, metalness: 0.15 })),
@@ -162,8 +186,14 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
   const plate = () => sign33("П 010 ВЛ", "#f4f5f1", "#111416", 512, 128);
 
   function dress(c, n, s) {
-    const u = c.userData, h = u.body, hero = u.hero, L = data.lods[s === 2 ? 2 : garage ? 0 : 1],
+    const u = c.userData, h = u.body, hero = u.hero, L = data.lods[s === 2 ? 2 : garage && Ee > 0 ? 0 : 1],
       M = mats({ ...hero, seat: new Bt("#7d1410") }), piv = data.piv, open = garage && s === 0;
+    // краска в несколько слоёв: глубокий цвет, металлик, толстый лак
+    u.paint.color.offsetHSL(u.paint.color.getHSL({}).h < 0.06 ? -0.008 : 0, 0.12, -u.paint.color.getHSL({}).l * (garage ? 0.42 : 0.3));
+    garage || (u.paint.clearcoat = Math.min(u.paint.clearcoat, 0.5));
+    u.paint.metalness = garage ? 0.42 : 0.16;
+    u.paint.roughness = garage ? 0.34 : 0.3;
+    u.paint.clearcoatRoughness = 0.02;
     M.paint = u.paint;
     M.paint2 = M.carbon;
     M.stop = u.red;
@@ -188,7 +218,7 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
       h.add(q);
       groups[g] = q;
     }
-    const fixed = L.filter((p) => p.g !== "wheel" && p.g !== "steer"), by = new Map();
+    const fixed = L.filter((p) => !/^(wheel|cal|steer)/.test(p.g)), by = new Map();
     for (const p of fixed) {
       const g = open && groups[p.g] ? p.g : "body",
         k = s === 2 && !["paint", "glass", "stop", "head", "turn"].includes(p.k) ? "trim" : p.k,
@@ -208,9 +238,8 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
         mesh(geo(list, { at }), M.turn, groups[g], !1);
         continue;
       }
-      if (k === "dash") continue;
-      const m = mesh(geo(list, { at, color: k === "trim" || ["soft", "metal", "chrome", "tyre"].includes(k) }), M[k], groups[g], k !== "glass");
-      if (k === "glass") ((m.renderOrder = 3), (m.castShadow = !1));
+            const m = mesh(geo(list, { at, mix: k === "trim", color: k === "trim" || COL.includes(k) }), M[k], groups[g], !/glass|lens|mesh|ambient/.test(k));
+      if (k === "glass" || k === "lens") m.renderOrder = k === "lens" ? 4 : 3;
       // повороту двери краска не мешает: вмятины и грязь считаются в координатах кузова
     }
     // ---------- свет: настоящие места фар из самой модели
@@ -231,22 +260,20 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
       for (const [sd, g, m] of sides) if (sd === side) mesh(g, m, sg, !1);
     });
     // ---------- колёса: шина, диск и тормозной диск крутятся, суппорт стоит
-    const W = L.filter((p) => p.g === "wheel"), gs = {};
-    for (const p of W) (gs[p.k] ||= []).push(p);
     const gg = {};
-    for (const k in gs) gg[k] = geo(gs[k], { color: ["tyre", "chrome", "metal", "soft"].includes(k) });
-    const ring = s < 2 && new Ru0(0.306, 0.36, 48).rotateY(Math.PI / 2), ringM = ring && new ye({ map: tyreText(), transparent: !0, roughness: 0.9, depthWrite: !1, polygonOffset: !0, polygonOffsetFactor: -2 });
+    for (const p of L) if (/^(wheel|cal)/.test(p.g)) ((gg[p.g] ||= {})[p.k] ||= []).push(p);
+    for (const g in gg) for (const k in gg[g]) gg[g][k] = geo(gg[g][k], { color: COL.includes(k) });
+    const ring = s < 2 && new Ru0(0.285, 0.345, 64).rotateY(Math.PI / 2), ringM = ring && new ye({ map: tyreText(), transparent: !0, roughness: 0.9, depthWrite: !1, polygonOffset: !0, polygonOffsetFactor: -2 });
     for (const w of u.wheels) {
       for (const o of [...w.h.children]) w.h.remove(o);
-      const spin = new qe(), side = new qe(), stay = new qe();
-      w.s < 0 && ((side.rotation.y = Math.PI), (stay.rotation.y = Math.PI));
-      for (const k in gg) {
-        if (k === "caliper") mesh(gg[k], M.caliper, stay);
-        else mesh(gg[k], M[k] || M.metal, side);
-      }
+      const e = w.z > 0 ? "F" : "R", spin = new qe(), side = new qe(), stay = new qe();
+      side.scale.x = stay.scale.x = w.s;
+      for (const k in gg["wheel" + e]) mesh(gg["wheel" + e][k], M[k] || M.metal, side);
+      for (const k in gg["cal" + e]) mesh(gg["cal" + e][k], M[k] || M.metal, stay);
       if (ring) {
         const q = mesh(ring, ringM, side, !1);
-        q.position.x = 0.1385;
+        q.position.x = e === "F" ? 0.1318 : 0.1658;
+        w.s < 0 && ((q.scale.z = -1));
       }
       spin.add(side);
       w.h.add(spin, stay);
@@ -256,13 +283,16 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
     }
     // ---------- номер
     if (s < 2) {
-      const p = new qt(new Ke(0.36, 0.09), new ye({ map: plate(), roughness: 0.5 })), b = new In(), v = new D();
-      for (const q of fixed) if (q.k === "plate") for (let i = 0; i < q.P.length; i += 3) b.expandByPoint(v.set(q.P[i], q.P[i + 1], q.P[i + 2]));
-      b.isEmpty() || (b.getCenter(p.position), (p.position.z -= 0.025), (p.rotation.y = Math.PI), h.add(p));
+      const p = new qt(new Ke(0.36, 0.09), new ye({ map: plate(), roughness: 0.5 })), q = new qt(new Ze(0.374, 0.104, 0.008), M.soft);
+      p.position.set(0, 0.452, -2.318);
+      p.rotation.y = Math.PI;
+      q.position.set(0, 0.452, -2.313);
+      q.geometry.setAttribute("color", new se(new Array(72).fill(0.01), 3));
+      h.add(p, q);
     }
-    // ---------- место водителя по центру, свой руль и приборы
-    const ax = new D(piv.steerM[4], piv.steerM[5], piv.steerM[6]).normalize(), hub = new D(...piv.steer), rimAt = hub.clone().addScaledVector(ax, 0.243),
-      eye = [0, 0.925, rimAt.z - 0.5], dx = eye[0] - u.eye[0], dy = eye[1] - u.eye[1], dz = eye[2] - u.eye[2];
+    // ---------- место водителя слева, свой руль и приборы
+    const tl = (piv.tilt * Math.PI) / 180, ax = new D(0, Math.sin(tl), -Math.cos(tl)), hub = new D(...piv.steer), rimAt = hub,
+      eye = [hub.x, 0.94, rimAt.z - 0.52], dx = eye[0] - u.eye[0], dy = eye[1] - u.eye[1], dz = eye[2] - u.eye[2];
     u.pilot.position.set(dx, dy - 0.02, dz - 0.04);
     u.pilot.scale.setScalar(1);
     u.eye = eye;
@@ -276,7 +306,7 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
       const inv = q.clone().invert(), sub = {};
       for (const p of st) (sub[p.k] ||= []).push(p);
       for (const k in sub) {
-        const g = geo(sub[k], { at: piv.steer, color: ["soft", "metal", "chrome"].includes(k) });
+        const g = geo(sub[k], { at: piv.steer, color: COL.includes(k) });
         g.applyQuaternion(inv);
         mesh(g, k === "accent" ? M.grip : M[k] || M.soft, rotor, !1);
       }
@@ -287,25 +317,22 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
         probe.position.copy(rimAt);
         probe.add(new qe());
         cd.st = probe;
-        cd.R = 0.15;
+        cd.R = 0.165;
         cd.tilt = Math.atan2(ax.y, -ax.z);
         cd.tick = () => (rotor.rotation.y = -probe.rotation.z);
       }
     }
     // экран приборов за рулём и навигация сбоку
     if (screens[0]) {
-      const a = screens[0], d = new D(), b = new In();
-      for (const p of L) if (p.k === "dash") for (let i = 0; i < p.P.length; i += 3) b.expandByPoint(d.set(p.P[i], p.P[i + 1], p.P[i + 2]));
-      b.isEmpty() ? a.position.set(0, 0.72, 1.12) : b.getCenter(a.position);
-      a.position.y += 0.03;
-      a.position.z -= 0.035;
-      a.scale.setScalar(0.94);
-      a.rotation.x = 0.32;
+      const a = screens[0];
+      a.position.set(0.36, 0.762, 0.59);
+      a.scale.setScalar(0.8);
+      a.rotation.x = 0.28;
       cab.add(a);
       if (screens[1]) {
-        screens[1].position.set(-0.36, 0.69, 1.14);
-        screens[1].rotation.set(0.3, 0.3, 0);
-        screens[1].scale.setScalar(0.82);
+        screens[1].position.set(0, 0.796, 0.6315);
+        screens[1].scale.setScalar(0.72);
+        screens[1].rotation.set(0.244, 0, 0);
         cab.add(screens[1]);
       }
     }
@@ -315,7 +342,8 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
     return c;
   }
   // ---------- в гараже двери, капот и багажник открываются на своих петлях
-  const SWING = { doorL: ["y", 1.05], doorR: ["y", -1.05], hood: ["x", 0.95], hatch: ["x", -0.85] };
+  // двери поднимаются вверх и чуть наружу, капот петлями к стеклу, крышка мотора к крыше
+  const SWING = { doorL: { x: 1.02, z: -0.3 }, doorR: { x: 1.02, z: 0.3 }, hood: { x: -0.8 }, hatch: { x: 0.72 } };
   const want = { doorL: 0, doorR: 0, hood: 0, hatch: 0 };
   function tick(dt) {
     const u = Nn?.userData;
@@ -324,19 +352,20 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
       key !== was && ((was = key), W("#garage").hidden && shut(), sync());
       if (u?.isHero) {
         u.heroM.head.emissiveIntensity = lights ? 6 : 1.6;
+        u.heroM.optic.emissiveIntensity = lights ? 5 : 0.05;
         for (const b of u.beams) (b.scale.setScalar(lights ? 0.95 : 0.29), (b.material.opacity = lights ? 0.8 : 0.14));
       }
     }
     if (u?.doors && en === "menu")
       for (const k in SWING) {
-        const [a, full] = SWING[k], g = u.doors[k], to = want[k] * full;
-        g.rotation[a] += (to - g.rotation[a]) * Math.min(1, dt * 5);
+        const g = u.doors[k];
+        for (const a in SWING[k]) g.rotation[a] += (want[k] * SWING[k][a] - g.rotation[a]) * Math.min(1, dt * 4);
       }
     if (en === "race" && F) {
       const b = F.inp.b && F.vf > 8 ? Math.min(1, F.vf / 40) : 0;
       hot.value = Lt(hot.value + dt * (b ? 0.55 * b : -0.16), 0, 1);
       const m = F.mesh.userData.heroM;
-      m && (m.head.emissiveIntensity = Wt(1.6, 4.5, lampK));
+      m && ((m.head.emissiveIntensity = Wt(1.6, 4.5, lampK)), (m.optic.emissiveIntensity = Wt(0.05, 4, lampK)));
     }
   }
   // кнопки под машиной в гараже

@@ -1,4 +1,5 @@
 # Кто и что менял
+- 35 (01.01.2027, Claude): «Комета» построена своей мастерской tools/cars/studio (Python: поверхности по линиям, раскрой панелей, салон, мотор), чужая модель убрана. src/hall.js: шоурум, отражающий пол, хребет за окном, он же фон меню. Новое главное меню (#nav35, #me35). Снимки: test/shot1080.mjs, test/road1080.mjs, test/phone35.mjs.
 - 34 (01.01.2027, Claude): эталонная машина src/hero.js (id 10), данные assets/20.bin из tools/cars/pack.mjs. Модель Car Concept, CC BY 4.0, автор указан в настройках, логотипы убраны. Остальные машины переводить только после одобрения владельца.
 - 33 (01.01.2027, Claude): src/world.js: места (sites33, places33), граф дорог и маршрут (Roam.net/path), большая карта #wmap, навигатор #gps, память H.roam. Проверка: test/gps.mjs.
 - 32 (01.01.2027, Claude): асфальт (Tl.pavement, маска world.pave, car.tar), лужи с небом (puddle), погода 5 туман и 6 сутки (dayCycle, nightK, lampK), молнии (bolt). Снимки: test/scene.mjs.
