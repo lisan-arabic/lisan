@@ -530,6 +530,7 @@ function cross29(){
  I.visits29??={};
  I.visits29[I.track]=prev.stops.map(p=>!!p.hit);
  oo(id,true,true);Vl(I.wx);
+ for(const r of Qn.values()){r.car.world=ne;r.buf.length=0;r.car.left=true;te.remove(r.car.mesh)}
  I.track=id;
  ne.stops.forEach((p,i)=>{p.hit=!!I.visits29[id]?.[i];p.inside=false});
  F.world=ne;F.x+=delta;F.mesh.position.x+=delta;
@@ -609,7 +610,7 @@ function roam28(dt){
    (I.visits29??={})[I.track]=ne.stops.map(q=>!!q.hit);I.count28=Roam.count();
    const all=Fe.length*9;
    if(p.kind){
-    if(fresh)jn(p.n+' · '+I.count28+'/'+all,2);
+    if(fresh&&!p.site?.city)jn(p.n+' · '+I.count28+'/'+all,2);
     else if(p.kind==='f'||p.kind==='g')jn(p.n+': заедь на площадку',2);
     continue}
    F.nitro=1;if(!idx)F.setHp(100);
@@ -623,7 +624,7 @@ function pins28(ctx){
  }
  Roam.pins(ctx);
 }
-function guide28(){
+queueMicrotask(()=>{W("#fuel43").checked=!!H.fuel43;W("#fuel43").onchange=e=>{H.fuel43=e.target.checked;fe()}});function guide28(){return (H.fuel43?Math.ceil(I.litres??50)+" л · ":"")+guide43()}function guide43(){
  return Fe[I.track].name+' · '+(I.count28||0)+'/'+Fe.length*9;
 }
 
@@ -1875,8 +1876,8 @@ float hh=HH(q),hx=0.,hy=0.;if(uQ>.5){hx=HH(q+qx)-hh;hy=HH(q+qy)-hh;}float fd=exp
       }
       (this.pavement(rn, e), this.arch(), this.bridge(rn), e.gr && this.grass(d));
     }
-    inst(t, e, i, s, r, far, cell = 144) {
-      this.sites && (t = t.filter((c) => !atSite33(this, c[0], c[2], 2)));
+    inst(t, e, i, s, r, far, cell = 144, planted=false) {
+      !planted && this.sites && (t = t.filter((c) => !atSite33(this, c[0], c[2], 2)));
       let o = new Map();
       for (let c of t) {
         let h =
@@ -7404,7 +7405,7 @@ var Gr = new D(),
         (this.sv = 0),
         (this.roll = 0),
         (this.dive = 0),
-        this.up.set(0, 1, 0),
+        this.up.set(0, 1, 0),this.nx=0,this.ny=1,this.nz=0,
         this.s == null && ((this.s = 0), (this.lap = 0)));
     }
     place(t, e) {
@@ -7500,14 +7501,14 @@ var Gr = new D(),
         S = this.vx * a - this.vz * o,
         C = this.y - y < 0.22;
       this.dist = e.dist(this.x, this.z);
-      let U = this.dist < 8.6;
-      this.tar = U && e.pave?.[this.i] && this.dist < 6.4 ? 1 : 0;
+      const paved44=e.urban44?.(this.x,this.z);let U = paved44||this.dist < 8.6;
+      this.tar = paved44||U && e.pave?.[this.i] && this.dist < 6.4 ? 1 : 0;
       ((this.road = U),
         (this.gnd = C),
         (this.st += Lt(s.s - this.st, -t * 6, t * 6)));
       const driver = this === F || this.hum;
-      if (!s.b || !C) this.reverseWait = 0;
-      const onTrack = 1 - un(7.55, 9.55, this.dist);
+      if (!s.b || !C || (this===F && I?.tour && (I.service43||!W("#wmap").hidden))) this.reverseWait = 0;
+      const onTrack = paved44?1:1 - un(7.55, 9.55, this.dist);
       const traction = Wt(0.74, 1, onTrack);
       const pull = gearbox(this, t);
       const drive = DRIVE[this.id] || "a",
@@ -9440,6 +9441,7 @@ function heavy(f) {
   }, 20));
 }
 function sm(n, t, e, i, s, r = 0, o = 0, a = {}) {
+ W("#srv43").hidden=true;
   Drag.stop();
   (Ku(),
     Nn && (releaseVehicle(Nn), (Nn = null)),
@@ -10296,6 +10298,7 @@ function cM(n) {
   }
   if (
     ((t.g = r || t.n || (ti && Zt.gas == 0 && !t.b) ? 1 : 0),
+    (I.tour&&(I.service43||!W("#wmap").hidden)&&(t.g=t.n=0,t.b=1)),
     (t.raw = s),
     !I.tour && Zt.as && !Zt.td && F.gnd && F.vf > 7 && F.dist < 13 && !t.b && I.gm != 2)
   ) {
@@ -12497,6 +12500,25 @@ W("#su").onclick = () => {
   (ln(), En("setup"));
 };
 W("#try27").onclick=()=>{dropTrying();En("menu");W("#tour27").click()};
+W("#traffic44").checked=H.traffic44!==false;
+W("#traffic44").onchange=e=>{H.traffic44=e.target.checked;fe()};
+function cityStart44(){
+  Qs({tour:true,track:0,gm:0,laps:1});
+  let s=ne.city44;if(!s)return;
+  const x=s.x+Math.sin(s.a)*66,z=s.z+Math.cos(s.a)*66;
+  Roam.begin({t:0,x,z,a:s.a+Math.PI,v:H.roam?.v,k:H.roam?.k});
+}
+{
+ const more=W("#more45"), primary=["town45","su","gar","on"];
+ function showExtras(open){
+ for(const btn of W("#nav35").children)if(btn!==more)btn.hidden=primary.includes(btn.id)===open;
+ more.textContent=open?"← Назад":"Ещё ···";more.setAttribute("aria-expanded",String(open));W("#nav35").scrollTop=0
+ }
+ more.onclick=()=>showExtras(more.getAttribute("aria-expanded")!=="true");
+ W("#town45").onclick=()=>W("#city44").click();
+ showExtras(false);
+}
+W("#city44").onclick=()=>{Ql();if(!ys(H.car)){H.car=H.own[0];fe()}heavy(cityStart44)};
 W("#tour27").onclick=()=>{Ql();if(!ys(H.car)){H.car=H.own[0];fe()}heavy(()=>{Qs({tour:true,gm:0,laps:1});Roam.begin()})};
 W("#sgo").onclick = () => W("#go").onclick();
 var wm = () =>
@@ -12828,7 +12850,7 @@ function vs() {
       : Fe[l[0]]
         ? Fe[l[0]].name +
           " \xB7 " +
-          Ys[l[2] || 0][0] +
+          (l[2]===5?"Свободная поездка":Ys[l[2] || 0][0]) +
           (l[2] ? "" : " \xB7 \u043A\u0440\u0443\u0433\u043E\u0432: " + l[1]) +
           " \xB7 \u043F\u043E\u0433\u043E\u0434\u0430: " +
           ql[l[3] || 0].toLowerCase()
@@ -12841,6 +12863,7 @@ function vs() {
   }
   ((W("#st").hidden = !!Dt.pub || !t), (W("#st").disabled = !n.length));
 }
+W("#free43").onclick=()=>{Dt.gm=5;ce.send("hi",$i());vs()};
 W("#st").onclick = () => Hm(Dt.track, Dt.laps, Dt.gm, Dt.wx);
 W("#lt").onclick = () => {
   ((Dt.track = (Dt.track + 1) % (Dt.gm === 4 ? 3 : Fe.length)), fe(), ce.send("hi", $i()), vs());
@@ -12852,7 +12875,7 @@ W("#lw").onclick = () => {
   (Dt.gm === 4 ? (Dt.laps = Dt.laps === 2 ? 1 : 2) : (Dt.wx = H.wx = (Dt.wx + 1) % 7), fe(), ce.send("hi", $i()), vs());
 };
 W("#lg").onclick = () => {
-  ((Dt.gm = (Dt.gm + 1) % 5), Dt.gm < 4 ? (H.gm = Dt.gm) : ((Dt.track %= 3), (Dt.laps = 1)), fe(), ce.send("hi", $i()), vs());
+  ((Dt.gm = (Dt.gm + 1) % 6), Dt.gm < 4 ? (H.gm = Dt.gm) : ((Dt.track %= 3), (Dt.laps = 1)), fe(), ce.send("hi", $i()), vs());
 };
 function Hm(n, t, e = 0, i = 0) {
   if (!Dt || Dt.busy) return;
@@ -12931,9 +12954,9 @@ function Pm(n) {
           look: Go(s.lk),
         })),
         !0,
-        n.m || 0,
+        n.m===5?0:n.m || 0,
         n.w || 0,
-        { fair: n.f === 0 ? 0 : 1 },
+        { tour:n.m===5, fair: n.f === 0 ? 0 : 1 },
       );
     }, 40));
 }
@@ -12951,7 +12974,7 @@ function Im() {
     t(n.s, 10),
     n.fin ? t(n.fin, 1e3) : 0,
     Math.round(n.score),
-    n.out ? t(n.out, 1e3) : 0, n.boost?1:0,
+    n.out ? t(n.out, 1e3) : 0, n.boost?1:0,I.track,
   ]);
 }
 var Jn = (n, t) => Number.isInteger(n) && n >= 0 && n <= t;
@@ -12960,6 +12983,12 @@ ce.on = (n, t, e) => {
   if (typeof t == "string" && /^v[hoatw]$/.test(t)) return void Talk.net(t, e);
   if (t == "s") {
     let i = Qn.get(n);
+    if(i&&I?.online&&I.tour){
+      if(!Array.isArray(e)||!Jn(e[12],Fe.length-1))return;
+      if(e[12]!==i.zone43)i.buf.length=0;
+      i.zone43=e[12];i.car.world=ne;
+      if(i.zone43!==I.track){i.car.left=true;te.remove(i.car.mesh);i.last=performance.now();return}
+    }
     i &&
       I?.online &&
       (i.push(e), i.car.left && ((i.car.left = !1), te.add(i.car.mesh)));
@@ -12986,7 +13015,7 @@ ce.on = (n, t, e) => {
         b: e.b ? 1 : 0,
         tr: Jn(e.tr, Fe.length - 1) ? e.tr : -1,
         l: Jn(e.l, 5) ? e.l : 2,
-        m: Jn(e.m, 4) ? e.m : 0,
+        m: Jn(e.m, 5) ? e.m : 0,
         g: Jn(e.g, 13) ? e.g : e.c,
         t: performance.now(),
       }),
@@ -12996,7 +13025,7 @@ ce.on = (n, t, e) => {
     t == "go" &&
       en == "menu" &&
       Jn(e.track, Fe.length - 1) &&
-      (e.m == null || Jn(e.m, 4)) &&
+      (e.m == null || Jn(e.m, 5)) &&
       (e.w == null || Jn(e.w, 6)) &&
       Jn(e.laps, 5) &&
       e.laps > 0 &&

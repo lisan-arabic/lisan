@@ -300,7 +300,29 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
     };
     const topY = CARS[BASE].piv.steer[1] + 0.225 + off[1], sill = +n === BASE ? 0.80 : 0.905, lidG = new qe();
     h.add(lidG);
-    if (!race) build(fixed, h);
+    if (!race) {
+    if(open){
+      // Отделяем пояс под стеклом от крыла без изменения исходных буферов.
+      for(let j=fixed.length-1;j>=0;j--){
+        const p=fixed[j]; if(p.g!=="body"||p.k!=="paint")continue;
+        const ix=[[],[],[]],a=p.P;
+        for(let i=0;i<p.X.length;i+=3){
+          const t=[p.X[i],p.X[i+1],p.X[i+2]],mean=k=>t.reduce((r,v)=>r+a[3*v+k],0)/3;
+          const x=mean(0),y=mean(1),z=mean(2),b=+n===10;
+          const strip=Math.abs(x)>(b?.686:.74)&&y>(b?.70:.81)&&y<(b?.84:.95)&&z>(b?-.419:-.445)&&z<(b?.795:.825);
+          ix[strip?(x>0?1:2):0].push(...t)
+        }
+        fixed.splice(j,1,...ix.map((X,k)=>({...p,X,g:["body","doorL","doorR"][k]})).filter(p=>p.X.length));
+      }
+      if(+n===8){
+        const liner=new ye({color:0x212329,roughness:.94,side:Ge});
+        for(const [x,y,z,w,d,l] of [[0,.595,-2.02,1.37,.03,.54],[0,.748,-1.765,1.38,.34,.04],[0,.74,-2.285,1.38,.33,.04],...[-1,1].map(a=>[a*.68,.75,-2.02,.045,.34,.55])]){
+          mesh(new Ze(w,d,l).translate(x,y,z),liner,h,false)
+        }
+      }
+    }
+    build(fixed,h);
+    }
     else {
       // в заезде: краска, стёкла и огни отдельно, остальное одной сеткой. Подробный салон только для вида из кабины
       const isIn = (p) => p.zone === "cab" || /^cab/.test(p.g), lit = [];
@@ -462,7 +484,7 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
   const pivots = (id) => CARS[id]?.piv;
   const want = { doorL: 0, doorR: 0, hood: 0, hatch: 0 };
   function tick(dt) {
-    Ui42.frame();
+    Ui42.frame();if(en!=="race"||!I?.tour)W("#srv43").hidden=true;
     const u = Nn?.userData;
     if (en === "menu") {
       const key = (u?.isHero ? 1 : 0) + "" + W("#garage").hidden + Object.values(want) + lights;

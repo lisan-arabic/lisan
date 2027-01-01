@@ -1,4 +1,5 @@
 # Кто и что менял
+- 43–45 (02.01.2027, Claude): изменения GPT возвращены в src из опубликованной сборки, `python3 -I build.py` даёт Pereval.html 45 байт в байт. Дальше работать только от src.
 - Android 45 (01.01.2027, GPT). Красное купе для всех плотностей и адаптивного значка. Для релиза с опубликованной игрой 45 выполните git fetch origin pereval и bash android/release45.sh с KEY и PASS_FILE. Исходники веб-игры в этой ветке пока версии 42.
 - 37 (01.01.2027, Claude): src/paint.js (малярная, H.pt по машинам: b,r,c,s цвета и bk,rk,ck виды краски). Онлайн друзья пока видят ближайший готовый цвет H.color. Проверка: test/paint37.mjs.
 - 36 (01.01.2027, Claude): водитель «Кометы» (src/driver.js, навык .claude/skills/human-character-motion, данные assets/21.bin, MakeHuman CC0). Руль: знак поворота исправлен у всех машин. Навык машин .claude/skills/car-studio. Проверка: scripts/animation_validator.py, test/man35.mjs, видео test/manvid.mjs.

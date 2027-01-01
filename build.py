@@ -62,11 +62,11 @@ write(site / "manifest.webmanifest", json.dumps({
     "start_url": "./", "scope": "./", "display": "fullscreen", "orientation": "landscape",
     "background_color": "#14191c", "theme_color": "#14191c",
     "icons": [
-        {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
-        {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
-        {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+        {"src": "icon-192.png?v=red45", "sizes": "192x192", "type": "image/png"},
+        {"src": "icon-512.png?v=red45", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+        {"src": "icon-512.png?v=red45", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
     ]}, ensure_ascii=False))
-write(site / "sw.js", """const V='pereval-%d',F=['./','manifest.webmanifest','icon-192.png','icon-512.png','icon-180.png'];
+write(site / "sw.js", """const V='pereval-%d',F=['./','manifest.webmanifest','icon-192.png?v=red45','icon-512.png?v=red45','icon-180.png'];
 addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(F)).then(()=>skipWaiting())));
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V&&x.startsWith('pereval-')).map(x=>caches.delete(x)))).then(()=>clients.claim())));
 addEventListener('fetch',e=>{const u=new URL(e.request.url);if(e.request.method!='GET'||u.origin!=location.origin)return;const nav=e.request.mode=='navigate';

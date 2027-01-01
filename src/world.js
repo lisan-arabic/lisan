@@ -16,7 +16,7 @@ function sites33(w) {
   for (const a of w.alts) for (let i = 0; i <= a.n; i++) all.push([a.px[i], a.pz[i]]);
   w.sites = [];
   for (const kind of ["v", "f", "g", "o"]) {
-    const K = KINDS[kind];
+    const city=kind==="v"&&w.T.id===0,K=city?{off:96,r:77}:KINDS[kind];
     let best = null;
     for (let i = 0; i < M; i += 2) {
       if (Math.abs(w.curv[i]) > 0.012 || Math.abs(i - w.br.i) < 24 || w.jumps.some((j) => Math.abs(j - i) < 12)) continue;
@@ -30,15 +30,15 @@ function sites33(w) {
         if (near < K.off - 1.5) continue;
         let apart = 1e9;
         for (const s of w.sites) apart = Math.min(apart, Math.hypot(s.x - x, s.z - z));
-        if (apart < 95) continue;
+        if (apart < 95 || w.sites.some(q=>Math.hypot(q.x-x,q.z-z)<q.r+K.r+21)) continue;
         const grade = Math.abs(w.ph[(i + 5) % M] - w.ph[(i + M - 5) % M]),
           score = (kind === "o" ? w.ph[i] * 0.5 : 0) - grade * 2.2 + Math.min(apart, 320) * 0.02 + (Math.abs(((i * 7919) % 97) / 97) * 1.5);
-        if (!best || score > best.score) best = { score, kind, i, x, z, y: w.ph[i], r: K.r, a: Math.atan2(w.px[i] - x, w.pz[i] - z) };
+        if (!best || score > best.score) best = { city,off:K.off,score, kind, i, x, z, y: w.ph[i], r: K.r, a: Math.atan2(w.px[i] - x, w.pz[i] - z) };
       }
     }
     best && w.sites.push(best);
   }
-  for (const s of w.sites) w.stops.push({ x: s.x, z: s.z, n: s.kind === "v" ? "Посёлок " + TOWNS[w.T.id] : KINDS[s.kind].n, kind: s.kind, site: s });
+  for (const s of w.sites) w.stops.push({ x: s.x, z: s.z, n: s.city?"Кавказ-Сити":s.kind === "v" ? "Посёлок " + TOWNS[w.T.id] : KINDS[s.kind].n, kind: s.kind, site: s });
 }
 const atSite33 = (w, x, z, pad = 0) => !!w.sites?.some((s) => Math.hypot(s.x - x, s.z - z) < s.r + pad);
 
@@ -143,14 +143,24 @@ function places33(w) {
           for (const q of [0.45, 0.85]) add($t([ax, ya + q, az], [bx, yb + q, bz], 0.035), "#a58c69");
         }
       },
-      car = (x, z, turn, hex) => {
+      car = (x, z, turn, hex, dynamic=false) => {
         const y = ground(x, z), k = walls.length;
         box(0, 0.62, 0, 1.7, 0.5, 4, hex);
-        box(0, 1.08, -0.25, 1.48, 0.52, 2.1, "#1c2429");
+        box(0, 1.08, -0.25, 1.48, 0.52, 2.1, "#1c303e");
+        for(let d of [-1,1]){
+          add(new Ze(1.47,.074,.78).rotateX(d*.79).translate(0,1.09,-.25+d*1.29),"#273947");
+          box(d*.75,1.1,-.24,.055,.53,.12,hex);
+          box(d*.89,.99,.74,.22,.115,.2,hex);
+          box(d*.57,.7,2,.49,.15,.045,"#f5f4df");
+          box(d*.57,.68,-2,.49,.16,.04,"#aa2e1d");
+          for(const e of [-1,1])add(new Jt(.2,.2,.235,12).rotateZ(Math.PI/2).translate(d*.78,.33,e*1.25),"#a3abaf");
+        }
+        box(0,.56,2,.67,.27,.05,"#16191e");
+        box(0,.51,-2,.46,.13,.05,"#efede4");
         box(0, 1.36, -0.25, 1.4, 0.07, 1.8, hex);
         for (const a of [-1, 1]) for (const b of [-1, 1]) add(new Jt(0.33, 0.33, 0.22, 12).rotateZ(Math.PI / 2).translate(a * 0.78, 0.33, b * 1.25), "#15171a");
         for (const q of walls.slice(k)) q.rotateY(turn).translate(x, y, z);
-        solid(x, z, 2 + Math.abs(Math.sin(turn)) * 2, 2 + Math.abs(Math.cos(turn)) * 2);
+        if(!dynamic)solid(x, z, 2 + Math.abs(Math.sin(turn)) * 2, 2 + Math.abs(Math.cos(turn)) * 2);
       };
     // площадка с заездом
     const pad = (W, z0, z1) => {
@@ -234,6 +244,233 @@ function places33(w) {
       hit(...out(7.9, 0.4), 0.6);
       hit(...out(-7.7, 0.2), 0.7);
       lamp(8.4, 8);
+    } else if(s.kind==="v"&&s.city){
+      w.city44=s;
+      w.urban44=(X,Z)=>{
+        const dx=X-s.x,dz=Z-s.z,x=Math.abs(ca*dx-sa*dz),z=sa*dx+ca*dz;
+        return (x<53&&Math.abs(z)<53)||(x<6&&z>=53&&z<96)
+      };
+      const grove=[];function plant(x,z,size){let [X,Z]=out(x,z);grove.push([X,s.base+.34,Z,size,rnd()*6])}
+      const stone="#bcb1a2", slate="#394455", bronze="#945740", dark="#273642", gold="#ffdd98";
+      parts.push(pad(12,50,s.off));
+      w.streets43=[];
+      function street(a,b,c,d){let r=[],n=Math.ceil(Math.hypot(c-a,d-b)/3);for(let i=0;i<=n;i++)r.push(out(Wt(a,c,i/n),Wt(b,d,i/n)));w.streets43.push(r)}
+      street(0,s.off,0,18);
+      for(let i of [-48,-18,18,48]){street(i,-48,i,48);street(-48,i,48,i)}
+      // Каменные кварталы вокруг бульвара. Все фасады ориентированы на улицу.
+      function block(x,z,rot,n,style){
+        const y=ground(x,z),h=3.7+n*3.05, start=walls.length,litStart=lit.length,
+          tone=["#dcc8ab","#b7bdc3","#b77a62","#e6dec9"][style], roof=style%2?slate:bronze;
+        const rect=(a,b,c,d,e,f,color,l)=>box(a,y+b,c,d,e,f,color,l);
+        rect(0,h/2-.45,0,14,h+.9,11,tone);
+        rect(0,1.5,0,14.35,3.55,11.35,stone);
+        rect(0,1.6,5.7,13.8,3.1,.14,dark);
+        for(let i=-6;i<=6;i+=3){
+          add(new Jt(.19,.27,3.35,10).translate(i,y+1.6,6.38),stone);
+          rect(i,2.78,6.38,.59,.23,.59,"#efdfbf");
+          rect(i,1.4,5.81,.09,2.9,.09,bronze);
+          if(i<6)add(new Oe(1.4,.12,4,12,Math.PI).scale(1,.56,1).translate(i+1.5,y+2.55,6.38),stone);
+        }
+        for(const a of [3.48,h]) rect(0,a,0,15,.38,13.5,roof);
+        for(let k=0;k<n;k++){
+          const b=5+k*3.05;
+          for(const d of [-1,1]){
+            for(let i=-2;i<=2;i++){
+              const u=i*2.72;
+              rect(u,b,5.53*d,1.77,2.16,.14,stone);
+              rect(u,b,5.62*d,1.55,1.95,.09,d===1&&rnd()<.26?gold:dark);
+              rect(u,b,5.69*d,.075,2,.08,tone);
+              rect(u,b-1.03,5.74*d,1.89,.13,.36,stone);
+            }
+            for(let i=-1;i<=1;i++)rect(d*7.02,b,i*3.1,.12,1.86,1.62,dark);
+          }
+          for(let i of [-4.1,4.1]){
+            rect(i,b-1.12,6.2,5,.2,1.55,stone);
+            rect(i,b-.23,6.92,5,.1,.1,slate);
+            for(let j=-2;j<=2;j++)rect(i+j,b-.68,6.92,.07,.87,.07,slate);
+          }
+        }
+        for(const d of [-1,1]){
+          add(new Ze(15.6,.2,7.6).rotateX(.42*d).translate(0,y+h+1.48,3.4*d),roof);
+          rect(d*4.8,h+2,-2,.9,2.8,.86,stone);
+          rect(d*4.8,h+3.4,-2,1.1,.23,1.06,slate);
+          if(d===1)for(let j=0;j<10;j++)rect(0,h+.14+j*.28,0,14,.31,12-j*1.15,tone);
+        }
+        for(const d of [-1,1]){
+          for(let i=-2;i<=2;i++){
+            rect(7.21*d,1.5,i*2.12,.13,2.54,1.79,dark);
+            rect(7.31*d,1.5,i*2.12,.06,2.46,.09,bronze);
+            rect(7.29*d,2.36,i*2.12,.09,.1,1.82,stone);
+            rect(7.35*d,2.97,i*2.12,.8,.14,2.12,style===2?"#13545b":"#722d2d");
+          }
+          for(let j=0;j<n;j++){
+            rect(7.02*d,3.84+j*3.05,0,.28,.17,11.3,stone);
+            for(let i=-1;i<=1;i++){
+              rect(7.11*d,5.15+j*3.05,i*3.1,.08,1.75,.1,stone);
+              rect(7.23*d,4.12+j*3.05,i*3.1,.5,.16,1.95,roof);
+            }
+          }
+          for(let i of [-1,1])rect(6.99*d,h/2,i*5.47,.31,h,.34,stone);
+        }
+        for(const m of walls.slice(start).concat(lit.slice(litStart)))m.rotateY(rot).translate(x,0,z);
+        solid(x,z,14,14);
+      }
+      const road="#414952",line="#efebcf";
+            const pavement=new Ke(106,106).rotateX(-Math.PI/2);
+      const uv=pavement.attributes.uv;
+      for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*14,uv.getY(i)*14);
+      const asphalt=new qt(pavement,rn(new ye({color:0x666b72,map:mountainMaps.gravelTex,roughness:.85})));
+      asphalt.position.y=.042;asphalt.receiveShadow=true;signs.push(asphalt);
+      for(const d of [-1,1]){
+        for(const z of [-36,0,36]){
+          const x=d*36;
+          for(const k of [-1,1]){
+            const a=x+k*10.7,b=z-8;
+            plant(a,b,.62);
+            hit(...out(a,b),.35);
+          }
+          for(let i=-2;i<=2;i++)box(x+i*4,.22,z+12,.12,.035,1,line);
+          for(let i=-1;i<=1;i++)box(x+8*d,.24,z+i*3.5,5,.035,.105,line);
+          for(let side of [-1,1])box(x+side*12.42,.21,z,.22,.18,25,"#dcd1b9");
+          const title=(d<0?["ОТЕЛЬ","КОФЕ","АПТЕКА"]:["БАНК","АТЕЛЬЕ","ПЕКАРНЯ"])[1+z/36];
+          sign(title,slate,gold,x-d*6.91,3.62,z,8,1.04);
+          signs.at(-1).rotation.y=-d*Math.PI/2;
+        }
+        for(let i=-2;i<=2;i++){
+          const z=i*20;
+          box(52*d,.07,z,.14,.045,18,line);
+          box(z,.07,52*d,18,.045,.14,line);
+        }
+        lamp(d*9.8,29,6.8);lamp(d*9.8,43,6.8);
+        for(let z of [30,40]){
+          add(new Jt(1.38,1.18,.68,12).translate(d*9,.38,z),stone);
+          plant(d*9,z,.79);
+          hit(...out(d*9,z),1.3);
+        }
+      }
+
+      for(const x of [-36,0,36]){
+        for(const z of [-36,0,36]){
+          if(x===0&&z>=0)continue;
+          box(x,.1,z,25,.2,25,"#9d9993");
+          block(x,z,x===0?(z>0?Math.PI:0):-Math.sign(x)*Math.PI/2,2+Math.floor(rnd()*4),Math.floor(rnd()*4));
+          lamp(x+10,z+10,6);
+          car(x-10,z,0,rnd()>.5?"#562623":"#a4aeb2");
+        }
+      }
+      // Центральная площадь и башня с арочным основанием
+      for(let i=0;i<4;i++)add(new Jt(9-i,9.6-i,.24,32).translate(0,.15+i*.23,0),stone);
+      add(new Jt(3.4,4.6,24,8).translate(0,12.7,0),stone);
+      for(let i=0;i<8;i++){
+        let a=i*Math.PI/4;
+        
+        add(new Jt(.24,.3,4,8).translate(0,26,3.25).rotateY(a),stone);
+      }
+      add(new Bs(5.1,8,8).translate(0,32,0),slate);
+      add(new Jt(4.5,4.5,.5,8).translate(0,24,0),bronze);
+      for(let i=0;i<8;i++){
+        const a=i*Math.PI/4;
+        const panel=(w,h,d,x,y,z,c)=>add(new Ze(w,h,d).translate(x,y,z).rotateY(a),c);
+        panel(2.5,3.5,.2,0,2.65,4.29,dark);
+        panel(.12,3.6,.12,0,2.7,4.44,bronze);
+        for(let j of [-1,1])panel(.24,3.88,.4,j*1.4,2.85,4.4,stone);
+        add(new Oe(1.4,.18,6,16,Math.PI).translate(0,4.7,4.4).rotateY(a),stone);
+        for(let j=0;j<4;j++)panel(.95,2.05,.24,0,8.2+4*j,3.99-.2*j,dark);
+      }
+      for(let j=0;j<5;j++)add(new Jt(4.7-j*.2,4.84-j*.2,.33,8).translate(0,6.6+j*4,0),bronze);
+      for(let d of [-1,1])for(let i=0;i<7;i++)box(i*1.1-3.3,.065,d*15,.6,.02,3.2,line);
+      solid(0,0,12,12);
+      for(const i of [-18,18]){
+        for(let j=-50;j<51;j+=6)if(Math.abs(Math.abs(j)-18)>6){
+          box(i,.06,j,.14,.015,3,line);box(j,.06,i,3,.015,.14,line);
+        }
+        for(const z of [-18,18])for(let j=-4;j<=4;j++)box(i+j,.063,z-6,.52,.015,2.3,line);
+      }
+      for(const d of [-1,1])for(let i=0;i<3;i++)lamp(d*5.4,54+i*9);
+      sign("КАВКАЗ-СИТИ",dark,gold,0,5.35,53,12,1.5);
+      for(let d of [-1,1])box(5.6*d,2.4,53,.23,5,.23,slate);
+      sign("ГАЛЕРЕЯ",slate,gold,0,3.56,-29,8,.94);
+      sign("СТАРЫЙ ГОРОД",slate,gold,0,4,4.7,6,.95);
+      // Скруглённый маршрут вокруг башни. Точка отсчёта — середина северного перехода.
+      const signals=[],cars=[];
+      const signal=(x,z,yaw,cross)=>{
+        const pole=new qe();pole.position.set(x,.08,z);pole.rotation.y=yaw;signs.push(pole);
+        const bar=(g,c,y,z=0)=>{const m=new qt(g,new ye({color:c}));m.position.set(0,y,z);pole.add(m);return m};
+        bar(new Jt(.065,.098,4,10),0x424950,2);
+        bar(new Ze(.52,1.36,.36),0x191f24,3.53);
+        for(let i=0;i<3;i++){
+          const lens=bar(new Jt(.159,.159,.04,16).rotateX(Math.PI/2),0x151f1c,3.95-i*.42,.195);
+          signals.push({lens,cross,i});
+          bar(new Ze(.42,.04,.34),0x21252a,4.14-i*.42,.3)
+        }
+        hit(...out(x,z),.22);
+      };
+      signal(-6.8,24,0,true);signal(-7,12.1,-Math.PI/2,false);signal(7,23.9,Math.PI/2,false);
+      for(let i=-5;i<=5;i++)box(i,.07,25,.56,.02,2.3,line);
+      for(const d of [-1,1]){
+        box(d*8.4,.07,18+d*2.4,.34,.02,4,line);
+        for(let j=0;j<5;j++)box(d*6,.07,29+j*5,.13,.025,4,line);
+        for(let j=0;j<4;j++){
+          const z=27.5+j*5.9;
+          box(d*7,.15,z,1.55,.22,5.83,"#c0b7a8");
+          for(const q of [-1,1])add(new Jt(.085,.13,.92,10).translate(d*7,.64,z+q*2),slate);
+          box(d*7,.87,z,.09,.09,4,slate)
+        }
+        for(const z of [12,-12])lamp(11*d,z,5);
+        for(let j=0;j<6;j++){
+          const x=d*(12+j*6.6);
+          plant(x,-51,.51+.07*(j%3));
+        }
+      }
+      for(let z=29;z<75;z+=5)box(0,.07,z,.14,.02,2.6,line);
+      const route44=(r,dir,u)=>{
+        const curve=5,flat=r-curve,len=2*flat+Math.PI*curve/2;
+        const a=(u%4+4)%4,k=Math.floor(a),q=(a-k)*len;
+        let x,z,ang;
+        if(q<flat){x=q;z=r;ang=0}
+        else if(q<len-flat){
+          ang=(q-flat)/curve;x=flat+curve*Math.sin(ang);z=flat+curve*Math.cos(ang)
+        }else{x=r;z=len-q;ang=Math.PI/2}
+        const c=Math.cos(k*Math.PI/2),s0=Math.sin(k*Math.PI/2);
+        return [dir*(c*x+s0*z),c*z-s0*x,dir*(Math.PI/2+ang+k*Math.PI/2)]
+      };
+      for(let j=0;j<6;j++){
+        const start=walls.length;
+        car(0,0,0,["#9eb2bd","#824138","#e7e6da","#174b64","#42464e","#d9a243"][j],true);
+        const body=new qt($e(walls.splice(start).map(Li)),mat);
+        body.castShadow=true;body.receiveShadow=true;signs.push(body);
+        const tail=new qt(new Ze(1.53,.09,.04),new Mn({color:0x8c1a18}));tail.position.set(0,.69,-2.01);body.add(tail);
+        cars.push({body,tail})
+      }
+      w.traffic44=(time,player)=>{
+        const near=Math.hypot(player.x-s.x,player.z-s.z)<210;
+        const ph=time%10, green=ph<5.6;
+        const enabled=near&&H.traffic44!==false;
+        for(const {lens,cross,i} of signals){
+          let state=cross?(ph<6.8?0:ph<9?2:ph<9.7?1:0):(green?2:ph<6.5?1:0);
+          lens.material.emissive.setHex(i===state?[0xff2010,0xffa200,0x22ff76][i]:0)
+        }
+        // Три автомобиля на каждой полосе, плавное торможение и разгон.
+        const v=Math.min(1,ph/6.25),u=ph/10,cycle=Math.floor(time/10);
+        const dx=player.x-s.x,dz=player.z-s.z,px=ca*dx-sa*dz,pz=sa*dx+ca*dz;
+        for(const [j,{body,tail}] of cars.entries()){
+          if(!enabled){body.visible=false;continue}
+          const d=j%2?1:-1,r=18-2.25*d;
+          const stage=(cycle+Math.floor(j/2))%3;
+          const step=stage===2?v*v*(3-2*v)+.625*v*(1-v)**2:stage===0?u*u*(2-u):u;
+          const travel=(cycle+step)*4/3;
+          const [x,z,yaw]=route44(r,d,travel+Math.floor(j/2)*4/3-11/(2*(r-5)+5*Math.PI/2));
+          body.position.set(x,.065,z);body.rotation.y=yaw;
+          tail.material.color.setHex(stage===2&&ph>4?0xff301a:0x771918);
+          const xx=px-x,zz=pz-z;
+          const lat=xx*Math.cos(yaw)-zz*Math.sin(yaw),long=xx*Math.sin(yaw)+zz*Math.cos(yaw);
+          const gap=Math.hypot(lat,Math.max(0,Math.abs(long)-1.25));
+          body.visible=true;
+          if(gap<2.25&&gap>1.75&&Math.abs(player.vx)+Math.abs(player.vz)>3){player.vx*=.94;player.vz*=.94}
+        }
+      };
+      w.traffic44(0,{x:1e5,z:1e5});
+      w.inst(grove,...natureTree(rn,0),false,true,undefined,144,true);
     } else if (s.kind === "v") {
       parts.push(pad(6, -20, 31));
       const tones = ["#d9c9a6", "#b9c7c4", "#c98f6c", "#e5e0d3", "#9fb08c", "#c9a24f"], roofs = ["#7c3327", "#4b5a63", "#5c4634", "#3f5a46"];
@@ -317,6 +554,7 @@ const Roam = (() => {
     };
     line(w.px, w.pz, 1, 0);
     w.alts.forEach((a, i) => line(Array.from(a.px), Array.from(a.pz), 0, i + 1));
+    for(const [i,r] of (w.streets43||[]).entries())line(r.map(a=>a[0]),r.map(a=>a[1]),0,w.alts.length+i+1);
     const grid = new Map(), key = (x, z) => Math.floor(x / 8) * 1e4 + Math.floor(z / 8);
     X.forEach((x, i) => (grid.get(key(x, Z[i])) || grid.set(key(x, Z[i]), []).get(key(x, Z[i]))).push(i));
     // перекрёстки: там, где дороги подходят друг к другу ближе семи метров
@@ -401,6 +639,10 @@ const Roam = (() => {
     near = 0;
   }
   function goal(q) {
+    if(q?.n==="Кавказ-Сити" && q.t===0){
+      const a=ne.city44?.a??0.057912167;
+      q={...q,x:q.x+18*Math.sin(a),z:q.z+18*Math.cos(a)}
+    }
     I.goal33 = q;
     plan();
     save();
@@ -492,15 +734,14 @@ const Roam = (() => {
 
   // ---------- память
   function save() {
-    if (!I?.tour || !F) return;
+    if (!I?.tour || !F || I.online) return;
     (I.visits29 ??= {})[I.track] = ne.stops.map((p) => !!p.hit);
     H.roam = { t: I.track, x: +F.x.toFixed(1), z: +F.z.toFixed(1), a: +F.yaw.toFixed(2), k: Math.round(I.km28 || 0), v: I.visits29, g: I.goal33 || null, s: Math.round(Math.max(0, I.t) % 255) };
     fe();
   }
   const good = (r) => r && Number.isInteger(r.t) && r.t >= 0 && r.t < Fe.length && [r.x, r.z, r.a].every(Number.isFinite) && Math.abs(r.x) < 470 && Math.abs(r.z) < 460;
   const count = () => Object.values(I.visits29 || {}).reduce((a, v) => a + v.filter(Boolean).length, 0);
-  function begin() {
-    const r = H.roam;
+  function begin(r=H.roam) {
     if (!I?.tour || !good(r) || r.t !== I.track) return;
     I.visits29 = {};
     for (const k in r.v || {}) Array.isArray(r.v[k]) && Fe[k] && (I.visits29[k] = r.v[k].slice(0, 9).map(Boolean));
@@ -523,10 +764,11 @@ const Roam = (() => {
     const w = r.g;
     if (w && Fe[w.t] && Number.isFinite(w.x) && Number.isFinite(w.z)) I.goal33 = { t: w.t, x: w.x, z: w.z, n: String(w.n || "Метка").slice(0, 40) };
     plan();
-    jn("Продолжаем: " + Fe[I.track].name, 2);
+    if(r===H.roam)jn("Продолжаем: " + Fe[I.track].name, 2);
   }
   // ---------- каждый шаг
   function step(dt) {
+    ne.traffic44?.(Math.max(0,I.t),F);
     ne.glow33?.color.setScalar(Wt(0.34, 1.5, Math.max(lampK, ne.T.night ? 1 : 0)));
     const k = I.goal33;
     if (k) {
@@ -556,26 +798,46 @@ const Roam = (() => {
     service(dt);
   }
   // Заехал на площадку заправки или мастерской: обслуживают машину. Останавливаться не нужно, газ на телефоне может быть автоматическим.
-  function service(dt) {
-    const p = ne.stops.find((q) => (q.kind === "f" || q.kind === "g") && Math.hypot(q.x - F.x, q.z - F.z) < 11);
-    if (!p) return void ((stopT = 0), (I.done33 = null));
-    if (I.done33 === p) return;
-    if ((stopT += dt) < 0.25) return;
-    I.done33 = p;
-    const own = F.mesh.userData.own;
-    if (p.kind === "f") {
-      F.nitro = 1;
-      jn("Нитро заправлено полностью", 2);
-    } else {
-      F.setHp(100);
-      F.lost = 0;
-      for (const q of Object.values(F.mesh.userData.parts || {})) q?.isObject3D && (q.visible = !0);
-      for (const d of own.d.value) d.set(0, 0, 0, 0);
-      own.g.value = 0;
-      jn("Починили и помыли", 2);
+  const act43=W("#act43"),sr43=W("#srv43");
+  act43.onclick=()=>{if(I?.tour&&I.offer43)I.service43=I.service43?null:{...I.offer43,t:0}};
+  function service(dt){
+    const p=ne.stops.find(q=>(q.kind==="f"||q.kind==="g")&&Math.hypot(q.x-F.x,q.z-F.z)<12);
+    const fuel=H.fuel43;
+    if(fuel){
+      I.litres??=50;
+      I.litres=Math.max(0,I.litres-Math.abs(F.vf)*dt*(.00013+(F.boost?.0004:0)));
+      if(I.litres<.01&&F.vf>5)F.vx*=Math.exp(-dt),F.vz*=Math.exp(-dt);
     }
+    if(!p||I.done33===p||!W("#wmap").hidden||!W("#pause").hidden){
+      if(!p)I.done33=null;
+      I.offer43=I.service43=null;sr43.hidden=true;return;
+    }
+    const site=p.site,x=(F.x-p.x)*Math.cos(site.a)-(F.z-p.z)*Math.sin(site.a);
+    const code=p.kind==="f"?"fuel":x<-1.9?"fix":"wash", label=code==="fuel"?(fuel?"Заправить бак и нитро":"Заправить нитро"):code==="fix"?"Ремонт":"Мойка";
+    sr43.hidden=false;I.offer43={code,label};
+    const a=I.service43;
+    let txt=label;
+    if(a){
+      if(Math.abs(F.vf)>1)txt="Остановка · отменить";
+      else{
+        a.t+=dt;
+        const u=Math.min(1,a.t/(a.code==="wash"?5:3));
+        txt=(a.code==="wash"?(u<.35?"Пена":u<.8?"Ополаскивание":"Сушка"):a.label)+" · "+Math.floor(u*100)+"% ×";
+        const own=F.mesh.userData.own;
+        if(a.code==="wash"&&own?.g){a.dirt??=own.g.value;own.g.value=a.dirt*(1-u)}
+        if(u>=1){
+          if(a.code==="fuel"){I.litres=50;F.nitro=1}
+          if(a.code==="fix"){
+            F.setHp(100);F.lost=0;
+            for(const q of Object.values(F.mesh.userData.parts||{}))if(q?.isObject3D)q.visible=true;
+            for(const d of own?.d?.value||[])d.set(0,0,0,0);
+          }
+          jn(a.label+" · готово",2);I.done33=p;I.service43=null;sr43.hidden=true
+        }
+      }
+    }
+    if(act43.textContent!==txt)act43.textContent=txt;
   }
-
   // ---------- большая карта
   let page = 0, scale = 1;
   const SZ = 720, P = (x) => SZ / 2 - (x * SZ) / 980;
@@ -608,7 +870,7 @@ const Roam = (() => {
       m.getContext("2d").putImageData(im, 0, 0);
       const e = (960 * SZ) / 980;
       q.drawImage(m, (SZ - e) / 2, (SZ - e) / 2, e, e);
-      const roads = w.alts.map((a) => Array.from(a.px, (x, i) => [x, a.pz[i]])), loop = Array.from(w.px, (x, i) => [x, w.pz[i]]);
+      const roads = w.alts.map((a) => Array.from(a.px, (x, i) => [x, a.pz[i]])), loop = Array.from(w.px, (x, i) => [x, w.pz[i]]);roads.push(...(w.streets43||[]));
       for (const [k, col] of [[1, "#1b2226"], [0, "#f0e6cf"]]) {
         for (const r of roads) stroke(r, k ? 9 : 5, col);
         stroke(loop, k ? 14 : 9, k ? col : "#ffffff", 1);
@@ -649,7 +911,7 @@ const Roam = (() => {
       ((q.fillStyle = K ? K.c : i ? "#58d3ff" : "#ffffff"), q.beginPath(), q.arc(x, y, 15, 0, 7), q.fill());
       q.fillStyle = "#0b1318";
       q.font = "bold 18px sans-serif";
-      q.fillText(K ? K.s : i || "Д", x, y + 1);
+      q.fillText(s.n==="Кавказ-Сити"?"Г":K ? K.s : i || "Д", x, y + 1);
       if (v?.[i]) ((q.fillStyle = "#1fa653"), q.beginPath(), q.arc(x + 13, y - 13, 7, 0, 7), q.fill());
     });
     for (const d of [1, -1]) {
@@ -689,7 +951,7 @@ const Roam = (() => {
   function open() {
     if (!I?.tour) return;
     page = I.track;
-    fs || sa();
+    fs || I.online || sa();
     W("#pause").hidden = !0;
     W("#wmap").hidden = !1;
     draw();
