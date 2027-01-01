@@ -27,10 +27,10 @@ def seg(pts):  # расстояние до ломаной и параметр
     return d, val
 box = lambda e, n, we, wn: np.maximum(np.abs(E - e) - we, np.abs(No - n) - wn)
 # --- берег
-coast = 7.25 + .35 * fbm(3, .35, 4) - np.maximum(np.abs(E) ** 3.2, 0) ** 0  # основа
+coast = 7.45 + .3 * fbm(3, .35, 4)
 R = (np.abs(E) ** 3 + np.abs(No) ** 3) ** (1 / 3); shore = coast - R
-bay = lambda e, n, r: np.hypot(E - e, No - n) - r
-shore = np.minimum(shore, bay(-5.6, -6.3, 1.5) + .15 * noise(8, 1.5)); shore = np.minimum(shore, bay(7.5, -.2, 1.0) + .2 * noise(9, 1.2)); shore = np.minimum(shore, bay(3.1, -7.3, .95)); shore = np.minimum(shore, bay(-7.5, 3.4, 1.0) + .2 * noise(10, 1.3))
+bay = lambda e, n, r: (np.hypot(E - e, No - n) - r) * .8 + .28 * r * fbm(8 + int(r * 10), .9, 4)
+shore = np.minimum(shore, bay(-5.6, -6.3, 1.5)); shore = np.minimum(shore, bay(7.5, -.2, 1.0)); shore = np.minimum(shore, bay(3.1, -7.3, .95)); shore = np.minimum(shore, bay(-7.5, 3.4, 1.0))
 # --- горы
 d1, v1 = seg([(-6.0, 1.3, 430), (-4.3, 1.7, 620), (-2.1, 1.5, 560), (.2, 2.0, 820), (2.0, 2.9, 900), (4.0, 2.9, 700), (5.4, 4.2, 480)])
 d2, v2 = seg([(2.0, 2.9, 860), (1.6, 4.4, 980), (2.6, 5.5, 520)]); d3, v3 = seg([(-4.3, 1.7, 500), (-5.2, 3.4, 420)]); d4, v4 = seg([(4.0, 2.9, 600), (4.9, 1.2, 380)])
@@ -38,17 +38,19 @@ wob = 1 + .22 * fbm(21, .8, 3)
 prof = lambda d, v, w: v * np.exp(-(d * wob / w) ** 1.55)
 M = np.maximum.reduce([prof(d1, v1, 1.15), prof(d2, v2, 1.0), prof(d3, v3, .8), prof(d4, v4, .8)])
 hills = 26 + 42 * (fbm(31, .55, 4) * .5 + .35); H = hills * sm(0, 1.6, shore) + 6
-PASS = [[(-2.75, -.6), (-2.9, .5), (-3.25, 1.4), (-2.9, 2.3), (-3.3, 3.2), (-3.7, 4.0)], [(.95, -.4), (1.25, .7), (.95, 1.7), (1.05, 2.6), (.5, 3.4), (.55, 4.4), (.9, 5.4), (1.4, 6.3)], [(3.3, -.6), (3.45, .7), (3.1, 1.7), (3.3, 2.7), (3.1, 3.7), (3.7, 4.7), (3.9, 6.0)]]
+PASS = [[(-2.75, -.6), (-2.9, .5), (-3.25, 1.4), (-2.9, 2.3), (-3.3, 3.2), (-3.7, 4.0)], [(.95, -.4), (1.25, .7), (.95, 1.7), (.8, 2.6), (.5, 3.4), (.55, 4.4), (.9, 5.4), (1.4, 6.3)], [(3.3, -.6), (3.45, .7), (3.1, 1.7), (3.3, 2.7), (3.1, 3.7), (3.7, 4.7), (3.9, 6.0)]]
 for P in PASS: d, _ = seg([(a, b, 0) for a, b in P]); M = M * (1 - .74 * np.exp(-(d / .42) ** 2) - .12 * np.exp(-(d / .9) ** 2))
+RING = [(-3.45, -5.3), (-4.9, -4.2), (-5.9, -2.2), (-6.3, -.7), (-7.0, .6), (-6.9, 2.0), (-6.1, 3.5), (-4.6, 4.85), (-3.7, 5.75), (-2.75, 5.75), (-1.4, 6.3), (1.4, 6.45), (4.0, 6.2), (5.6, 5.3), (6.7, 4.1), (6.85, 2.9), (6.45, 1.6), (5.9, .2), (6.2, -1.2), (6.05, -2.6)]
+d, _ = seg([(a, b, 0) for a, b in RING]); M = M * (1 - .9 * np.exp(-(d / .6) ** 2))
 mk = sm(40, 420, M); H = H + M * (.52 + .78 * ridge(41, .62, 6)) * (.55 + .45 * mk) + mk * 30 * fbm(51, 2.2, 4)
 H = np.where(shore < .55, 2.2 + (H - 2.2) * sm(-.02, .55, shore), H); H = np.where(shore < 0, -14 * sm(0, .35, -shore) - .5, H)
 # --- города на ровных площадках
-CITY = [('Каменград', -1.2, -4.25, 2.55, 2.45, 9), ('Белый Мыс', 5.0, -3.7, 1.35, 1.45, 8), ('Верхний Яр', -3.7, 4.85, 1.2, 1.15, 168)]
+CITY = [('Каменград', -1.2, -4.25, 2.55, 2.45, 9), ('Белый Мыс', 5.0, -3.7, 1.35, 1.45, 8), ('Верхний Яр', -3.7, 4.85, 1.2, 1.15, 96)]
 K = np.ones_like(H)
 for _, e, n, we, wn, y in CITY:
     b = box(e, n, we, wn) + .12 * noise(61, 1.6); k = 1 - sm(0, .75, b); land = sm(.0, .12, shore); yy = y + 5 * noise(62, .7) * (1 if y < 100 else 2.4); H = np.where(land > 0, H + (yy - H) * k * land, H); K *= 1 - k
 # --- озёра и река
-LAKE = [(-.75, 5.35, .40), (2.75, -.75, .36), (-5.0, -.35, .42), (4.5, 5.45, .24)]; L2 = []
+LAKE = [(-.75, 5.35, .40), (2.75, -.75, .36), (-5.0, -.35, .42), (4.75, 3.35, .25)]; L2 = []
 for e, n, r in LAKE:
     y = round(float(np.percentile(H[np.hypot(E - e, No - n) < r + .15], 22)), 1); y = max(y, 6); L2.append((e, n, r, y))
     q = np.hypot(E - e, No - n) * (1 + .18 * noise(71, 2.3)); k = 1 - sm(r, r + .55, q); H = H + (np.maximum(y + 2.5, np.minimum(H, y + 14)) - H) * k; H = np.where(q < r, y - 7 * sm(r, r * .55, q) + .0, H); H = np.where((q >= r) & (q < r + .12), np.maximum(H, y + 2.2 * (q - r) / .12), H); K *= sm(r + .1, r + .4, q)
@@ -74,17 +76,19 @@ for x, z, h in zip(rx, rz, rh): q = np.hypot(X - x, Z - z); m = q < dr; dr = np.
 bank = hr + 2.5 + np.maximum(0, dr - 30) * (.10 + .55 * sm(60, 300, hr)); H = np.minimum(H, bank).astype(np.float32)
 # --- сеть дорог: один граф клеток 62,5 м
 n2 = 257; cell = S / (n2 - 1); Hc = H[::2, ::2].copy(); Ec, Nc = E[::2, ::2], No[::2, ::2]
-ban = np.zeros((n2, n2), np.float32); ban[Hc < 2.5] = 1e7
+ban = np.zeros((n2, n2), np.float32); ban[(Hc < 2.5) | (shore[::2, ::2] < .28)] = 1e7
 for e, n, r, y in LAKE: ban[np.hypot(Ec - e, Nc - n) < r + .1] = 1e7
-ban[dr[::2, ::2] < 90] += 7; ban[Hc > 560] += 2
+ban[dr[::2, ::2] < 90] += 2; ban[Hc > 560] += 2
 edge = np.zeros((n2, n2), np.uint8); kind = {}; DX = [1, 1, 0, -1, -1, -1, 0, 1]; DY = [0, 1, 1, 1, 0, -1, -1, -1]
 cid = lambda e, n: int(round((n * 1000 + S / 2) / cell)) * n2 + int(round((-e * 1000 + S / 2) / cell))
 def near(c):  # ближайшая разрешённая клетка
     if ban.flat[c] < 1e6: return c
     y, x = divmod(c, n2); q = (np.arange(n2)[:, None] - y) ** 2 + (np.arange(n2)[None] - x) ** 2; return int(np.argmin(np.where(ban < 1e6, q, 1e9)))
 total = 0
-def road(k, pts, g=.07, reuse=.12, straight=.25):
+def road(k, pts, g=.07, reuse=.95, straight=.25, snap=True):
     out = np.zeros(200000, np.int32); cs = [near(cid(*p)) for p in pts]
+    if snap and kind:  # концы и точки пути липнут к готовой дороге ближе 400 м
+        V = np.array(sorted({a for q in kind for a in q})); cs = [int(V[i]) if (d := np.hypot(V % n2 - c % n2, V // n2 - c // n2))[i := int(np.argmin(d))] < 6.5 else c for c in cs]
     for a, b in zip(cs, cs[1:]):
         if a == b: continue
         m = C.route(Hc, ban, edge, n2, cell, a, b, g, reuse, straight, out); assert m, ('нет пути', k, a, b)
@@ -93,17 +97,17 @@ def road(k, pts, g=.07, reuse=.12, straight=.25):
             d = [i for i in range(8) if v - u == DY[i] * n2 + DX[i]][0]; edge.flat[u] |= 1 << d; edge.flat[v] |= 1 << ((d + 4) % 8); q = (min(u, v), max(u, v)); kind[q] = min(kind.get(q, 9), k)
 HW, AV, RD, MT, GR = 0, 1, 2, 3, 4
 # проспекты городов
-def grid(k, es, ns, j, s):
+def grid(k, es, ns, j, s):  # внутренние улицы тянутся от края до края
     r = np.random.default_rng(s); P = [[(e + r.uniform(-j, j), n + r.uniform(-j, j)) for e in es] for n in ns]
-    for row in P: road(k, row, .5, .3, .05)
-    for q in zip(*P): road(k, q, .5, .3, .05)
+    for row in P: road(k, row, .5, .6, .05, False)
+    for q in zip(*P): road(k, q, .5, .6, .05, False)
 grid(AV, [-3.45, -2.45, -1.2, -.05, 1.05], [-6.35, -5.3, -4.25, -3.1, -2.0], .13, 5); grid(AV, [4.0, 5.0, 6.05], [-4.8, -3.7, -2.6], .1, 6); grid(RD, [-4.6, -3.7, -2.75], [3.95, 4.85, 5.75], .1, 7)
+grid(RD, [-2.95, -1.85, -.62, .5], [-5.85, -4.75, -3.7, -2.55], .06, 8); grid(RD, [4.5, 5.55], [-4.25, -3.15], .06, 9); grid(RD, [-4.15, -3.2], [4.4, 5.3], .06, 10)
 # Великое кольцо, перевалы, предгорья, грунтовки
-RING = [(-3.45, -5.3), (-4.9, -4.2), (-5.9, -2.2), (-6.45, .2), (-6.35, 2.3), (-5.6, 4.2), (-4.6, 4.85), (-3.7, 5.75), (-2.75, 5.75), (-1.4, 6.3), (1.4, 6.45), (4.0, 6.2), (5.8, 4.9), (6.3, 2.9), (5.7, 1.0), (6.3, -1.0), (6.05, -2.6)]
-road(HW, RING, .05); road(HW, [(4.0, -4.8), (3.5, -5.9), (2.6, -6.0), (1.05, -6.35)], .05); road(HW, [(1.05, -3.1), (2.3, -3.3), (4.0, -3.7)], .05)
-road(RD, [(-6.45, .2), (-5.6, -.9), (-4.0, -.6), (-2.75, -.6), (-2.0, -1.1), (-1.2, -2.0)], .07); road(RD, [(-1.2, -2.0), (-.3, -.7), (.95, -.4), (2.1, -1.5), (3.3, -.6), (4.6, -.2), (5.7, 1.0)], .07)
-for P in PASS: road(MT, P, .1, .8, .06)
-road(RD, [(-2.75, 4.85), (-1.7, 4.6), (-.6, 4.5), (.55, 4.4)], .08); road(GR, [(-5.9, -2.2), (-4.6, -1.9), (-3.45, -2.0)], .1); road(GR, [(-4.6, 3.95), (-4.5, 3.0), (-5.3, 2.4), (-6.35, 2.3)], .11); road(GR, [(3.45, .7), (4.4, .5), (5.7, 1.0)], .11); road(GR, [(-4.0, -.6), (-3.9, .4), (-2.9, .5)], .11); road(GR, [(3.7, 4.7), (4.6, 4.7), (5.8, 4.9)], .11); road(GR, [(-.6, 4.5), (-1.5, 5.3), (-1.4, 6.3)], .11)
+road(HW, RING, .05); road(HW, [(4.0, -4.8), (3.5, -5.9), (2.6, -6.0), (1.05, -6.35)], .05); road(HW, [(1.05, -3.1), (4.0, -3.7)], .05)
+road(RD, [(-6.3, -.7), (-5.6, -.9), (-4.0, -.6), (-2.75, -.6), (-2.0, -1.1), (-1.2, -2.0)], .07); road(RD, [(-1.2, -2.0), (-.3, -.7), (.95, -.4), (2.1, -1.5), (3.3, -.6), (4.6, -.2), (5.9, .2)], .07)
+for P in PASS: road(MT, P, .1, .95, .06)
+road(RD, [(-2.75, 4.85), (-1.7, 4.6), (-.6, 4.5), (.55, 4.4)], .08); road(GR, [(-5.9, -2.2), (-4.6, -1.9), (-3.45, -2.0)], .1); road(GR, [(3.45, .7), (4.4, .5), (5.9, .2)], .11); road(GR, [(-4.0, -.6), (-3.9, .4), (-2.9, .5)], .11); road(GR, [(3.7, 4.7), (4.6, 4.9), (5.6, 5.3)], .11); road(GR, [(-.6, 4.5), (-1.5, 5.3), (-1.4, 6.3)], .11)
 # --- цепочки между перекрёстками
 adj = {}
 for (u, v), k in kind.items(): adj.setdefault(u, {})[v] = k; adj.setdefault(v, {})[u] = k
@@ -154,6 +158,7 @@ for k, a, b, P in roads:
     idx.append(I)
 XY = np.array(XY); T0 = at(H, XY[:, 0], XY[:, 1]); low = np.full(len(XY), 3.6); q = np.array([np.min(np.hypot(rx - x, rz - z)) for x, z in XY]); w = np.array([rh[np.argmin(np.hypot(rx - x, rz - z))] for x, z in XY]); low = np.where(q < 60, np.maximum(low, w + 5.5), low)
 Ed = np.array([(I[i], I[i + 1], {HW: .055, AV: .05, RD: .075, MT: .095, GR: .11}[r[0]]) for r, I in zip(roads, idx) for i in range(len(I) - 1)]); u, v, g = Ed[:, 0].astype(int), Ed[:, 1].astype(int), Ed[:, 2]; L = np.hypot(*(XY[u] - XY[v]).T); deg = np.bincount(np.r_[u, v], minlength=len(XY)); h = np.maximum(T0, low)
+nearJ = np.zeros(len(XY), bool); nearJ[[c for c in ids.values() if deg[c] > 2]] = True; g = np.where(nearJ[u] | nearJ[v], np.minimum(g, .022), g)  # у перекрёстков почти ровно
 for it in range(5000):
     avg = (np.bincount(u, h[v], len(XY)) + np.bincount(v, h[u], len(XY))) / deg; h = h * .5 + avg * .47 + np.maximum(T0, low) * .03; h = np.maximum(h, low)
     for _ in range(2): d = h[v] - h[u]; ex = np.sign(d) * np.maximum(0, np.abs(d) - g * L) * .5; h += (np.bincount(u, ex, len(XY)) - np.bincount(v, ex, len(XY))) / np.maximum(1, deg) * 1.0
@@ -197,11 +202,18 @@ q4 = lambda v: int(round(v * 4)); jn = {n_: i for i, n_ in enumerate([c for c in
 put('H', len(roads))
 for (k, a, bb, P, B), I in zip(roads, idx):
     put('BHhh', k, len(P), jn.get(I[0], -1), jn.get(I[-1], -1))
-    for p, i, f in zip(P, I, B): put('hhH', q4(p[0]), q4(p[1]), int(round(h[i] * 16)) << 1 | int(f))
+    P = np.array(P); t = np.gradient(P, axis=0); t /= np.hypot(*t.T)[:, None]; fl = np.array(B, int)
+    for bit, sd in ((2, 1), (4, -1)):  # отбойник там, где рядом обрыв
+        o = HWD[k] + 9; drop = h[I] - at(H, P[:, 0] - t[:, 1] * sd * o, P[:, 1] + t[:, 0] * sd * o); w = (drop > (2.6 if k != GR else 99)) | np.array(B)
+        w[1:-1] |= w[:-2] & w[2:]; w[:1] = w[-1:] = False
+        if deg[I[0]] > 2: w[:2] = False
+        if deg[I[-1]] > 2: w[-2:] = False
+        fl |= np.where(w, bit, 0)
+    for p, i, f in zip(P, I, fl): put('hhHB', q4(p[0]), q4(p[1]), int(round(h[i] * 64)), int(f))
 put('H', len(rx[::2])); [put('hhH', q4(x), q4(z), int(round(y * 16))) for x, z, y in zip(rx[::2], rz[::2], rh[::2])]
 put('H', len(LAKE)); [put('hhhH', q4(-e * 1000), q4(n * 1000), int(r * 1000), int(y * 16)) for e, n, r, y in LAKE]
 js = json.dumps(dict(sites=[dict(k=s[0], x=round(s[1], 2), z=round(s[2], 2), y=round(float(s[3]), 2), r=s[4], a=round(float(s[5]), 4), off=round(float(s[6]), 2), n=s[7]) for s in sites], city=[dict(n=c[0], x=-c[1] * 1000, z=c[2] * 1000, w=c[3] * 1000, h=c[4] * 1000) for c in CITY]), ensure_ascii=False).encode()
-out = struct.pack('<4sIII', b'ISL1', len(bits), len(b), len(js)) + bytes(bits) + bytes(b) + js; open(sys.argv[1], 'wb').write(out); print('файл', len(out) // 1024, 'КБ: высоты', len(bits) // 1024, 'дороги', len(b) // 1024, 'высота до', round(float(H.max())))
+out = struct.pack('<4sIII', b'ISL2', len(bits), len(b), len(js)) + bytes(bits) + bytes(b) + js; open(sys.argv[1], 'wb').write(out); print('файл', len(out) // 1024, 'КБ: высоты', len(bits) // 1024, 'дороги', len(b) // 1024, 'высота до', round(float(H.max())))
 # --- снимок карты: север вверху, восток справа
 gy, gx = np.gradient(H, D); sh = np.clip(.75 + (gx * -.6 + gy * .7) * .9, .35, 1.35); col = np.zeros(H.shape + (3,)); t = np.clip(H / 700, 0, 1)[..., None]; col[:] = (np.array([96, 120, 72]) * (1 - t) + np.array([170, 160, 150]) * t) * sh[..., None]; col[H > 620] = np.array([235, 240, 245]) * sh[H > 620][:, None]; col[H < 0] = [52, 96, 124]
 im = Image.fromarray(col.clip(0, 255).astype(np.uint8)[::-1, ::-1]).resize((1400, 1400), 3); dw = ImageDraw.Draw(im); px = lambda x, z: ((S / 2 - x) / S * 1400, (S / 2 - z) / S * 1400)
