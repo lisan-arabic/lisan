@@ -1,7 +1,7 @@
 // ---------- Малярная: любой цвет кузова, дисков, суппортов и кожи, вид краски. Хранится в H.pt по машинам.
 const Spray = (() => {
   H.pt && typeof H.pt === "object" ? 0 : (H.pt = {});
-  const KIND = [["Глянец", 0], ["Металлик", 1], ["Сатин", 2], ["Мат", 3], ["Хром", 4], ["Хамелеон", 5]],
+  const KIND = [["Глянец", 0], ["Металлик", 1], ["Сатин", 2], ["Мат", 3], ["Хром", 4], ["Хамелеон", 5], ["Перевал", 6]],
     AIM = [["b", "Кузов"], ["r", "Диски"], ["c", "Суппорты"], ["s", "Кожа салона"]], BASE = { b: "#b3140c", r: "#16171a", c: "#c8281c", s: "#2a2a2c" };
   let aim = "b", open = 0, hsv = [0, 1, 0.7];
   const get = (car, k) => H.pt[car]?.[k], hex = (h, s, v) => { const f = (n) => { const k = (n + h * 6) % 6; return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, "0"); }; return "#" + f(5) + f(3) + f(1); },
@@ -15,6 +15,7 @@ const Spray = (() => {
     else if (kind === 3) set(0.8, 0.06, 0.002);
     else if (kind === 4) (set(0.045, 1, 0.3), m.color.lerp(new Bt("#ffffff"), 0.34));
     else if (kind === 5) { set(0.2, 0.75, 1); if (phys && "iridescence" in m) ((m.iridescence = 1), (m.iridescenceIOR = 2.1), (m.iridescenceThicknessRange = [240, 640])); else m.color.offsetHSL(0.07, 0.15, 0.04); }
+    else if (kind === 6) { m.color.lerp(new Bt("#14060a"), 0.55); set(0.14, 0.92, 1, 0.01); if (phys && "iridescence" in m) ((m.iridescence = 1), (m.iridescenceIOR = 1.45), (m.iridescenceThicknessRange = [420, 420])); else m.color.multiplyScalar(1.5); }
     else (set(0.26, 0.05, 1), m.color.multiplyScalar(0.92));
     m.needsUpdate = !0;
   }
@@ -55,7 +56,7 @@ const Spray = (() => {
   let late = 0;
   const live = () => { clearTimeout(late); const p = (H.pt[H.car] ||= {}); p[aim] = hex(...hsv); apply(Nn, H.car); draw(); late = setTimeout(fe, 300); };
   for (const [k, n] of AIM) { const b = ee("button", 0, n); b.onclick = () => ((aim = k), start()); q(".aims").append(b); }
-  for (const [n, k] of KIND) { const b = ee("button", 0, n); b.onclick = () => { get(H.car, aim) || ((H.pt[H.car] ||= {})[aim] = hex(...hsv)); put(aim + "k", k); }; q(".kinds").append(b); }
+  for (const [n, k] of KIND) { const b = ee("button", 0, n); b.onclick = () => { if (k === 6 && !Orders.paint()) return jn("Откроется за три первых заказа", 2); get(H.car, aim) || ((H.pt[H.car] ||= {})[aim] = hex(...hsv)); put(aim + "k", k); }; q(".kinds").append(b); }
   const sv = q(".sv"), pick = (e) => { const r = sv.getBoundingClientRect(); let x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; if (Di) ((x = (e.clientY - r.top) / r.height), (y = 1 - (e.clientX - r.left) / r.width)); ((hsv[1] = Lt(x, 0, 1)), (hsv[2] = 1 - Lt(y, 0, 1)), live()); };
   sv.onpointerdown = (e) => (sv.setPointerCapture(e.pointerId), pick(e));
   sv.onpointermove = (e) => e.buttons && pick(e);

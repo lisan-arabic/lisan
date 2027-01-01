@@ -822,7 +822,7 @@ body:not(.touch) .tco {
 .two #hud {
   right: 50%;
 }
-.two #tr > #map {
+.two #map {
   display: none;
 }
 #h2 {

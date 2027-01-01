@@ -616,11 +616,11 @@ function roam28(dt){
    F.nitro=1;if(!idx)F.setHp(100);
    jn(p.n+' · '+(idx?'Нитро пополнено':'Ремонт и нитро')+' · '+I.count28+'/'+all,2);
  }
- Roam.step(dt);
+ Roam.step(dt);Orders.step(dt);
 }
 function pins28(ctx){
  for(const p of ne.pass29){
-  ctx.fillStyle='#ffca54';ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.fillText(p.d>0?'←':'→',120-p.d*108,129)
+  ctx.fillStyle='#ffffff';ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.fillText(p.d>0?'←':'→',120-p.d*108,129)
  }
  Roam.pins(ctx);
 }
@@ -7507,7 +7507,7 @@ var Gr = new D(),
         (this.gnd = C),
         (this.st += Lt(s.s - this.st, -t * 6, t * 6)));
       const driver = this === F || this.hum;
-      if (!s.b || !C || (this===F && I?.tour && (I.service43||!W("#wmap").hidden))) this.reverseWait = 0;
+      if (!s.b || !C || (this===F && I?.tour && (I.service43||I.hold46||!W("#wmap").hidden))) this.reverseWait = 0;
       const onTrack = paved44?1:1 - un(7.55, 9.55, this.dist);
       const traction = Wt(0.74, 1, onTrack);
       const pull = gearbox(this, t);
@@ -9379,7 +9379,7 @@ function Dp(n) {
 var Ot = null,
   vn = null;
 function Ku() {
-  I?.tour && (Roam.save(), Roam.off());
+  I?.tour && (Roam.save(), Orders.Team.hide(), Orders.off(), Roam.off());
   ((Xe = null), (W("#rpb").hidden = !0));
   for (let n of ki) te.remove(n.h);
   ((ki.length = 0),
@@ -10298,7 +10298,7 @@ function cM(n) {
   }
   if (
     ((t.g = r || t.n || (ti && Zt.gas == 0 && !t.b) ? 1 : 0),
-    (I.tour&&(I.service43||!W("#wmap").hidden)&&(t.g=t.n=0,t.b=1)),
+    (I.tour&&(I.service43||I.hold46||!W("#wmap").hidden)&&(t.g=t.n=0,t.b=1)),
     (t.raw = s),
     !I.tour && Zt.as && !Zt.td && F.gnd && F.vf > 7 && F.dist < 13 && !t.b && I.gm != 2)
   ) {
@@ -11022,22 +11022,22 @@ function _M() {
     (e.closePath(), e.stroke());
   }
   for (let s of n.alts) {
-    ((e.lineWidth = 3), (e.strokeStyle = "#ffcf1a"), e.beginPath());
+    ((e.lineWidth = 3), (e.strokeStyle = "#c3ccd4"), e.beginPath());
     for (let r = 0; r <= s.n; r++) e.lineTo(i(-s.px[r]), i(-s.pz[r]));
     e.stroke();
   }
-  ((e.fillStyle = "#ffcf1a"),
+  ((e.fillStyle = "#e0202f"),
     e.fillRect(i(-n.px[0]) - 5, i(-n.pz[0]) - 5, 10, 10));
 }
 let mapSkip = 0;
 function MM() {
   if ((jt.clearRect(0, 0, 240, 240), I.tour||Zt.mp == 1)) {
-    jt.drawImage(Jo, 0, 0);if(I.tour)pins28(jt);
+    (jt.fillStyle="#0b0e13a6",jt.beginPath(),jt.arc(120,120,119,0,7),jt.fill());jt.drawImage(Jo, 0, 0);if(I.tour)pins28(jt);
     let l = (c) => ((c + (I.tour?500:400)) / (I.tour?1000:800)) * 240;
     for (let c of Oi().reverse())
       (c.out && c !== F) ||
         c.left ||
-        ((jt.fillStyle = c === F ? "#ffcf1a" : c.color),
+        ((jt.fillStyle = c === F ? "#ffffff" : c.color),
         (jt.strokeStyle = "#0d1315"),
         (jt.lineWidth = 3),
         jt.beginPath(),
@@ -11073,8 +11073,8 @@ function MM() {
     }
     jt.stroke();
   };
-  for (let l of n.alts) o(l.n + 1, l.px, l.pz, "#ffcf1a", 7);
-  (o(n.M + 1, n.px, n.pz, "#f3efe4", 15), (jt.fillStyle = "#ffcf1a"));
+  for (let l of n.alts) o(l.n + 1, l.px, l.pz, "#aeb8c2", 7);
+  (o(n.M + 1, n.px, n.pz, "#f2f5f8", 14), (jt.fillStyle = "#e0202f"));
   let a = [s(n.px[0], n.pz[0]), r(n.px[0], n.pz[0])];
   jt.fillRect(a[0] - 9, a[1] - 4, 18, 8);
   for (let l of Oi())
@@ -11089,7 +11089,7 @@ function MM() {
       jt.fill(),
       jt.stroke());
   (jt.restore(),
-    (jt.fillStyle = "#ffcf1a"),
+    (jt.fillStyle = "#ffffff"),
     (jt.strokeStyle = "#0d1315"),
     (jt.lineWidth = 3),
     jt.beginPath(),
@@ -11649,7 +11649,7 @@ function RM() {
   (wM(), AM());
   let n = tr(),
     t = I.gm;
-  (pe("#pos", I.tour?"∞":String(n.indexOf(F) + 1)),
+  (document.documentElement.classList.toggle("free46", !!I.tour),pe("#pos", I.tour?"":String(n.indexOf(F) + 1)),
     pe("#of", I.tour?"":"/" + n.length),
     pe(
       "#lapw",
@@ -12509,10 +12509,10 @@ function cityStart44(){
   Roam.begin({t:0,x,z,a:s.a+Math.PI,v:H.roam?.v,k:H.roam?.k});
 }
 {
- const more=W("#more45"), primary=["town45","su","gar","on"];
+ const more=W("#more45"), primary=["ord46","town45","su","gar","on"];
  function showExtras(open){
  for(const btn of W("#nav35").children)if(btn!==more)btn.hidden=primary.includes(btn.id)===open;
- more.textContent=open?"← Назад":"Ещё ···";more.setAttribute("aria-expanded",String(open));W("#nav35").scrollTop=0
+ more.querySelector("b").textContent=open?"Назад":"Ещё";more.setAttribute("aria-expanded",String(open));W("#nav35").scrollTop=0
  }
  more.onclick=()=>showExtras(more.getAttribute("aria-expanded")!=="true");
  W("#town45").onclick=()=>W("#city44").click();
@@ -12981,6 +12981,7 @@ var Jn = (n, t) => Number.isInteger(n) && n >= 0 && n <= t;
 ce.on = (n, t, e) => {
   if (t == "d") return void Drag.net(n, e);
   if (typeof t == "string" && /^v[hoatw]$/.test(t)) return void Talk.net(t, e);
+  if (t == "o") return void Orders.Team.net(n, e);
   if (t == "s") {
     let i = Qn.get(n);
     if(i&&I?.online&&I.tour){
@@ -13755,6 +13756,8 @@ function upStart() {
 // Кнопка «назад» на телефоне: закрывает экран, в гонке ставит паузу.
 window.__back = () => {
   if (!W("#rpb").hidden) return (W("#rpb").click(), !0);
+  if (Orders.open) return (Orders.show(0), !0);
+  if (!W("#jend").hidden) return (Orders.shut(), !0);
   if (!W("#ctl").hidden) return (W("#cbk").click(), !0);
   if (en === "race") {
     if (!W("#res").hidden) W("#rx").click();

@@ -736,7 +736,7 @@ const Roam = (() => {
   function save() {
     if (!I?.tour || !F || I.online) return;
     (I.visits29 ??= {})[I.track] = ne.stops.map((p) => !!p.hit);
-    H.roam = { t: I.track, x: +F.x.toFixed(1), z: +F.z.toFixed(1), a: +F.yaw.toFixed(2), k: Math.round(I.km28 || 0), v: I.visits29, g: I.goal33 || null, s: Math.round(Math.max(0, I.t) % 255) };
+    H.roam = { t: I.track, x: +F.x.toFixed(1), z: +F.z.toFixed(1), a: +F.yaw.toFixed(2), k: Math.round(I.km28 || 0), v: I.visits29, g: I.goal33?.job ? null : I.goal33 || null, s: Math.round(Math.max(0, I.t) % 255) };
     fe();
   }
   const good = (r) => r && Number.isInteger(r.t) && r.t >= 0 && r.t < Fe.length && [r.x, r.z, r.a].every(Number.isFinite) && Math.abs(r.x) < 470 && Math.abs(r.z) < 460;
@@ -782,7 +782,7 @@ const Roam = (() => {
         }
         near = b;
         if (bd > 22 && (redo -= dt) < 0) ((redo = 1.2), plan());
-        if (k.t === I.track && Math.hypot(k.x - F.x, k.z - F.z) < 15) {
+        if (!k.job && k.t === I.track && Math.hypot(k.x - F.x, k.z - F.z) < 15) {
           jn("Приехали: " + k.n, 2.4);
           ms.tap?.();
           I.goal33 = route = null;
@@ -808,7 +808,7 @@ const Roam = (() => {
       I.litres=Math.max(0,I.litres-Math.abs(F.vf)*dt*(.00013+(F.boost?.0004:0)));
       if(I.litres<.01&&F.vf>5)F.vx*=Math.exp(-dt),F.vz*=Math.exp(-dt);
     }
-    if(!p||I.done33===p||!W("#wmap").hidden||!W("#pause").hidden){
+    if(!p||I.done33===p||!W("#jhold").hidden||!W("#wmap").hidden||!W("#pause").hidden){
       if(!p)I.done33=null;
       I.offer43=I.service43=null;sr43.hidden=true;return;
     }
@@ -840,7 +840,7 @@ const Roam = (() => {
   }
   // ---------- большая карта
   let page = 0, scale = 1;
-  const SZ = 720, P = (x) => SZ / 2 - (x * SZ) / 980;
+  const SZ = 1440, P = (x) => SZ / 2 - (x * SZ) / 980;
   const loaded = (t) => (ne.T.id === t ? ne : queue29.get(t)) || null;
   function paint(t) {
     const w = loaded(t), old = maps.get(t);
@@ -854,7 +854,7 @@ const Roam = (() => {
       q.beginPath();
       pts.forEach(([x, z], i) => q[i ? "lineTo" : "moveTo"](P(x), P(z)));
       close && q.closePath();
-      ((q.lineWidth = width), (q.strokeStyle = col), (q.lineJoin = q.lineCap = "round"), q.stroke());
+      ((q.lineWidth = width * 1.7), (q.strokeStyle = col), (q.lineJoin = q.lineCap = "round"), q.stroke());
     };
     if (w) {
       // рельеф с тенью по настоящим высотам
@@ -893,97 +893,197 @@ const Roam = (() => {
     maps.set(t, c);
     return c;
   }
+  // вид карты: центр в метрах мира и точек экрана на метр
+  const view = { x: 0, z: 0, k: 0 }, cvm = W("#wmc");
+  let pick = null, filt = "", mw = 0, mh = 0, dpr = 1;
+  const K0 = () => Math.min(mw, mh) / 980, mx = (x) => mw / 2 - (x - view.x) * view.k, my = (z) => mh / 2 - (z - view.z) * view.k;
+  function aim(k = view.k) {
+    view.k = Lt(k || K0(), K0(), K0() * 7);
+    const a = Math.max(0, 490 - mw / 2 / view.k), b = Math.max(0, 490 - mh / 2 / view.k);
+    view.x = Lt(view.x, -a, a);
+    view.z = Lt(view.z, -b, b);
+  }
+  function size() {
+    dpr = Math.min(2, devicePixelRatio || 1);
+    const w = cvm.clientWidth || 400, h = cvm.clientHeight || 300;
+    if (w !== mw || h !== mh) ((mw = w), (mh = h), (cvm.width = w * dpr), (cvm.height = h * dpr), aim(view.k));
+  }
+  const keyOf = (s) => s.kind || (s.n === "Депо" ? "d" : "p");
+  const ICON = { f: "M-3.5 5V-4.500h5V5M-4.500 5h7M1.500-1h1.500v4.500q1.500 1 1.500-1V-2l-2-2", g: "M-4.500 4.500 1-1M1.500-4.500a3 3 0 1 0 3 3l-2 1-1.500-1.500z", v: "M-5 5V-1l5-4 5 4v6zM-1.500 5V1.500h3V5", o: "M-5.500 0Q0-5.500 5.500 0 0 5.500-5.500 0zM-1.300 0a1.300 1.300 0 1 0 2.600 0 1.300 1.300 0 1 0-2.600 0", d: "M-5 5V-2l5-3 5 3v7M-2.500 5V.500h5V5", p: "M-2.500 5.500v-10h6l-1.500 2.500 1.500 2.500h-6" };
   function draw() {
-    const cv = W("#wmc"), q = cv.getContext("2d"), m = paint(page), t = page;
-    q.clearRect(0, 0, SZ, SZ);
-    q.drawImage(m, 0, 0);
+    size();
+    const q = cvm.getContext("2d"), m = paint(page), t = page;
+    q.setTransform(dpr, 0, 0, dpr, 0, 0);
+    q.fillStyle = "#0b0e13";
+    q.fillRect(0, 0, mw, mh);
+    const e = 980 * view.k;
+    q.imageSmoothingQuality = "high";
+    q.drawImage(m, mx(490), my(490), e, e);
     if (route && t === I.track) {
-      q.beginPath();
-      route.n.slice(near).forEach(([x, z], i) => q[i ? "lineTo" : "moveTo"](P(x), P(z)));
-      ((q.lineWidth = 9), (q.strokeStyle = "#1f8bff"), (q.lineJoin = q.lineCap = "round"), q.stroke());
+      const way = (w, c) => { q.beginPath(); route.n.slice(near).forEach(([x, z], i) => q[i ? "lineTo" : "moveTo"](mx(x), my(z))); ((q.lineWidth = w), (q.strokeStyle = c), (q.lineJoin = q.lineCap = "round"), q.stroke()); };
+      way(8, "#0b0e13");
+      way(5, "#3d9bff");
     }
     q.textAlign = "center";
     q.textBaseline = "middle";
     const v = t === I.track ? ne.stops.map((p) => p.hit) : I.visits29?.[t];
     (m.stops || []).forEach((s, i) => {
-      const K = KINDS[s.kind], x = P(s.x), y = P(s.z);
-      ((q.fillStyle = "#0b1318"), q.beginPath(), q.arc(x, y, 18, 0, 7), q.fill());
-      ((q.fillStyle = K ? K.c : i ? "#58d3ff" : "#ffffff"), q.beginPath(), q.arc(x, y, 15, 0, 7), q.fill());
-      q.fillStyle = "#0b1318";
-      q.font = "bold 18px sans-serif";
-      q.fillText(s.n==="Кавказ-Сити"?"Г":K ? K.s : i || "Д", x, y + 1);
-      if (v?.[i]) ((q.fillStyle = "#1fa653"), q.beginPath(), q.arc(x + 13, y - 13, 7, 0, 7), q.fill());
-    });
-    for (const d of [1, -1]) {
+      if (filt && keyOf(s) !== filt) return;
+      const x = mx(s.x), y = my(s.z), on = pick && pick.n === s.n;
+      ((q.fillStyle = on ? "#e0202f" : "#0b0e13"), (q.strokeStyle = v?.[i] || on ? "#ffffff" : "#ffffff73"), (q.lineWidth = 1.5), q.beginPath(), q.arc(x, y, on ? 15 : 13, 0, 7), q.fill(), q.stroke());
       q.save();
-      q.translate(d > 0 ? 20 : SZ - 20, SZ / 2 - 120);
-      q.rotate(d > 0 ? -Math.PI / 2 : Math.PI / 2);
-      ((q.font = "bold 20px sans-serif"), (q.lineWidth = 5), (q.strokeStyle = "#0b1318"), (q.fillStyle = "#ffca54"));
-      const s = "↑ " + Fe[adj29(t, d)].name;
-      (q.strokeText(s, 0, 0), q.fillText(s, 0, 0), q.restore());
+      q.translate(x, y);
+      ((q.strokeStyle = "#fff"), (q.lineWidth = 1.5), (q.lineJoin = q.lineCap = "round"), q.stroke(new Path2D(ICON[keyOf(s)])));
+      q.restore();
+      if (view.k > K0() * 1.7 || on) ((q.font = "600 12.5px M42, sans-serif"), (q.lineWidth = 4), (q.strokeStyle = "#0b0e13d0"), q.strokeText(s.n, x, y + 23), (q.fillStyle = "#fff"), q.fillText(s.n, x, y + 23));
+    });
+    // выезды в соседние регионы
+    for (const d of [1, -1]) {
+      const s = Fe[adj29(t, d)].name, x = Lt(mx(d * 484), 12, mw - 12), y = Lt(my(0), 30, mh - 30);
+      ((q.font = "600 12.5px M42, sans-serif"), (q.textAlign = d > 0 ? "left" : "right"), (q.lineWidth = 4), (q.strokeStyle = "#0b0e13d0"), (q.fillStyle = "#fff"));
+      const l = d > 0 ? "‹ " + s : s + " ›";
+      (q.strokeText(l, x, y - 18), q.fillText(l, x, y - 18));
     }
+    const pin = (g, col) => { const x = mx(g.x), y = my(g.z); ((q.fillStyle = col), (q.strokeStyle = "#fff"), (q.lineWidth = 2), q.beginPath(), q.moveTo(x, y), q.bezierCurveTo(x - 14, y - 14, x - 10, y - 29, x, y - 29), q.bezierCurveTo(x + 10, y - 29, x + 14, y - 14, x, y), q.fill(), q.stroke(), (q.fillStyle = "#fff"), q.beginPath(), q.arc(x, y - 18, 3.5, 0, 7), q.fill()); };
     const g = I.goal33;
-    if (g?.t === t) {
-      const x = P(g.x), y = P(g.z);
-      ((q.fillStyle = "#ff3d2e"), (q.strokeStyle = "#fff"), (q.lineWidth = 4), q.beginPath(), q.moveTo(x, y), q.bezierCurveTo(x - 26, y - 26, x - 17, y - 52, x, y - 52), q.bezierCurveTo(x + 17, y - 52, x + 26, y - 26, x, y), q.fill(), q.stroke());
-      ((q.fillStyle = "#fff"), q.beginPath(), q.arc(x, y - 33, 7, 0, 7), q.fill());
-    }
+    if (g?.t === t) pin(g, "#e0202f");
+    if (pick && pick.own && pick.t === t) pin(pick, "#0b0e13");
+    if (I.online) for (const r of Qn.values()) if (!r.car.left && t === I.track) ((q.fillStyle = r.car.color || "#fff"), (q.strokeStyle = "#fff"), (q.lineWidth = 2), q.beginPath(), q.arc(mx(r.car.x), my(r.car.z), 7, 0, 7), q.fill(), q.stroke(), (q.textAlign = "center"), (q.font = "600 12px M42, sans-serif"), (q.lineWidth = 4), (q.strokeStyle = "#0b0e13d0"), q.strokeText(r.car.name || "", mx(r.car.x), my(r.car.z) - 15), (q.fillStyle = "#fff"), q.fillText(r.car.name || "", mx(r.car.x), my(r.car.z) - 15));
     if (t === I.track) {
       q.save();
-      q.translate(P(F.x), P(F.z));
+      q.translate(mx(F.x), my(F.z));
       q.rotate(-F.yaw);
-      ((q.fillStyle = "#ffcf1a"), (q.strokeStyle = "#0b1318"), (q.lineWidth = 4), q.beginPath(), q.moveTo(0, -20), q.lineTo(14, 15), q.lineTo(0, 7), q.lineTo(-14, 15), q.closePath(), q.fill(), q.stroke(), q.restore());
+      ((q.fillStyle = "#fff"), (q.strokeStyle = "#0b0e13"), (q.lineWidth = 2.5), q.beginPath(), q.moveTo(0, -13), q.lineTo(9, 10), q.lineTo(0, 5), q.lineTo(-9, 10), q.closePath(), q.stroke(), q.fill(), q.restore());
     }
     pe("#wmn", Fe[t].name);
-    pe("#wmt", g ? g.n + (g.t !== I.track ? ", " + Fe[g.t].name : "") + (route ? " · " + (route.h ? "≈ " : "") + dist(left()) : "") : m.full ? "Коснись места или дороги, и навигатор проведёт." : "Здесь ты ещё не был. Можно поставить метку на дороге, места откроются, когда приедешь.");
-    W("#wmd").hidden = !g;
+    const gl = g ? g.n + (g.t !== I.track ? ", " + Fe[g.t].name : "") + (route ? " · " + (route.h ? "≈ " : "") + dist(left()) : "") : m.full ? "Выбери место или точку на дороге" : "Выбери точку. Места появятся, когда приедешь в регион";
+    pe("#wmt", gl);
+    W("#wmd").hidden = !g || !!g.job;
     pe("#wmk", `Найдено мест: ${((I.visits29 ||= {}), (I.visits29[I.track] = ne.stops.map((p) => !!p.hit)), count())} из ${Fe.length * 9} · проехал ${((I.km28 || 0) / 1000).toFixed(1).replace(".", ",")} км`);
     W("#wmr").replaceChildren(
       ...Fe.map((f, i) => {
         const b = ee("button", "", f.name);
         b.setAttribute("aria-pressed", String(i === t));
         i === I.track && b.classList.add("here");
-        b.onclick = () => ((page = i), draw());
+        b.onclick = () => { page = i; i === I.track ? ((view.x = F.x), (view.z = F.z)) : ((view.x = view.z = 0), (view.k = K0())); aim(); choose(null); };
         return b;
       }),
     );
   }
+  // снимок места: один кадр игры с хорошей точки
+  const shots = new Map();
+  function photo(s) {
+    const key = page + s.n;
+    if (shots.has(key) || page !== I.track) return shots.get(key) || null;
+    const st = ne.stops.find((q) => q.n === s.n);
+    if (!st) return null;
+    const cam = Xt.clone(), r = st.site ? st.site.r : 8, a = (st.site ? st.site.a : Math.atan2(st.x, st.z) + 0.65) + 0.55, d = Math.min(r * 1.15 + 11, 62), y = ne.h(st.x, st.z), x = st.x + Math.sin(a) * d, z = st.z + Math.cos(a) * d;
+    cam.position.set(x, Math.max(y + 4 + r * 0.2, ne.h(x, z) + 2.5), z);
+    cam.lookAt(st.x, y + 2 + r * 0.06, st.z);
+    cam.fov = 52;
+    cam.updateProjectionMatrix();
+    cam.updateMatrixWorld();
+    const c = document.createElement("canvas"), src = he.domElement;
+    ((c.width = 320), (c.height = 150));
+    try {
+      he.render(te, cam);
+      const h = Math.min(src.height, (src.width * 150) / 320), w = (h * 320) / 150;
+      c.getContext("2d").drawImage(src, (src.width - w) / 2, (src.height - h) / 2, w, h, 0, 0, 320, 150);
+    } catch { return null; }
+    shots.size > 20 && shots.clear();
+    shots.set(key, c);
+    return c;
+  }
+  const away = (q) => {
+    if (q.t !== I.track) return Fe[q.t].name;
+    const g = net(ne), p = path(g, closest(g, F.x, F.z)[0], closest(g, q.x, q.z)[0]);
+    if (!p) return "";
+    let d = 0;
+    for (let i = 1; i < p.length; i++) d += Math.hypot(g.X[p[i]] - g.X[p[i - 1]], g.Z[p[i]] - g.Z[p[i - 1]]);
+    return dist(d) + " по дороге";
+  };
+  function choose(q) {
+    pick = q;
+    const el = W("#wpl");
+    el.hidden = !q;
+    if (q) {
+      pe("#wpl b", q.n);
+      pe("#wpl span", away(q));
+      const c = q.own ? null : photo(q);
+      W("#wpl i").replaceChildren(...(c ? [c] : []));
+      W("#wpl i").hidden = !c;
+      if (my(q.z) > mh - 96 || mx(q.x) < 20 || mx(q.x) > mw - 70 || my(q.z) < 66) ((view.x = q.x), (view.z = q.z), aim(Math.max(view.k, K0() * 1.8)), (view.z = q.z - 30 / view.k));
+    }
+    draw();
+  }
+  W("#wpg").onclick = () => { if (!pick) return; const { t, x, z, n } = pick; goal({ t, x, z, n }); choose(null); };
+  W("#wpx").onclick = () => choose(null);
+  [["", "Все"], ["f", "Заправка"], ["g", "Мастерская"], ["v", "Посёлки"], ["o", "Смотровая"], ["p", "Посты"]].forEach(([k, n]) => {
+    const b = ee("button", "", n);
+    b.type = "button";
+    b.setAttribute("aria-pressed", String(!k));
+    b.onclick = () => { filt = k; [...W("#wmf").children].forEach((c) => c.setAttribute("aria-pressed", String(c === b))); draw(); };
+    W("#wmf").append(b);
+  });
   function open() {
     if (!I?.tour) return;
     page = I.track;
     fs || I.online || sa();
     W("#pause").hidden = !0;
     W("#wmap").hidden = !1;
+    pick = null;
+    W("#wpl").hidden = !0;
+    size();
+    ((view.x = F.x), (view.z = F.z), aim(K0() * 1.8));
     draw();
   }
   function close() {
     W("#wmap").hidden = !0;
     if (fs && en === "race") ((W("#pause").hidden = !1), sa());
   }
-  W("#wmc").onclick = (e) => {
-    const r = W("#wmc").getBoundingClientRect();
-    // экран телефона может быть повёрнут самой игрой
-    const u = Di ? (e.clientY - r.top) / r.height : (e.clientX - r.left) / r.width, v = Di ? 1 - (e.clientX - r.left) / r.width : (e.clientY - r.top) / r.height;
-    const x = (0.5 - u) * 980, z = (0.5 - v) * 980, m = paint(page);
-    let best = null, d = 34;
+  // палец двигает, два пальца приближают, короткое касание выбирает
+  const at = (e) => { const r = cvm.getBoundingClientRect(); return Di ? [((e.clientY - r.top) / r.height) * mw, (1 - (e.clientX - r.left) / r.width) * mh] : [((e.clientX - r.left) / r.width) * mw, ((e.clientY - r.top) / r.height) * mh]; };
+  const fingers = new Map();
+  let moved = 0, gap = 0, due = 0;
+  const soon = () => { due || (due = setTimeout(() => { due = 0; W("#wmap").hidden || draw(); }, 24)); };
+  const zoom = (f, x = mw / 2, y = mh / 2) => { const X = view.x - (x - mw / 2) / view.k, Z = view.z - (y - mh / 2) / view.k; aim(view.k * f); view.x = X + (x - mw / 2) / view.k; view.z = Z + (y - mh / 2) / view.k; aim(); soon(); };
+  const spread = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]); };
+  cvm.onpointerdown = (e) => { fingers.set(e.pointerId, at(e)); try { cvm.setPointerCapture(e.pointerId); } catch {} if (fingers.size === 1) moved = 0; else if (fingers.size === 2) ((gap = spread()), (moved = 99)); };
+  cvm.onpointermove = (e) => {
+    const a = fingers.get(e.pointerId);
+    if (!a) return;
+    const b = at(e);
+    fingers.set(e.pointerId, b);
+    if (fingers.size === 1) {
+      moved += Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (moved > 7) ((view.x += (b[0] - a[0]) / view.k), (view.z += (b[1] - a[1]) / view.k), aim(), soon());
+    } else if (fingers.size === 2) { const d = spread(), c = [...fingers.values()]; gap > 10 && zoom(d / gap, (c[0][0] + c[1][0]) / 2, (c[0][1] + c[1][1]) / 2); gap = d; }
+  };
+  cvm.onpointercancel = (e) => fingers.delete(e.pointerId);
+  cvm.onpointerup = (e) => { const a = fingers.get(e.pointerId); fingers.delete(e.pointerId); a && !fingers.size && moved <= 7 && tap(...at(e)); };
+  cvm.addEventListener("wheel", (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, ...at(e)); }, { passive: !1 });
+  W("#wzi").onclick = () => zoom(1.5);
+  W("#wzo").onclick = () => zoom(1 / 1.5);
+  W("#wzm").onclick = () => { page = I.track; view.x = F.x; view.z = F.z; aim(K0() * 2.4); choose(null); };
+  function tap(px, py) {
+    const x = view.x - (px - mw / 2) / view.k, z = view.z - (py - mh / 2) / view.k, m = paint(page);
+    let best = null, d = 24 / view.k;
     for (const s of m.stops || []) {
+      if (filt && keyOf(s) !== filt) continue;
       const q = Math.hypot(s.x - x, s.z - z);
       q < d && ((d = q), (best = s));
     }
-    if (best) goal({ t: page, x: best.x, z: best.z, n: best.n });
-    else {
-      // своя метка ставится на ближайшую дорогу
-      const w = loaded(page);
-      let p = null, k = 1e9;
-      if (w) {
-        const g = net(w), [i, q] = closest(g, x, z);
-        ((p = [g.X[i], g.Z[i]]), (k = q));
-      } else for (const q of m.loop || []) Math.hypot(q[0] - x, q[1] - z) < k && ((k = Math.hypot(q[0] - x, q[1] - z)), (p = q));
-      if (!p || k > 120 || Math.abs(p[0]) > 440) return;
-      goal({ t: page, x: +p[0].toFixed(1), z: +p[1].toFixed(1), n: "Моя метка" });
-    }
-    draw();
-  };
+    if (best) return choose({ t: page, x: best.x, z: best.z, n: best.n });
+    // своя метка ставится на ближайшую дорогу
+    const w = loaded(page);
+    let p = null, k = 1e9;
+    if (w) {
+      const g = net(w), [i, q] = closest(g, x, z);
+      ((p = [g.X[i], g.Z[i]]), (k = q));
+    } else for (const q of m.loop || []) Math.hypot(q[0] - x, q[1] - z) < k && ((k = Math.hypot(q[0] - x, q[1] - z)), (p = q));
+    if (!p || k > 60 || Math.abs(p[0]) > 440) return choose(null);
+    choose({ t: page, x: +p[0].toFixed(1), z: +p[1].toFixed(1), n: "Моя метка", own: 1 });
+  }
   W("#wmd").onclick = () => (goal(null), draw());
   W("#wmx").onclick = close;
   W("#wmo").onclick = open;
@@ -1006,6 +1106,6 @@ const Roam = (() => {
     if (g?.t === I.track) ((ctx.fillStyle = "#ff3d2e"), ctx.beginPath(), ctx.arc(120 - g.x * 0.24, 120 - g.z * 0.24, 8, 0, 7), ctx.fill());
   }
   const off = () => ((lineMesh.visible = !1), (route = null), (W("#gps").hidden = !0), (W("#wmap").hidden = !0));
-  return { step, begin, save, goal, plan, pins, off, open, close, count, net, path, closest, get route() { return route; }, get near() { return near; }, left };
+  return { choose, zoom, view, step, begin, save, goal, plan, pins, off, open, close, count, net, path, closest, get route() { return route; }, get near() { return near; }, left };
 })();
 window.__roam = Roam;

@@ -111,3 +111,70 @@ html body #gl .mid, html body #vl .mid { font-weight: 550; }
 
 .wide body.look42 #showTools::before { content: ""; position: absolute; z-index: -1; left: -200vw; right: -100vw; top: -20px; height: 120px; pointer-events: none; background: linear-gradient(180deg, #0b0e13d9, #0b0e1300); }
 @media (max-width: 800px) { html body #hub .chip { font-size: 0; } html body #hub .chip b { font-size: 13.5px; } .wide #menu #nav35 button { padding: 0 7px; } }
+
+/* заказы */
+#orders { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; background: #0b0e13f2; color: #f2f5f8; padding: calc(12px + var(--st)) 0 calc(14px + var(--sb)); pointer-events: auto; }
+#orders[hidden], #job46[hidden], #jhold[hidden], #jcall[hidden] { display: none; }
+#orders header { display: flex; align-items: center; gap: 14px; padding: 0 calc(24px + var(--sr)) 10px calc(20px + var(--sl)); }
+#orders header h2 { margin: 0; font-size: 23px; font-weight: 650; } #orders header p { margin: 0 0 0 auto; font-size: 13px; color: var(--ag); text-align: right; }
+#obk { width: 46px; height: 46px; border: 0; background: none; color: #fff; font-size: 30px; line-height: 1; }
+#orders .og { flex: 1; min-height: 0; display: flex; gap: 12px; overflow-x: auto; overflow-y: hidden; padding: 0 calc(24px + var(--sr)) 4px calc(24px + var(--sl)); scroll-snap-type: x proximity; }
+#orders article { flex: none; width: 282px; scroll-snap-align: start; scroll-margin-left: 24px; display: flex; flex-direction: column; padding: 14px 16px; border: 1px solid var(--ln); border-radius: 6px; background: #ffffff0a; overflow-y: auto; }
+#orders article.on { border-color: #fff; }
+#orders h3 { margin: 0; font-size: 18px; font-weight: 650; } #orders .oc { margin: 3px 0 10px; font-size: 13px; color: var(--ag); } #orders .or { margin: 10px 0; font-size: 13px; line-height: 1.4; color: #dfe5ea; }
+#orders ol { margin: 0; padding: 0; list-style: none; } #orders li { position: relative; padding: 0 0 7px 20px; font-size: 14px; font-weight: 550; } #orders li small { margin-left: 8px; font-size: 12px; font-weight: 500; color: var(--ag); }
+#orders li::before { content: ""; position: absolute; left: 2px; top: 5px; width: 8px; height: 8px; border: 1.5px solid #fff; border-radius: 50%; background: #0b0e13; z-index: 1; } #orders li.load::before { background: #fff; } #orders li:last-child::before { background: var(--red); border-color: var(--red); }
+#orders li:not(:last-child)::after { content: ""; position: absolute; left: 7px; top: 14px; bottom: -5px; width: 1px; background: #ffffff59; }
+#orders .of { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; } #orders .of span { flex: 1 1 100%; display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; } #orders .of b { font-weight: 650; } #orders .of small { font-size: 12px; color: var(--ag); }
+#orders .of button { flex: 1; min-height: 46px; border: 1px solid #ffffff47; border-radius: 5px; background: none; color: #f2f5f8; font-size: 14.5px; font-weight: 650; } #orders .of .go { background: var(--red); border-color: var(--red); color: #fff; } #orders .of button:disabled { color: #7c8692; border-color: #ffffff1f; font-size: 13px; }
+html:not(.wide) #orders .og { flex-direction: column; overflow: hidden auto; } html:not(.wide) #orders article { width: auto; overflow: visible; }
+#job46 { position: absolute; left: 50%; top: calc(66px + var(--st)); transform: translateX(-50%); min-width: 210px; max-width: 46%; padding: 5px 12px 7px; border-radius: 5px; background: #0b0e13b8; color: #fff; text-align: center; pointer-events: none; z-index: 3; }
+#job46 b { display: block; font-size: 13.5px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #job46 span { font-size: 12.5px; font-weight: 550; color: #cfd6dd; } #job46 u { display: block; height: 3px; margin-top: 4px; background: #ffffff33; } #job46 i { display: block; height: 100%; width: 0; background: #fff; } #job46 i.low { background: var(--red); }
+#jhold { position: absolute; left: 50%; bottom: calc(26% + var(--sb)); transform: translateX(-50%); min-width: 190px; min-height: 52px; border: 0; border-radius: 5px; background: var(--red); color: #fff; font-weight: 700; font-size: 16px; z-index: 24; pointer-events: auto; }
+#jcall { position: absolute; left: 50%; top: calc(66px + var(--st)); transform: translateX(-50%); display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 14px; border-radius: 6px; background: #0b0e13e6; color: #fff; font-size: 14px; z-index: 25; pointer-events: auto; } #jcall button { min-height: 44px; padding: 0 14px; border: 1px solid #ffffff47; border-radius: 5px; background: none; color: #fff; font-weight: 650; white-space: nowrap; } #jcall #jyes { background: var(--red); border-color: var(--red); }
+#jend ul { margin: 0 0 12px; padding: 0; list-style: none; } #jend li { display: flex; justify-content: space-between; gap: 18px; padding: 7px 0; border-bottom: 1px solid var(--ln); font-size: 14.5px; text-align: left; } #jend li b { font-weight: 650; white-space: nowrap; }
+html body #orders li, html body #jend li { border-top: 0; margin: 0; } html body #orders li { display: block; border: 0; } html body #jend li { justify-content: space-between; } html body #jend li > * { width: auto; min-width: 0; } html body #jend li b { margin-left: auto; text-align: right; }
+html body #gps { background: #0b0e13cc; border: 1px solid #ffffff2e; border-radius: 6px; } html body #gps b { font-weight: 650; font-size: 15.5px; } html body #gps span { color: #cfd6dd; font-weight: 550; }
+
+/* меню 46: один ряд разделов внизу, «Играть» справа, имя машины слева сверху */
+#menu #nav35 button[hidden] { display: none !important; }
+html.wide body #menu #nav35 { position: absolute; left: calc(16px + var(--sl)); right: calc(196px + var(--sr)); top: auto; bottom: calc(12px + var(--sb)); width: auto; display: flex; gap: 0; padding: 0; border: 0; background: none; overflow: visible; transform: none; }
+html.wide body #menu #nav35 button { flex: 1 1 0; display: grid !important; justify-items: center; align-content: center; gap: 4px; min-width: 0; width: auto !important; min-height: 56px; height: 56px; padding: 0 2px !important; border: 0; border-radius: 5px; background: none; }
+html.wide body #menu #nav35 button .ic { display: block !important; width: 22px; height: 22px; color: #f2f5f8; }
+html.wide body #menu #nav35 button b { font-size: 12.5px !important; font-weight: 600; color: #e6ebef; white-space: nowrap; }
+html.wide body #menu #nav35 button::after { display: none; }
+html.wide body #menu #nav35 button:hover, html.wide body #menu #nav35 button:active { background: #ffffff1c; }
+html.wide body #menu #nav35 #dayb { display: grid !important; } html.wide body #menu #nav35 #dayb[hidden] { display: none !important; }
+html.wide body #menu #go { right: calc(16px + var(--sr)) !important; bottom: calc(12px + var(--sb)) !important; min-width: 168px !important; width: 168px; min-height: 56px; height: 56px; }
+html.wide body #carbar { left: calc(18px + var(--sl)) !important; top: calc(64px + var(--st)) !important; bottom: auto !important; }
+html.wide body #carbar { align-items: center; } html.wide body #carbar #cn { font-size: clamp(26px, 9vh, 44px) !important; } html.wide body #carbar .mid { padding-right: 14px; } html.wide body #carbar .ar { width: 46px; height: 46px; }
+html.wide body #logo { left: calc(18px + var(--sl)); } html.wide body #me35 { left: calc(18px + var(--sl)); }
+html:not(.wide) body #menu #nav35 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 0; border: 0; background: none; }
+html:not(.wide) body #menu #nav35 button { display: grid !important; justify-items: center; align-content: center; gap: 4px; min-height: 58px; border: 0; background: none; } html:not(.wide) body #menu #nav35 button[hidden] { display: none !important; } html:not(.wide) body #menu #nav35 button :is(small, .bar, .art) { display: none !important; }
+@media (orientation: landscape) and (max-height: 346px) { #orders article { padding: 10px 14px; } #orders .or { display: none; } #orders .oc { margin-bottom: 6px; } #orders li { padding-bottom: 3px; } #orders header { padding-bottom: 4px; } }
+html:not(.wide) body #carbar { bottom: calc(226px + var(--sb)) !important; }
+
+/* карта 46 */
+html body #wmap { gap: 0; padding: 0; background: #0b0e13; align-items: stretch; }
+#wmm { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden; }
+html body #wmc { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; aspect-ratio: auto; border-radius: 0; touch-action: none; }
+html body #wms { flex: none; width: calc(244px + var(--sr)); max-width: none; gap: 8px; padding: calc(8px + var(--st)) calc(14px + var(--sr)) calc(10px + var(--sb)) 14px; background: #0b0e13; border-left: 1px solid var(--ln); }
+html body #wmn { font-size: 18px; font-weight: 650; } html body #wmx, #wpx { width: 46px; height: 46px; flex: none; border: 0; background: none; color: #fff; font-size: 26px; }
+html body #wmr { gap: 4px; } html body #wmr button { min-height: 44px; border: 0; border-radius: 4px; background: #ffffff0d; font-size: 12.5px; font-weight: 550; } html body #wmr button[aria-pressed="true"] { background: #f2f5f8; color: #0b0e13; }
+html body #wms p { font-size: 13px; }
+#wmf { position: absolute; left: calc(10px + var(--sl)); right: 8px; top: calc(8px + var(--st)); display: flex; gap: 4px; overflow-x: auto; pointer-events: auto; scrollbar-width: none; } #wmf button { flex: none; min-height: 44px; padding: 0 12px; border: 0; border-radius: 5px; background: #0b0e13d0; color: #cfd6dd; font-size: 13px; font-weight: 600; } #wmf button[aria-pressed="true"] { background: #f2f5f8; color: #0b0e13; }
+#wmz { position: absolute; right: 10px; bottom: calc(10px + var(--sb)); display: grid; gap: 4px; } #wmz button { width: 46px; height: 46px; display: grid; place-items: center; border: 0; border-radius: 5px; background: #0b0e13d0; color: #fff; font-size: 24px; font-weight: 400; }
+#wpl { position: absolute; left: calc(10px + var(--sl)); right: 66px; bottom: calc(10px + var(--sb)); max-width: 460px; display: flex; align-items: center; gap: 12px; padding: 6px 0 6px 6px; border-radius: 6px; background: #0b0e13f0; } #wpl[hidden], #wpl i[hidden] { display: none; }
+#wpl i { flex: none; width: 118px; height: 56px; border-radius: 4px; overflow: hidden; } #wpl canvas { width: 100%; height: 100%; object-fit: cover; display: block; } #wpl div { flex: 1; min-width: 0; } #wpl i[hidden] + div { padding-left: 10px; } #wpl b { display: block; font-size: 15px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } #wpl span { font-size: 12.5px; color: #cfd6dd; }
+#wpg { flex: none; min-height: 46px; padding: 0 16px; border: 0; border-radius: 5px; background: var(--red); color: #fff; font-size: 14.5px; font-weight: 700; } #wpx { margin-left: -12px; }
+html:not(.wide) body #wms { width: 100%; max-height: 42%; border-left: 0; }
+/* заезд 46: карта слева сверху, подсказка по центру, кнопки справа */
+html body #hud #map { left: calc(12px + var(--sl)); top: calc(8px + var(--st)); right: auto; width: 96px; height: 96px; pointer-events: auto; }
+html body #tl { left: calc(118px + var(--sl)); } html body #tl div { margin-left: 10px; }
+html.free46 body #tl { left: calc(14px + var(--sl)); top: calc(106px + var(--st)); } html.free46 body #tl div { margin: 0; } html.free46 body #lapw, html.free46 body #time { font-size: 12.5px; line-height: 1.25; } html.free46 body #tl br { display: none; } html.free46 body #time { margin-left: 8px; }
+.talkrun #talk { top: calc(128px + var(--st)); }
+html.two body #tl { left: calc(14px + var(--sl)); }
+@media (orientation: landscape) and (max-height: 346px) { html body #hud #map { width: 84px; height: 84px; } html.free46 body #tl { top: calc(93px + var(--st)); } html body #tl { left: calc(104px + var(--sl)); } .talkrun #talk { top: calc(112px + var(--st)); }
+ #jend > div { padding-top: 6px; } #jend h2 { font-size: 20px; margin: 4px 0; } #jend li { padding: 4px 0 !important; } #jend ul { margin-bottom: 6px; } }
+#jend > div { display: flex; flex-wrap: wrap; gap: 8px; } #jend h2, #jend ul { flex: 1 1 100%; } #jend .big { flex: 1; width: auto; margin: 0; }
+html.free46 body #msg { top: 38%; font-size: clamp(22px, 7vmin, 40px); } html.free46 body #tl > div { padding: 2px 7px; border-radius: 4px; background: #0b0e138c; }
