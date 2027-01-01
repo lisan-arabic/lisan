@@ -11674,8 +11674,8 @@ W("#lb").onclick = () => {
 };
 W("#shr").onclick = async () => {
   let n = Upd.SITE
-      ? location.origin + location.pathname + "?r=" + Dt.code
-      : ". Скачать игру: https://github.com/lisan-arabic/lisan/tree/pereval",
+      ? (/\/play\/$/.test(location.pathname) ? new URL("../", location.href).href : location.origin + location.pathname) + "?r=" + Dt.code
+      : ". Игра: https://lisan-arabic.github.io/lisan/pereval/?r=" + Dt.code,
     t =
       "\u0413\u043E \u0432 \u0433\u043E\u043D\u043A\u0443 \xAB\u041F\u0435\u0440\u0435\u0432\u0430\u043B\xBB! \u041A\u043E\u0434 " +
       Dt.code;

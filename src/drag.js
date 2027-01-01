@@ -726,7 +726,15 @@ function pose(dt) {
       q.w.rotation.x += w + (r.spin > 0.5 && drivenBack ? 28 * dt : 0);
     }
     u.flame.visible = !!r.burn;
-    r.burn && u.flame.scale.set(1.5, 1.5, 1.2 + Math.random() * 1.1);
+    if (r.burn) {
+      // короткий язык пламени и мягкое свечение вместо длинных полос
+      u.flame.scale.set(0.9, 0.9, 0.34 + Math.random() * 0.22);
+      r.fw = (r.fw || 0) - dt;
+      if (r.fw <= 0) {
+        r.fw = 0.03;
+        for (const s of [-0.5, 0.5]) puff(r.x + s, 0.36, r.mesh.position.z - C.wb - 1, FLAMES[r.look[21]], 0.28, r.v - 9);
+      }
+    }
     u.red.emissiveIntensity = r.fin ? 3 : r.look[23] === 2 ? 1.7 : 0.5;
     for (const q of u.glow) q.material.opacity = r.fin ? 0.8 : u.night ? 0.42 : 0.07;
     if (r.spin > 0.5 || (r.v < 1 && r.f > 0.86 && r.gone)) {

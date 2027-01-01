@@ -1,0 +1,4 @@
+// картинка для страницы установки (без приборов)
+import {open} from './lib.mjs';const {b,p,er}=await open(process.argv[2],JSON.stringify({gq:3,ver:99,hn:9,steer23:1,car:9,color:0,own:[0,9],dn:2,lk:{9:{v:[4,1,0,1,2,0,3,0,3,0,1,1,1,1,1,0,1,2,2,0,1,1,0,2,0,1],o:{}}}}),{width:1200,height:630},{deviceScaleFactor:1});
+await p.evaluate(()=>{const g=__g;const rr=g.R.render.bind(g.R);__drag.Drag.bots();g.R.render=()=>{};for(let i=0;i<620;i++){const d=__drag.d,m=d.me;if(!m.gone){__drag.Drag.press(d.t>=0||(d.t>-2&&m.f<.64)?1:0)}else{if(m.g<6&&m.f>m.S.opt[m.g-1]-.02&&!m.cut)__drag.Drag.press(1);if(m.z>14)__drag.Drag.nitro()}if(m.z>26)break;g.step(1/60)}document.querySelector('#drg').style.display='none';g.R.render=rr;g.step(1/60)});
+await p.screenshot({path:'web/og.jpg',type:'jpeg',quality:84});console.log(er.filter(e=>!/resource/.test(e)));await b.close()

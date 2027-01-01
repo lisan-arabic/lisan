@@ -1,0 +1,9 @@
+// страница установки: что видит каждый телефон
+import {chromium} from 'playwright-core';import http from 'http';import fs from 'fs';
+const T={html:'text/html',apk:'application/vnd.android.package-archive',js:'text/javascript',json:'application/json',webmanifest:'application/manifest+json',png:'image/png',jpg:'image/jpeg'};
+const s=http.createServer((q,r)=>{let f='/tmp/web'+q.url.split('?')[0];if(f.endsWith('/'))f+='index.html';fs.readFile(f,(e,d)=>{if(e)return r.writeHead(404).end();r.writeHead(200,{'content-type':T[f.split('.').pop()]||'text/html'}).end(d)})}).listen(8124);
+const b=await chromium.launch({executablePath:'/usr/bin/google-chrome',args:['--no-sandbox','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']});
+const A='Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0 Mobile Safari/537.36',I='Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+for(const [n,ua] of [['android',A],['androidtg',A.replace('K)','K; wv)')],['iphone',I],['iphonetg',I.replace(/ Version.*/,' Mobile/15E148')],['pc',undefined]]){const c=await b.newContext({userAgent:ua,viewport:n=='pc'?{width:1200,height:800}:{width:390,height:844},acceptDownloads:true});const p=await c.newPage();let d='нет';p.on('download',x=>d=x.suggestedFilename());const e=[];p.on('pageerror',x=>e.push(x.message));await p.goto('http://localhost:8124/pereval/?r=ABC12');await p.waitForTimeout(1500);console.log(n,'скачивание:',d,'| видно:',(await p.innerText('main')).replace(/\s+/g,' ').slice(0,170),e);await p.screenshot({path:`/tmp/w_${n}.png`});
+ if(n=='iphone'){await p.click('#ios [data-p]');await p.waitForFunction(()=>!document.querySelector('#boot'),0,{timeout:60000});await p.waitForTimeout(2500);console.log('игра открылась',p.url(),await p.title())}await c.close()}
+await b.close();s.close();process.exit()
