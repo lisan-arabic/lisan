@@ -529,7 +529,7 @@ function cross29(){
  I.visits29??={};
  I.visits29[I.track]=prev.stops.map(p=>!!p.hit);
  oo(id,true,true);Vl(I.wx);
- I.track=id;I.goal28=null;I.gate29=0;
+ I.track=id;
  ne.stops.forEach((p,i)=>{p.hit=!!I.visits29[id]?.[i];p.inside=false});
  F.world=ne;F.x+=delta;F.mesh.position.x+=delta;
  F.i=ne.pass29[sign>0?0:1].k;F.s=F.i*4;F.al=null;F.off=0;
@@ -538,7 +538,7 @@ function cross29(){
  F.mesh.userData.cab.userData.region29?.();
 
  Fi.forEach((c,j)=>{c.world=ne;c.al=c.cut=c.ai=null;c.place(Math.floor(ne.M*(.17+j*.26)),j%2?2:-2);c.pose(.01)});
- clearTracks();warm29();jn(Fe[id].name,2);
+ clearTracks();warm29();Roam.plan();jn(Fe[id].name,2);
 }
 
 function explore28(w){
@@ -584,7 +584,7 @@ function explore28(w){
 }
 function posts28(w){
  const paint=new Mn({color:0xffbc40}),metal=new ye({color:0x263743,roughness:.57});
- for(const [i,p] of w.stops.entries()){
+ for(const [i,p] of w.stops.entries()){if(p.kind)continue;
    const ang=Math.atan2(p.x,p.z)+.65;
    const dx=Math.cos(ang),dz=-Math.sin(ang);
    const x=p.x+dx*8,z=p.z+dz*8,y=w.h(x,z);
@@ -599,52 +599,31 @@ function roam28(dt){
  if(!I.tour||!I.go)return;
  if(Math.abs(F.x)>=480&&Math.abs(F.z)<7.65)cross29();
  I.km28=(I.km28||0)+Math.hypot(F.vx,F.vz)*dt;
- const stops=ne.stops;
- for(const [idx,p] of stops.entries()){
-   const d=Math.hypot(F.x-p.x,F.z-p.z);
-   if(d>21)p.inside=false;
-   if(d>13||p.inside)continue;
+ for(const [idx,p] of ne.stops.entries()){
+   const d=Math.hypot(F.x-p.x,F.z-p.z),R=p.site?p.site.r+9:13;
+   if(d>R+8)p.inside=false;
+   if(d>R||p.inside)continue;
    p.inside=true;
-   if(!p.hit){p.hit=true;I.count28=(I.count28||0)+1}
+   const fresh=!p.hit;p.hit=true;
+   (I.visits29??={})[I.track]=ne.stops.map(q=>!!q.hit);I.count28=Roam.count();
+   const all=Fe.length*9;
+   if(p.kind){
+    if(fresh)jn(p.n+' · '+I.count28+'/'+all,2);
+    else if(p.kind==='f'||p.kind==='g')jn(p.n+': заедь на площадку',2);
+    continue}
    F.nitro=1;if(!idx)F.setHp(100);
-   jn(p.n+' · '+(idx?'Нитро пополнено':'Ремонт и нитро')+' · '+I.count28+'/30',2);
-   if(I.goal28===idx)I.goal28=null;
+   jn(p.n+' · '+(idx?'Нитро пополнено':'Ремонт и нитро')+' · '+I.count28+'/'+all,2);
  }
+ Roam.step(dt);
 }
 function pins28(ctx){
  for(const p of ne.pass29){
-  ctx.fillStyle=I.gate29===p.d?'#ff664c':'#ffca54';ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.fillText(p.d>0?'←':'→',120-p.d*108,129)
+  ctx.fillStyle='#ffca54';ctx.font='bold 24px sans-serif';ctx.textAlign='center';ctx.fillText(p.d>0?'←':'→',120-p.d*108,129)
  }
- ne.stops.forEach((p,i)=>{
-  ctx.fillStyle=I.goal28===i?'#f85539':p.hit?'#31d5a2':'#58d3ff';
-  ctx.beginPath();ctx.arc(120-p.x*.24,120-p.z*.24,I.goal28===i?10:7,0,Math.PI*2);ctx.fill();
-  ctx.fillStyle='#0a1721';ctx.font='bold 11px sans-serif';ctx.textAlign='center';ctx.fillText(i||'Д',120-p.x*.24,124-p.z*.24);
- });
-}
-function route28(){
- const block=W('#route28');block.hidden=!I.tour;
- if(!I.tour)return;
- const host=W('#zone28');host.replaceChildren();
- for(const d of [1,-1]){
-  const b=ee('button','', (d===1?'← ':'→ ')+Fe[adj29(I.track,d)].name);
-  b.style.cssText='display:block;color:'+(I.gate29===d?'#ffca54':'white')+';padding:7px;font-size:14px;width:100%;background:#1b3343;border-radius:8px';
-  b.onclick=()=>{I.goal28=null;I.gate29=d;route28()};host.append(b)
- }
- const cv=W('#atlas28'),ctx=cv.getContext('2d');
- ctx.drawImage(Jo,0,0);pins28(ctx);
- ctx.fillStyle='#ffca4c';ctx.beginPath();ctx.arc(120-.24*F.x,120-.24*F.z,4,0,Math.PI*2);ctx.fill();
- const sel=W('#stop28');
- sel.textContent=I.goal28==null&&!I.gate29?'Коснись точки на карте':guide28();
- cv.style.cursor='pointer';
- cv.onclick=e=>{const r=cv.getBoundingClientRect();let min=26;I.goal28=null;I.gate29=0;if(Math.abs(e.clientX-r.left-r.width/2)>r.width*.41){I.gate29=e.clientX-r.left<r.width/2?1:-1;route28();return}
- ne.stops.forEach((p,i)=>{let d=Math.hypot((e.clientX-r.left)*240/r.width-120+.24*p.x,(e.clientY-r.top)*240/r.height-120+.24*p.z);if(d<min){min=d;I.goal28=i}});route28()};
+ Roam.pins(ctx);
 }
 function guide28(){
- if(I.gate29&&F.x*I.gate29>=398&&Math.abs(F.z)<10)return Fe[adj29(I.track,I.gate29)].name+" · "+Math.max(0,Math.ceil(480-Math.abs(F.x)))+" м";
- const p=I.gate29?ne.pass29[I.gate29>0?1:0]:ne.stops[I.goal28];
- if(!p)return 'Исследовано '+(I.count28||0)+'/30 · '+((I.km28||0)/1000).toFixed(1)+' км';
- const dx=p.x-F.x,dz=p.z-F.z,a=Math.atan2(dx,dz)-F.yaw;
- return '↑↖←↙↓↘→↗'[(Math.round(a*4/Math.PI)+16)%8]+' '+p.n+' · '+Math.round(Math.hypot(dx,dz))+' м';
+ return Fe[I.track].name+' · '+(I.count28||0)+'/'+Fe.length*9;
 }
 
 var Tl = class {
@@ -876,7 +855,7 @@ var Tl = class {
           }
         }
       }
-      if(roam)explore28(this);
+      if(roam){explore28(this);sites33(this)}
       let u = An + 1,
         d = (this.H = new Float32Array(u * u)),
         f = (this.D = new Float32Array(u * u).fill(1e4)),
@@ -962,9 +941,15 @@ var Tl = class {
             const blend=un(382,404,Math.abs(x))*(1-un(10,32,Math.abs(v)));
             A=Wt(A,Math.abs(v)<12?7:7+Math.min(15,(Math.abs(v)-12)*1.45),blend);
           }
+          // земля под постройками ровная, к дороге сходит плавно
+          if (this.sites)
+            for (const q of this.sites) {
+              const e = Math.hypot(x - q.x, v - q.z);
+              if (e < q.r + 16) A = Wt(A, q.y, 1 - un(q.r + 2, q.r + 16, e));
+            }
           d[_] = A;
         }
-      ((this.gr = t.grip), this.build(e));if(roam){posts28(this);tunnel29(this)}
+      ((this.gr = t.grip), this.build(e));if(roam){posts28(this);tunnel29(this);places33(this)}
     }
     _s(t, e, i) {
       let s = Lt((e + Be) / Dn, 0, An - 0.001),
@@ -1350,6 +1335,7 @@ float hh=HH(q),hx=0.,hy=0.;if(uQ>.5){hx=HH(q+qx)-hh;hy=HH(q+qy)-hh;}float fd=exp
         ctx.save();
         ctx.globalCompositeOperation = "multiply";
         const shade = (x, z, r, opacity) => {
+          if (atSite33(this, x, z, 2)) return;
           ctx.globalAlpha = opacity;
           ctx.drawImage(
             stamp,
@@ -1564,6 +1550,7 @@ float hh=HH(q),hx=0.,hy=0.;if(uQ>.5){hx=HH(q+qx)-hh;hy=HH(q+qy)-hh;}float fd=exp
       }
       this.hash = new Map();
       let v = (w, k, N) => {
+        if (atSite33(this, w, k, 2)) return;
         let z = Math.floor(w / 12) * 1e3 + Math.floor(k / 12);
         (this.hash.get(z) || this.hash.set(z, []).get(z)).push([w, k, N]);
       };
@@ -1580,6 +1567,7 @@ float hh=HH(q),hx=0.,hy=0.;if(uQ>.5){hx=HH(q+qx)-hh;hy=HH(q+qy)-hh;}float fd=exp
           let N = this.px[w] - this.tz[w] * k * 9.6,
             z = this.pz[w] + this.tx[w] * k * 9.6;
           this.dist(N, z) > 8.6 &&
+            !atSite33(this, N, z, 9) &&
             Math.hypot(N - this.br.x, z - this.br.z) > this.br.L + 10 &&
             S.push([N, this.h(N, z), z, 0]);
         }
@@ -1611,6 +1599,7 @@ float hh=HH(q),hx=0.,hy=0.;if(uQ>.5){hx=HH(q+qx)-hh;hy=HH(q+qy)-hh;}float fd=exp
             ya = this.gh(...a),
             yb = this.gh(...b);
           if (
+            atSite33(this, a[0], a[1], 7) ||
             this.dist(...a) < 11.4 ||
             this.dist(...b) < 11.4 ||
             ya < e.water + 1 ||
@@ -1880,6 +1869,7 @@ float hh=HH(q),hx=0.,hy=0.;if(uQ>.5){hx=HH(q+qx)-hh;hy=HH(q+qy)-hh;}float fd=exp
       (this.pavement(rn, e), this.arch(), this.bridge(rn), e.gr && this.grass(d));
     }
     inst(t, e, i, s, r, far, cell = 144) {
+      this.sites && (t = t.filter((c) => !atSite33(this, c[0], c[2], 2)));
       let o = new Map();
       for (let c of t) {
         let h =
@@ -2082,6 +2072,7 @@ float hh=HH(q),hx=0.,hy=0.;if(uQ>.5){hx=HH(q+qx)-hh;hy=HH(q+qy)-hh;}float fd=exp
         },
         free = (p, d) =>
           this.dist(p[0], p[2]) > d &&
+          !atSite33(this, p[0], p[2], 3) &&
           p[1] > e.water + 0.7 &&
           Math.hypot(p[0] - this.br.x, p[2] - this.br.z) > this.br.L + 8,
         put = (geo, m, list, far, shadow) => {
@@ -9363,6 +9354,7 @@ function Dp(n) {
 var Ot = null,
   vn = null;
 function Ku() {
+  I?.tour && (Roam.save(), Roam.off());
   ((Xe = null), (W("#rpb").hidden = !0));
   for (let n of ki) te.remove(n.h);
   ((ki.length = 0),
@@ -9636,7 +9628,7 @@ function pickRivals(target, day) {
 }
 function Qs(n) {
   ((!n || n.type) && (n = {}), (ju = n));
-  let t = n.track ?? H.track,
+  let t = n.track ?? (n.tour && Fe[H.roam?.t] ? H.roam.t : H.track),
     e = n.gm ?? H.gm,
     i = n.sk ?? H.skill,
     s = !n.tour && !!H.two && !n.cup && !n.day,
@@ -11654,7 +11646,7 @@ function RM() {
       l = (c) => Math.max(0, Math.round(Math.abs(c.s - F.s)));
     pe(
       "#gap",
-      t > 1 || F.fin || I.t < 2
+      t > 1 || F.fin || I.t < 2 || I.tour
         ? ""
         : o && !o.fin
           ? o.name +
@@ -12067,7 +12059,7 @@ function Sm() {
 }
 function sa() {
   if (en != "race" || !I || !W("#res").hidden) return;
-  let n = W("#pause").hidden;if(n)route28();
+  let n = W("#pause").hidden;W("#wmo").hidden = !I.tour;
   ((W("#pause").hidden = !n),
     (fs = n && !I.online),
     heldCodes.clear(),
@@ -12458,7 +12450,7 @@ W("#su").onclick = () => {
   (ln(), En("setup"));
 };
 W("#try27").onclick=()=>{dropTrying();En("menu");W("#tour27").click()};
-W("#tour27").onclick=()=>{Ql();if(!ys(H.car)){H.car=H.own[0];fe()}heavy(()=>Qs({tour:true,gm:0,laps:1}))};
+W("#tour27").onclick=()=>{Ql();if(!ys(H.car)){H.car=H.own[0];fe()}heavy(()=>{Qs({tour:true,gm:0,laps:1});Roam.begin()})};
 W("#sgo").onclick = () => W("#go").onclick();
 var wm = () =>
   Ae("#gq button").forEach((n, t) => n.setAttribute("aria-pressed", t == H.gq));

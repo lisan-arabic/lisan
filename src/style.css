@@ -1812,3 +1812,19 @@ html:not(.wide) #dres .two2 { grid-template-columns: 1fr; }
 .lefty #pad > b.gb { right: auto; left: calc(28px + 56px * var(--k) + var(--sl)); } .lefty #pad > #gdn { left: calc(20px + var(--sl)); right: auto; }
 .lefty.ped #pad > #gup { right: auto; left: calc(190px * var(--k) + 20px + var(--sl)); } .lefty.ped #pad > #gdn { right: auto; left: calc(126px * var(--k) + 20px + var(--sl)); }
 .touch.incab #sp { display: none; }
+
+/* ---------- навигатор и большая карта */
+#gps { left: 50%; top: calc(10px + var(--st)); transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 6px 16px 6px 10px; border-radius: 16px; background: #0c2d55e8; border: 1px solid #5fb0ff70; text-shadow: none; max-width: 44%; }
+#gps[hidden], #wmap[hidden] { display: none; }
+#gps svg { flex: none; color: #fff; } #gps b { display: block; font: 400 17px/1.2 "Russo One", system-ui; } #gps span { font: 600 13px/1.25 system-ui; color: #b9dcff; }
+#wmap { position: absolute; inset: 0; z-index: 40; display: flex; gap: 16px; align-items: center; justify-content: center; padding: calc(10px + var(--st)) calc(16px + var(--sr)) calc(10px + var(--sb)) calc(16px + var(--sl)); background: #081015f2; }
+#wmc { height: 100%; max-width: 56%; aspect-ratio: 1; object-fit: contain; border-radius: 18px; cursor: pointer; touch-action: manipulation; flex: none; }
+#wms { flex: 1; max-width: 420px; max-height: 100%; overflow: auto; display: flex; flex-direction: column; gap: 9px; }
+#wms .wh { display: flex; align-items: center; justify-content: space-between; gap: 10px; } #wmn { font: 400 22px/1.15 "Russo One", system-ui; }
+#wmx { flex: none; width: 46px; height: 46px; border: 0; border-radius: 12px; background: #ffffff1c; color: inherit; font-size: 26px; }
+#wmr { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#wmr button { min-height: 42px; padding: 4px 8px; border: 1px solid #ffffff24; border-radius: 11px; background: #ffffff10; color: inherit; font: 600 13px/1.15 system-ui; }
+#wmr button[aria-pressed="true"] { background: var(--tape); color: #14181a; } #wmr .here::before { content: "● "; color: #ff8a1f; }
+#wms p { margin: 0; font: 500 14px/1.35 system-ui; } #wmk { color: var(--dim); } #wms .big { flex: none; min-height: 44px; }
+#wms .key { color: var(--dim); font-size: 12.5px; line-height: 2; } .key i { display: inline-grid; place-items: center; width: 20px; height: 20px; margin: 0 3px 0 5px; border-radius: 50%; color: #0b1318; font: 700 12px system-ui; }
+html:not(.wide) #wmap { flex-direction: column; justify-content: flex-start; } html:not(.wide) #wmc { height: auto; width: min(100%, 56vh); max-width: none; } html:not(.wide) #wms { width: 100%; }
