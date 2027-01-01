@@ -3,7 +3,7 @@
 # KEY=путь к ключу подписи, PASS_FILE=файл с паролем. Ключ не терять: без него телефон не примет обновление.
 set -e
 cd "$(dirname "$0")"; JAR=/usr/lib/android-sdk/platforms/android-23/android.jar; B=$(mktemp -d)
-VER=$(python3 -c "import json;print(json.load(open('../release.json'))['v'])")
+VER=${APK_VERSION:-$(python3 -c "import json;print(json.load(open('../release.json'))['v'])")}
 sed "s/@VER@/$VER/g" AndroidManifest.xml > $B/AndroidManifest.xml
 mkdir -p $B/assets $B/gen $B/obj; cp ../dist/Pereval.html $B/assets/game.html
 aapt package -f -m -J $B/gen -M $B/AndroidManifest.xml -S res -I $JAR

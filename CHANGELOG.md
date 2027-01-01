@@ -1,4 +1,5 @@
 # Кто и что менял
+- Android 45 (01.01.2027, GPT). Красное купе для всех плотностей и адаптивного значка. Для релиза с опубликованной игрой 45 выполните git fetch origin pereval и bash android/release45.sh с KEY и PASS_FILE. Исходники веб-игры в этой ветке пока версии 42.
 - 37 (01.01.2027, Claude): src/paint.js (малярная, H.pt по машинам: b,r,c,s цвета и bk,rk,ck виды краски). Онлайн друзья пока видят ближайший готовый цвет H.color. Проверка: test/paint37.mjs.
 - 36 (01.01.2027, Claude): водитель «Кометы» (src/driver.js, навык .claude/skills/human-character-motion, данные assets/21.bin, MakeHuman CC0). Руль: знак поворота исправлен у всех машин. Навык машин .claude/skills/car-studio. Проверка: scripts/animation_validator.py, test/man35.mjs, видео test/manvid.mjs.
 - 35 (01.01.2027, Claude): «Комета» построена своей мастерской tools/cars/studio (Python: поверхности по линиям, раскрой панелей, салон, мотор), чужая модель убрана. src/hall.js: шоурум, отражающий пол, хребет за окном, он же фон меню. Новое главное меню (#nav35, #me35). Снимки: test/shot1080.mjs, test/road1080.mjs, test/phone35.mjs.
