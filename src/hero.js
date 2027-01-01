@@ -218,7 +218,7 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
       h.add(q);
       groups[g] = q;
     }
-    const fixed = L.filter((p) => !/^(wheel|cal|steer)/.test(p.g)), by = new Map();
+    const fixed = L.filter((p) => !/^(wheel|cal|steer|ped|lever|nbtn)/.test(p.g)), by = new Map();
     for (const p of fixed) {
       const g = open && groups[p.g] ? p.g : "body",
         k = s === 2 && !["paint", "glass", "stop", "head", "turn"].includes(p.k) ? "trim" : p.k,
@@ -281,6 +281,16 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
       w.h.position.set(w.s * DIM.w, DIM.wr, Math.sign(w.z) * DIM.wb);
       w.z = Math.sign(w.z) * DIM.wb;
     }
+    // ---------- педали, рычаг и кнопка нитро на своих осях
+    u.moving = {};
+    for (const g of ["pedG", "pedB", "lever", "nbtn"]) {
+      const q = new qe(), by2 = {};
+      q.position.set(...piv[g]);
+      for (const p of L) p.g === g && (by2[p.k] ||= []).push(p);
+      for (const k in by2) mesh(geo(by2[k], { at: piv[g], color: COL.includes(k) }), M[k] || M.soft, q, !1);
+      s < 2 && h.add(q);
+      u.moving[g] = q;
+    }
     // ---------- номер
     if (s < 2) {
       const p = new qt(new Ke(0.36, 0.09), new ye({ map: plate(), roughness: 0.5 })), q = new qt(new Ze(0.374, 0.104, 0.008), M.soft);
@@ -292,9 +302,12 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
     }
     // ---------- место водителя слева, свой руль и приборы
     const tl = (piv.tilt * Math.PI) / 180, ax = new D(0, Math.sin(tl), -Math.cos(tl)), hub = new D(...piv.steer), rimAt = hub,
-      eye = [hub.x, 0.94, rimAt.z - 0.52], dx = eye[0] - u.eye[0], dy = eye[1] - u.eye[1], dz = eye[2] - u.eye[2];
-    u.pilot.position.set(dx, dy - 0.02, dz - 0.04);
-    u.pilot.scale.setScalar(1);
+      eye = [hub.x, 0.925, -0.13], dx = eye[0] - u.eye[0], dy = eye[1] - u.eye[1], dz = eye[2] - u.eye[2];
+    if (Man.has(FOR)) {
+      for (const o of [...u.pilot.children]) (u.pilot.remove(o), o.geometry?.dispose());
+      u.pilot.position.set(0, 0, 0);
+      garage || (u.man = Man.seat(FOR, s, u.pilot));
+    } else u.pilot.position.set(dx, dy - 0.02, dz - 0.04);
     u.eye = eye;
     const cab = u.cab, cd = cab.userData, screens = cab.children.filter((o) => o.isMesh && o.material.map);
     for (const o of [...cab.children]) cab.remove(o);
@@ -319,7 +332,8 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
         cd.st = probe;
         cd.R = 0.165;
         cd.tilt = Math.atan2(ax.y, -ax.z);
-        cd.tick = () => (rotor.rotation.y = -probe.rotation.z);
+        cd.tick = () => ((u.wheelT = probe.rotation.z * 1.25), (rotor.rotation.y = -(u.wheelS ?? u.wheelT)));
+        u.rotor = rotor;
       }
     }
     // экран приборов за рулём и навигация сбоку
@@ -364,9 +378,38 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
     if (en === "race" && F) {
       const b = F.inp.b && F.vf > 8 ? Math.min(1, F.vf / 40) : 0;
       hot.value = Lt(hot.value + dt * (b ? 0.55 * b : -0.16), 0, 1);
+      drive(dt);
       const m = F.mesh.userData.heroM;
       m && ((m.head.emissiveIntensity = Wt(1.6, 4.5, lampK)), (m.optic.emissiveIntensity = Wt(0.05, 4, lampK)));
     }
+  }
+  // ---------- водитель реагирует на настоящую физику машины
+  const was2 = { vf: 0, vy: 0, gear: 0, n: 0, hp: 100, f: null, go: 0, a: 0, l: 0, v: 0, nt: 0 };
+  function drive(dt) {
+    const u = F.mesh.userData, m = u.man;
+    if (!m?.C || !dt) return;
+    const w = was2;
+    if (w.f !== F) (Object.assign(w, { f: F, vf: F.vf, vy: F.vy, gear: F.gear, n: 0, hp: F.hp, go: I.go ? 1 : 0, nt: 0 }), m.C.reset());
+    const f = Math.min(1, dt * 9), a = Lt((F.vf - w.vf) / dt, -60, 60), v = Lt((F.vy - w.vy) / dt, -60, 60);
+    ((w.a += (a - w.a) * f), (w.l += (Lt(F.vf * (F.yr || 0), -30, 30) - w.l) * f), (w.v += (v - w.v) * Math.min(1, dt * 16)));
+    // удар: рывок за один кадр
+    if (F.hp < w.hp - 0.5) m.hit((F.vf - w.vf) * 0.5, (F.yr || 0) * 1.5, 2);
+    // запуск мотора перед стартом
+    if (!w.go && !I.go && !w.st) ((w.st = 1), m.event("start"));
+    I.go && ((w.go = 1), (w.st = 0));
+    // передача: вручную рычагом, у автомата подрулевым лепестком
+    if (F.gear !== w.gear && w.gear && F.gear && F.vf > 1) m.event(H.ctl.gb ? "gear" : "paddle", F.gear > w.gear ? 1 : -1);
+    // резко включил нитро: правая рука жмёт кнопку
+    const n = F.boost || (F.inp.n && F.nitro > 0 && F.inp.g) ? 1 : 0;
+    w.nt -= dt;
+    if (n && !w.n && w.nt < 0) (m.event("nitro"), (w.nt = 1.6));
+    ((w.vf = F.vf), (w.vy = F.vy), (w.gear = F.gear), (w.n = n), (w.hp = F.hp));
+    // человек крутит руль не быстрее 8 рад/с: обод и кисти идут вместе
+    u.wheelS ??= 0;
+    u.wheelS += Lt((u.wheelT || 0) - u.wheelS, -8 * dt, 8 * dt);
+    u.rotor && (u.rotor.rotation.y = -u.wheelS);
+    const i = m.step(dt, { wheel: u.wheelS, gas: F.inp.g && !F.inp.b ? 1 : 0, brake: F.inp.b && F.vf > -0.5 ? 1 : 0, long: w.a, lat: w.l, vert: w.v, speed: Math.abs(F.vf), back: F.vf < -0.8 }), q = u.moving;
+    ((q.pedG.rotation.x = -i.gas * 0.16), (q.pedB.rotation.x = -i.brake * 0.14), (q.lever.rotation.x = i.lever * 0.3), (q.nbtn.position.z = 0.46 + (i.what === "nitro" ? i.press * 0.006 : 0)));
   }
   // кнопки под машиной в гараже
   let lights = 0;

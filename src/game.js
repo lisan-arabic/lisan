@@ -7812,7 +7812,7 @@ var Gr = new D(),
       for (let h of l.glow)
         h.material.opacity = c ? 0.72 : l.night ? 0.42 : 0.07;
       if((this===F||this.hum)&&H.view){needles28(l,this.vf,this.rpm);l.cab.userData.map29?.(this)}
-      ((l.cab.userData.st.rotation.z = this.st * 1.9), l.cab.userData.tick?.(),
+      ((l.cab.userData.st.rotation.z = -this.st * 1.9), l.cab.userData.tick?.(),
         fire28(l.flame,!!this.boost,t,this.vf));
     }
   };
@@ -10557,7 +10557,8 @@ function gm(n) {
   }
   if (
     (I.fly && ((I.fly = 0), ta(), Xt.updateProjectionMatrix()),
-    (F.mesh.userData.pilot.visible = !(H.view && !F.fin)),
+    (F.mesh.userData.pilot.visible = !!F.mesh.userData.man || !(H.view && !F.fin)),
+    F.mesh.userData.man?.head(!(H.view && !F.fin)),
     H.view && !F.fin)
   ) {
     let f = F.mesh.userData,
@@ -13769,6 +13770,7 @@ window.__g = {
   try {
     await decodeMountain();
     // старый телефон без распаковщика просто оставит прежнюю машину
+    await Man.load().catch((e) => console.log(e));
     await Hero.load().catch(() => {});
     (yi(),
       js(),

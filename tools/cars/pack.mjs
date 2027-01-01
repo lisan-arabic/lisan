@@ -4,7 +4,7 @@ const {MeshoptSimplifier:S}=await import((process.env.MESHOPT||'/home/claude/car
 await S.ready;S.useExperimentalFeatures=true;
 const J=JSON.parse(fs.readFileSync('/tmp/car.json')),B=fs.readFileSync('/tmp/car.bin');
 // петли: ось двери у передней стойки, капот у стекла, крышка мотора у крыши
-const piv={doorL:[.86,.80,.80],doorR:[-.86,.80,.80],hood:[0,.74,1.12],hatch:[0,1.06,-.50],steer:[.36,.600,.415],tilt:20};
+const piv={doorL:[.86,.80,.80],doorR:[-.86,.80,.80],hood:[0,.74,1.12],hatch:[0,1.06,-.50],pedG:[.28,.50,.835],pedB:[.40,.50,.835],lever:[.03,.455,.290],nbtn:[.165,.69,.46],steer:[.36,.640,.280],tilt:20};
 const same={paint:'paint',paint2:'paint2',glass:'glass',lens:'lens',head:'head',stop:'stop',turn:'turn',tyre:'tyre',rim:'rim',disc:'disc',caliper:'caliper',mesh:'mesh',screen:'screen',dash:'dash',ambient:'ambient',chrome:'chrome',alu:'alu',metal:'metal',optic:'optic'};
 const kind=(k,L)=>L<1?same[k]||({alc:'alc',leather:'leather'}[k]||'soft'):L<2?({alc:'soft',leather:'leather',alu:'chrome',optic:'chrome'}[k]||same[k]||'soft'):({alc:'soft',leather:'soft',alu:'metal',chrome:'metal',optic:'metal',mesh:'soft',ambient:'',lens:'',disc:'metal'}[k]??same[k]??'soft');
 const R=[

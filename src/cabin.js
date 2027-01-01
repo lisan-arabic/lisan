@@ -71,7 +71,7 @@ void main(){vec2 p=vec2(u.x*asp,u.y);vec2 A=vec2(asp*.40,-.03),B=vec2(asp*.86,-.
       glove = GLOVE(),
       R = cab.userData.R ?? trims29[ud.modelIndex][2] * 0.91,
       tilt = cab.userData.tilt ?? 0.38,
-      hands = [1, -1].map((side) => {
+      hands = (ud.man ? [] : [1, -1]).map((side) => {
         const h = new qt(glove, leather),
           arm = new qt(new Jt(0.03, 0.044, 1, 14), cloth),
           cuff = new qt(new Jt(0.036, 0.036, 0.05, 12), leather);
@@ -122,7 +122,7 @@ void main(){vec2 p=vec2(u.x*asp,u.y);vec2 A=vec2(asp*.40,-.03),B=vec2(asp*.86,-.
   }
   function hold(dt) {
     const s = set,
-      th = Lt(F.st * 1.9, -0.9, 0.9);
+      th = Lt(-F.st * 1.9, -0.9, 0.9);
     s.turn += (th - s.turn) * Math.min(1, dt * 16);
     // рука уходит на рычаг, когда меняется передача
     if (F.gear !== s.gear) (s.gear != null && F.vf > 1 && (shiftAt = I.t), (s.gear = F.gear));

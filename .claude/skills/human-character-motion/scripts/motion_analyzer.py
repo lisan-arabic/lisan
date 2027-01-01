@@ -1,0 +1,4 @@
+"""Разбор траектории: python3 motion_analyzer.py путь.json  [[t,x,y,z],...] -> скорость, рывок, фазы."""
+import sys, json, numpy as np
+a = np.array(json.load(open(sys.argv[1])), float); t, p = a[:, 0], a[:, 1:4]; v = np.gradient(p, t, axis=0); s = np.linalg.norm(v, axis=1); acc = np.gradient(v, t, axis=0); j = np.linalg.norm(np.gradient(acc, t, axis=0), axis=1); pk = int(s.argmax()); mv = np.where(s > .08*s.max())[0]; i0, i1 = mv[0], mv[-1]
+print(json.dumps(dict(путь_м=round(float((s*np.gradient(t)).sum()), 3), пик_мс=round(float(s.max()), 2), начало=round(float(t[i0]), 3), конец=round(float(t[i1]), 3), пик_в_доле_движения=round(float((t[pk]-t[i0])/max(t[i1]-t[i0], 1e-6)), 2), рывок_средний=round(float(j[i0:i1+1].mean()), 1), вывод='похоже на человека' if .3 < (t[pk]-t[i0])/max(t[i1]-t[i0], 1e-6) < .7 and s[i0] < .3*s.max() else 'проверь разгон и торможение'), ensure_ascii=False))

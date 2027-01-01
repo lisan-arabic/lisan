@@ -1,0 +1,16 @@
+import {open} from './lib.mjs';import fs from 'fs';
+const [,,F,D='/tmp/man35',only='']=process.argv;fs.mkdirSync(D,{recursive:true});
+const {b,p,er}=await open(F,JSON.stringify({gq:3,ver:99,hn:9,steer23:1,own:[0,10],car:10,color:0,ctl:{st:2,gb:1}}),{width:1280,height:720},{deviceScaleFactor:1});
+p.on('console',m=>/shader|error/i.test(m.text())&&!/resource|ERR_/.test(m.text())&&console.log(m.text().slice(0,1500)));
+await p.addStyleTag({content:'#hud{visibility:hidden!important}'});
+await p.evaluate(()=>{const g=__g,R=g.R;g.rr=R.render.bind(R);window.V=null;g.fast=(n,f)=>{const q=R.render;R.render=(s,k)=>R.getRenderTarget()&&g.rr(s,k);for(let i=0;i<n;i++){f&&f(i);g.step(1/60)}R.render=q};R.render=(s,k)=>{const C=g.race&&g.me.mesh;if(V&&C&&k.isPerspectiveCamera&&!R.getRenderTarget()){const u=C.userData.body;C.updateMatrixWorld(true);const P=C.position.constructor;k.fov=V[6]||34;k.near=.03;k.clearViewOffset();k.position.copy(new P(V[0],V[1],V[2]).applyMatrix4(u.matrixWorld));k.up.set(0,1,0);k.lookAt(new P(V[3],V[4],V[5]).applyMatrix4(u.matrixWorld));k.updateProjectionMatrix();k.updateMatrixWorld()}return g.rr(s,k)};
+ g.offline({track:0,gm:0,laps:1,wx:0});g.S.view=1;g.fast(40);});
+const shot=async(n,v)=>{if(only&&!only.split(',').includes(n))return;await p.evaluate(v=>{window.V=v;__g.step(1/120)},v);await p.screenshot({path:`${D}/${n}.png`});await p.evaluate(()=>{window.V=null})};
+await p.evaluate(()=>{const g=__g;g.fast(1500,()=>0);});
+await p.evaluate(()=>{const g=__g;g.me.place(Math.floor(g.me.world.M*.12),0);g.keys.add('g');g.fast(90)});
+await shot('fp',null);await shot('grip',[.30,.96,.02,.36,.63,.34,52]);await shot('side',[-.35,.85,.45,.36,.58,.05,60]);await shot('feet',[.10,.62,.45,.38,.28,.80,60]);
+await p.evaluate(()=>{const g=__g;g.keys.add('r');g.fast(22)});await shot('turn',null);await p.evaluate(()=>{const g=__g;g.keys.delete('r');g.fast(50)});
+await p.evaluate(()=>{const g=__g;g.me.nitro=1;g.keys.add('n');g.fast(19)});await shot('nitro',null);await p.evaluate(()=>{const g=__g;g.keys.delete('n');g.fast(90)});
+await p.evaluate(()=>{const g=__g;g.me.mesh.userData.man.event('gear',1);g.fast(20)});await shot('gear',null);
+await p.evaluate(()=>{const g=__g;g.S.view=0;g.fast(60)});await shot('out',[2.2,1.15,1.9,.2,.75,.0,30]);
+console.log(er.filter(e=>!/resource|ERR_/.test(e)).slice(0,3),await p.evaluate(()=>JSON.stringify({L:__g.me.mesh.userData.man.C.info.L,R:__g.me.mesh.userData.man.C.info.R})));await b.close();
