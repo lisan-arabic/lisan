@@ -49,6 +49,19 @@ wl.shadowmap_pars_fragment = wl.shadowmap_pars_fragment.replace(
  shadow = ( texture2DCompare( shadowMap, shadowCoord.xy + ts * vec2( -1., -.4 ), shadowCoord.z ) + texture2DCompare( shadowMap, shadowCoord.xy + ts * vec2( .4, -1. ), shadowCoord.z ) + texture2DCompare( shadowMap, shadowCoord.xy + ts * vec2( 1., .4 ), shadowCoord.z ) + texture2DCompare( shadowMap, shadowCoord.xy + ts * vec2( -.4, 1. ), shadowCoord.z ) ) * .25; }
  #elif defined( SHADOWMAP_TYPE_PCF )`,
 );
+// Вода на дороге показывает настоящее небо: под острым углом ярче, как в жизни.
+const puddle = (w) => {
+  w.uniforms.uSky = { value: skyRT.texture };
+  w.fragmentShader = w.fragmentShader
+    .replace("#include <common>", "#include <common>\nuniform samplerCube uSky;float gPu=0.;")
+    .replace(
+      "#include <opaque_fragment>",
+      `if(gPu>.01){vec3 V=normalize(vFW-cameraPosition);vec2 rp=vec2(sin(vFW.x*6.+uT*7.)*sin(vFW.z*5.3-uT*6.),sin(vFW.z*6.7+uT*6.5)*sin(vFW.x*4.9+uT*5.));
+ vec3 wN=normalize(vec3(rp.x*.022,1.,rp.y*.022)),R=reflect(V,wN);R.y=abs(R.y);float fr=.06+.94*pow(1.-clamp(-dot(V,wN),0.,1.),3.4);
+ outgoingLight=mix(outgoingLight*mix(1.,.45,gPu),textureCube(uSky,R).rgb,gPu*clamp(fr,0.,.92));}
+#include <opaque_fragment>`,
+    );
+};
 var Or = `float hN(vec3 p){return fract(sin(dot(floor(p),vec3(12.98,78.2,37.7)))*43758.5);}
 #if QT < 2
 uniform sampler2D uN;float vN(vec3 p){return texture2D(uN,(p.xz+p.y*vec2(.73,.41))*.0333).g;}
@@ -1047,6 +1060,7 @@ var Tl = class {
       rn(
         u,
         (w) => {
+          puddle(w);
           ((w.vertexShader =
             "attribute float roadDist; varying float vRoad;\n" +
             w.vertexShader.replace(
@@ -1085,7 +1099,7 @@ varying float vRoad,vNy;uniform sampler2D cliffTex,turfTex,gravelTex,roadNormals
  float near=1.-smoothstep(14.,70.,vFogDepth),wheel=(1.-smoothstep(.08,.54,min(abs(lane-2.14),abs(lane-4.03))))*path;
  diffuseColor.rgb*=k*(.68+.34*ag.r+.34*er.g)*(1.+near*((ag.g-.5)*.5+(ag.r-.5)*.4*path-wheel*(.14+.22*er.r)));
  float pu=uWet*path*smoothstep(.55,.72,er.b*.7+ag.b*.3+.09*wheel)*(1.-smoothstep(25.,80.,vFogDepth));
- diffuseColor.rgb=mix(diffuseColor.rgb*mix(1.,.6,uWet),fogColor*.42,pu*.62);pathK=path*(1.-pu)*(1.-smoothstep(30.,90.,vFogDepth));}
+ diffuseColor.rgb*=mix(1.,.6,uWet);gPu=pu;pathK=path*(1.-pu)*(1.-smoothstep(30.,90.,vFogDepth));}
 `,
               );
             if (be.tier)
@@ -1138,7 +1152,7 @@ float hh=HH(q),hx=0.,hy=0.;if(uQ>.5){hx=HH(q+qx)-hh;hy=HH(q+qy)-hh;}float fd=exp
  float relief=(grit+chips*.45)*nearRoad*(1.-.52*wheel);
  gr+=sign(dd)*.006*(dFdx(relief)*r1+dFdy(relief)*r2);
  roughnessFactor=clamp(roughnessFactor+nearRoad*(grit*.13-wheel*.12),.52,1.);
- if(uWet>.01){float fl=smoothstep(.955,.985,wn.y),pn=texture2D(dt,q*15.).b*.65+texture2D(dt,q*37.).b*.35,pu=smoothstep(.57,.74,pn+.095*wheel+.075*(erosion.g-.5)+(uWet-1.)*.2)*fl*uWet*path*.86*(1.-smoothstep(25.,80.,vFogDepth));diffuseColor.rgb*=mix(1.,.6,uWet)*mix(1.,.5,pu);roughnessFactor=mix(roughnessFactor,mix(.54,.16,pu),uWet);gr*=1.-pu;hx*=1.-pu;hy*=1.-pu;vec2 rp=vec2(sin(vFW.x*7.+uT*9.)*sin(vFW.z*6.3-uT*8.),sin(vFW.z*7.7+uT*8.5)*sin(vFW.x*5.9+uT*7.));vec3 up=(viewMatrix*vec4(normalize(vec3(rp.x*.017,1.,rp.y*.017)),0.)).xyz;normal=normalize(mix(normal,up,pu*.78));}float rk=1.-smoothstep(.63,.91,wn.y);
+ if(uWet>.01){float fl=smoothstep(.955,.985,wn.y),pn=texture2D(dt,q*15.).b*.65+texture2D(dt,q*37.).b*.35,pu=smoothstep(.57,.74,pn+.095*wheel+.075*(erosion.g-.5)+(uWet-1.)*.2)*fl*uWet*path*.86*(1.-smoothstep(25.,80.,vFogDepth));diffuseColor.rgb*=mix(1.,.6,uWet)*mix(1.,.5,pu);gPu=pu;roughnessFactor=mix(roughnessFactor,mix(.54,.3,pu),uWet);gr*=1.-pu;hx*=1.-pu;hy*=1.-pu;vec2 rp=vec2(sin(vFW.x*7.+uT*9.)*sin(vFW.z*6.3-uT*8.),sin(vFW.z*7.7+uT*8.5)*sin(vFW.x*5.9+uT*7.));vec3 up=(viewMatrix*vec4(normalize(vec3(rp.x*.017,1.,rp.y*.017)),0.)).xyz;normal=normalize(mix(normal,up,pu*.78));}float rk=1.-smoothstep(.63,.91,wn.y);
  vec2 slopeUv=vec2(vFW.x*.055+vFW.z*.043,vFW.y*.061)+.19*erosion.gb;vec3 rockAlbedo=mix(texture2D(cliffTex,slopeUv).rgb,texture2D(cliffTex,slopeUv.yx*2.53).rgb,.32);rockAlbedo=mix(rockAlbedo,vec3(dot(rockAlbedo,vec3(.3,.55,.15))),.69);
  vec3 turf=texture2D(turfTex,vFW.xz*.113).rgb;
  turf*=mix(vec3(.88,.93,.84),vec3(1.13,1.04,.91),smoothstep(.28,.72,erosion.r));
@@ -1863,7 +1877,7 @@ float hh=HH(q),hx=0.,hy=0.;if(uQ>.5){hx=HH(q+qx)-hh;hy=HH(q+qy)-hh;}float fd=exp
         }
         ((it.castShadow = !0), r.add(it));
       }
-      (this.arch(), this.bridge(rn), e.gr && this.grass(d));
+      (this.pavement(rn, e), this.arch(), this.bridge(rn), e.gr && this.grass(d));
     }
     inst(t, e, i, s, r, far, cell = 144) {
       let o = new Map();
@@ -1949,6 +1963,109 @@ float hh=HH(q),hx=0.,hy=0.;if(uQ>.5){hx=HH(q+qx)-hh;hy=HH(q+qy)-hh;}float fd=exp
         let l = o(70, 14, 26, 0.7, 0.7);
         (this.inst(l.slice(0, 40), v_(), Sl(i, s.tree == "leaf", s.snow), !1),
           this.inst(l.slice(40), y_(), Sl(i, s.tree == "leaf", s.snow), !1));
+      }
+    }
+    // Асфальтовые участки: лента поверх грунтовки, с трещинами, заплатками и разметкой.
+    pavement(mat, e) {
+      const M = this.M,
+        on = (this.pave = new Uint8Array(M)),
+        bad = (k) =>
+          Math.hypot(this.px[k] - this.br.x, this.pz[k] - this.br.z) < this.br.L + 12 ||
+          this.jumps.some((j) => Math.abs(j - k) < 5);
+      for (const [a, b] of [[0.06, 0.27], [0.45, 0.7]])
+        for (let k = (a * M) | 0; k < b * M; k++) on[k] = bad(k) ? 0 : 1;
+      const runs = [];
+      for (let k = 0; k < M; k++)
+        if (on[k] && !on[(k + M - 1) % M]) {
+          let n = 0;
+          while (on[(k + n) % M] && n < M) n++;
+          n > 9 ? runs.push([k, n]) : on.fill(0, k, k + n);
+        }
+      const X = [-6.7, -4.5, -2.3, 0, 2.3, 4.5, 6.7],
+        SUB = 3,
+        W = X.length;
+      const m = mat(
+        new ye({ color: 0xffffff, roughness: 0.9, polygonOffset: !0, polygonOffsetFactor: -2, polygonOffsetUnits: -8 }),
+        (w) => {
+          puddle(w);
+          w.uniforms.dt = { value: c_() };
+          w.uniforms.uWet = be.wet;
+          w.vertexShader =
+            "attribute vec3 pv;varying vec3 vP;\n" +
+            w.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvP=pv;transformed.y+=min(.25,max(0.,distance(position,cameraPosition)-25.)*.0016);");
+          w.fragmentShader = w.fragmentShader
+            .replace("#include <common>", "#include <common>\nvarying vec3 vP;uniform sampler2D dt;uniform float uWet;float aH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}")
+            .replace(
+              "#include <map_fragment>",
+              `float x=vP.x,s=vP.y,ax=abs(x),far=1.-smoothstep(35.,120.,vFogDepth),nr=1.-smoothstep(12.,48.,vFogDepth);
+ vec3 a1=texture2D(dt,vec2(x,s)*.47).rgb,a2=texture2D(dt,vec2(x,s)*.061+.3).rgb,a3=texture2D(dt,vec2(x,s)*.017+.7).rgb,a4=texture2D(dt,vec2(x,s)*1.9).rgb;
+ // край обломан, в начале и в конце участка асфальт расходится островками
+ float edge=min(6.4-ax+(a1.g-.5)*.7+(a2.r-.5)*1.5,vP.z*.5-3.+(a2.g-.5)*9.+(a1.r-.5)*2.);if(edge<0.)discard;
+ vec3 col=vec3(.135,.137,.142)*(.74+.5*a2.b)*(1.+nr*((a4.r-.5)*.95+(a4.g-.5)*.5)+(a1.b-.5)*.28);
+ // накатанные полосы темнее и глаже
+ float lane=min(abs(ax-2.1),abs(ax-4.0)),tr=1.-smoothstep(.1,.65,lane);col*=1.-.2*tr;
+ // заплатки со швом
+ vec2 cell=vec2(floor((x+7.)/3.5),floor(s/11.));float hp=aH(cell);if(hp>.8){vec2 f=vec2(fract((x+7.)/3.5)*3.5,fract(s/11.)*11.);vec2 lo=vec2(.3+.6*aH(cell+3.),1.+4.*aH(cell+5.)),hi=vec2(3.2-.5*aH(cell+7.),lo.y+2.5+3.*aH(cell+9.));
+  vec2 dd=min(f-lo,hi-f);float ins=min(dd.x,dd.y)+(a1.r-.5)*.09;col=mix(col,vec3(.066,.068,.072)*(.8+.5*a1.g),smoothstep(-.02,.03,ins)*.86);col*=1.-.55*far*(1.-smoothstep(.0,.055,abs(ins)));}
+ // трещины: длинные, сетка у края, залитые битумом
+ float q1=abs(a2.r-.5+(a1.g-.5)*.16),q2=abs(a1.r-.5+(a4.b-.5)*.08),mk=smoothstep(.5,.72,a3.g);
+ float cr=(1.-smoothstep(.004,.014,q1))*mk,net=(1.-smoothstep(.012,.04,q2))*smoothstep(.5,.66,a3.r+.1*smoothstep(4.,6.3,ax));
+ float tar=(1.-smoothstep(.018,.03,abs(a2.b-.47+(a1.b-.5)*.09)))*smoothstep(.6,.72,a3.b);
+ col*=1.-far*max(.72*cr,max(.5*net,.55*tar));
+ // разметка стёрта колёсами и трещинами
+ float ln=(1.-smoothstep(.055,.085,ax))*step(fract(s/9.),.42)+(1.-smoothstep(.06,.09,abs(ax-5.55)));float wear=smoothstep(.2,.52,a1.g*.55+a2.g*.5)*(1.-.6*max(cr,net));
+ col=mix(col,vec3(.66,.66,.61)*(.8+.3*a1.r),clamp(ln,0.,1.)*wear*.86);
+ // пыль с обочины
+ float dust=smoothstep(1.7,0.,edge+(a1.b-.5)*.9)*.75+smoothstep(.58,.8,a2.b*.6+a1.g*.4)*.2;
+ col=mix(col,vec3(${new Bt().setRGB(...e.dirt.map((c) => c / 255), Ye).toArray().map((c) => c.toFixed(4))})*(.55+.4*a1.r),clamp(dust,0.,1.)*${e.snow ? "0." : "1."});
+ ${e.snow ? "col=mix(col,vec3(.78,.82,.88),clamp(smoothstep(.5,.66,a2.r*.55+a1.b*.45-.22*tr+.14*smoothstep(3.,6.,ax))+dust,0.,1.)*.94);" : ""}
+ float pu=uWet*smoothstep(.535,.6,a2.g*.34+a3.b*.56+a1.b*.1+.035*tr)*(1.-smoothstep(60.,150.,vFogDepth))*step(.35,edge);
+ col*=mix(1.,.56,uWet);gPu=max(pu,uWet*.34);diffuseColor.rgb=col;`,
+            )
+            .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mix(.93-.14*tr+.1*(a4.r-.5),.42,uWet);");
+        },
+        "pave" + e.id,
+      );
+      for (const [from, n] of runs) {
+        const total = (n - 1) * 4;
+        for (let c0 = 0; c0 < n - 1; c0 += 14) {
+          const c1 = Math.min(n - 1, c0 + 14),
+            rows = (c1 - c0) * SUB + 1,
+            pos = [], pv = [], nor = [], ix = [];
+          for (let j = 0; j < rows; j++) {
+            const t = c0 + j / SUB,
+              k = Math.min(n - 2, Math.floor(t)),
+              f = t - k,
+              A = (from + k) % M,
+              B = (A + 1) % M,
+              cx = Wt(this.px[A], this.px[B], f), cz = Wt(this.pz[A], this.pz[B], f),
+              tx = Wt(this.tx[A], this.tx[B], f), tz = Wt(this.tz[A], this.tz[B], f);
+            for (const x of X) {
+              const wx = cx - tz * x, wz = cz + tx * x;
+              pos.push(wx, this.h(wx, wz) + 0.035, wz);
+              pv.push(x, t * 4, Math.min(t * 4, total - t * 4));
+              const hx = this.h(wx + 1.5, wz) - this.h(wx - 1.5, wz), hz = this.h(wx, wz + 1.5) - this.h(wx, wz - 1.5), L = Math.hypot(hx, 3, hz);
+              nor.push(-hx / L, 3 / L, -hz / L);
+            }
+            if (j)
+              for (let i = 0; i < W - 1; i++) {
+                const a = (j - 1) * W + i, b = j * W + i;
+                ix.push(a, a + 1, b, b, a + 1, b + 1);
+              }
+          }
+          const g = new Ce();
+          g.setAttribute("position", new se(pos, 3));
+          g.setAttribute("normal", new se(nor, 3));
+          g.setAttribute("pv", new se(pv, 3));
+          g.setIndex(ix);
+          g.computeBoundingSphere();
+          const q = new qt(g, m);
+          q.receiveShadow = !0;
+          q.renderOrder = 1;
+          this.group.add(q);
+          const b = g.boundingSphere;
+          this.lods.push({ m: q, x: b.center.x, z: b.center.z, r: b.radius, n: 0, f: 330 });
+        }
       }
     }
     // Жизнь у трассы: покрышки на крутых поворотах, зрители и флаги у старта, цветы в траве.
@@ -7111,7 +7228,8 @@ material.clearcoat*=(1.-dirt)*(1.-max(scr,bare));
     tt = lampX,
     lt = tail - 0.086,
     L = Fe[e].night,
-    At = [];
+    At = [],
+    beams = [];
   for (let B of [-1, 1]) {
     let P = new Ls(_p(lampCol));
     (P.scale.setScalar(L ? 0.89 : 0.29),
@@ -7126,6 +7244,7 @@ material.clearcoat*=(1.-dirt)*(1.-max(scr,bare));
       (Q.userData.facing = -1),
       h.add(P, Q),
       At.push(Q),
+      beams.push(P),
       L)
     ) {
       let Y = new qt(I_, L_());
@@ -7170,6 +7289,7 @@ material.clearcoat*=(1.-dirt)*(1.-max(scr,bare));
       red: rt,
       own: N,
       glow: At,
+      beams,
       sig,
       flame: ct,
       night: L,
@@ -7373,6 +7493,7 @@ var Gr = new D(),
         C = this.y - y < 0.22;
       this.dist = e.dist(this.x, this.z);
       let U = this.dist < 8.6;
+      this.tar = U && e.pave?.[this.i] && this.dist < 6.4 ? 1 : 0;
       ((this.road = U),
         (this.gnd = C),
         (this.st += Lt(s.s - this.st, -t * 6, t * 6)));
@@ -7444,6 +7565,7 @@ var Gr = new D(),
         const over = un(2.6, 8.5, Math.abs(S)),
           load = 1 + Lt((this.gAcc || 0) * -0.006, -0.06, 0.08);
         let bt =
+            (this.tar ? 1.06 : 1) *
             i.grip * (i.pk === 10 ? 1 + 0.14 * Math.min(1, Math.abs(A) / i.top) : 1) *
             this.gm *
             e.gr *
@@ -8163,7 +8285,7 @@ Yl("hpc", {});
 Yl("gh", {});
 Yl("cup", { done: [], cur: null });
 Array.isArray(H.cup.done) || (H.cup = { done: [], cur: null });
-H.wx = Lt(H.wx | 0, 0, 4);
+H.wx = Lt(H.wx | 0, 0, 6);
 H.vol = Number.isInteger(H.vol) ? Lt(H.vol, 0, 3) : 2;
 H.two = H.two ? 1 : 0;
 H.ghon = H.ghon === 0 ? 0 : 1;
@@ -8185,6 +8307,8 @@ var ql = [
     "\u0413\u0440\u043E\u0437\u0430",
     "\u0417\u0430\u043A\u0430\u0442",
     "\u0421\u043B\u0443\u0447\u0430\u0439\u043D\u0430\u044F",
+    "Туман",
+    "Сутки",
   ],
   ro = [
     {
@@ -8500,14 +8624,16 @@ var hi = new hn({
       d: { value: new D() },
       n: { value: 0 },
       fl: { value: 0 },
+      mi: { value: 0 },
+      cl: { value: 1 },
     },
     vertexShader:
       "varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-    fragmentShader: `varying vec3 v;uniform vec3 a,b,s,d;uniform float n,fl;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
+    fragmentShader: `varying vec3 v;uniform vec3 a,b,s,d;uniform float n,fl,mi,cl;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5);}float nz(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
  void main(){vec3 q=normalize(v);float y=max(q.y,0.);vec3 c=mix(b,a,pow(smoothstep(0.,.68,y),.57));float u=max(dot(q,d),0.);c+=s*(pow(u,900.)*4.+pow(u,75.)*.16*(1.-n)+pow(u,14.)*mix(.22,.07,n));
  if(q.y>.03){vec2 p=q.xz/(q.y+.12)*1.4;p+=.28*vec2(nz(p*2.),nz(p*2.3+7.));float f=nz(p)*.46+nz(p*2.1+4.)*.27+nz(p*4.7)*.15+nz(p*9.)*.08+nz(p*20.)*.04;
- vec3 cloud=mix(b*.64,vec3(1.09,1.07,1.03),smoothstep(.40,.74,f)*(1.-n));
- c=mix(c,cloud,smoothstep(.44,.67,f)*smoothstep(.02,.21,q.y)*(.86-.71*n));}
+ vec3 cloud=mix(b*.64,vec3(1.09,1.07,1.03)*cl,smoothstep(.40,.74,f)*(1.-n));
+ c=mix(c,cloud,smoothstep(.44,.67,f)*smoothstep(.02,.21,q.y)*(.86-.71*n)*(1.-mi));}
  {vec2 m=normalize(q.xz+1e-4);for(int i=0;i<2;i++){float f=float(i),r=1.-abs(2.*nz(m*(2.6+f*1.9)+vec2(3.1,7.7)*(f+1.))-1.),H=.045+(.105-.03*f)*(r*.62+.27*nz(m*9.+f*5.)+.11*nz(m*27.+f));
  float in_=1.-smoothstep(H-.0025,H+.0025,q.y);vec3 rc=mix(b,a*.5+b*.12,.5-.2*f);rc=mix(rc,b*1.02+.06*(1.-n),smoothstep(.6,.95,q.y/H)*step(.075,H)*.45*nz(m*60.+q.y*90.));
  rc=mix(b,rc,smoothstep(-.01,H*.9,q.y));c=mix(c,rc,in_*(f<.5?1.:.0)+in_*(f<.5?0.:.9)*step(.0,H));}}
@@ -8632,19 +8758,21 @@ var jp = null,
   Pp = 0,
   Qo = 0,
   Ou = 0,
+  nightK = 0,
+  lampK = 0,
   Xs = new Bt(),
   Pu = (n, t, e, i) => n.copy(t).lerp(Xs.set(e), i);
 function Vl(n) {
   let t = ne.T;
   if (
-    ((kn.visible = !!t.night || n == 3),
+    ((kn.visible = !!t.night || n == 3 || n >= 5),
     t.night || (kn.intensity = 0),
     n === Zn && !Qo)
   )
     return;
   Zn = n;
   let e = n == 1 || n == 2;
-  ((Qo = 0), ($s = 0));
+  ((Qo = 0), ($s = 0), (nightK = 0));
   let i = e && t.snow;
   ((jr = e && !i ? 1 : 0),
     (Hp = jr),
@@ -8678,7 +8806,8 @@ const AMB = 2,
 function Vu(n) {
   let t = ne.T,
     e = Zn == 1 || Zn == 2,
-    i = e ? (Zn == 2 ? 0.85 : 0.7) : 0,
+    mist = Zn == 5,
+    i = e ? (Zn == 2 ? 0.85 : 0.7) : mist ? 0.82 : 0,
     s = hi.uniforms,
     r = Ol;
   Qo = n;
@@ -8724,7 +8853,90 @@ function Vu(n) {
       .multiplyScalar(te.environmentIntensity * AMB),
     (s.n.value = o ? Math.max(0, 1 - n * 1.3) * (e ? 0.35 : 1) : 0),
     !o && kn.visible && (kn.intensity = 700 * un(0.55, 0.95, n)));
+  s.mi.value = mist ? 0.93 : 0;
+  // в дождь и грозу тучи тяжёлые и тёмные
+  s.cl.value = Zn == 2 ? 0.34 : Zn == 1 ? 0.62 : 1;
+  skyLeft = 7;
+  be.hd.value = mist ? Math.max(0.75, r.hd) : r.hd;
+  if (mist) {
+    // густой туман: дали нет, свет ровный
+    const c = o ? "#1b242e" : t.lava ? "#8f8078" : "#b9c3c8";
+    te.fog.color.set(c);
+    s.b.value.set(c);
+    s.a.value.lerp(Xs.set(c), 0.75);
+    te.fog.near = 6;
+    te.fog.far = o ? 150 : 185;
+    kn.intensity = o ? r.li : 180;
+  }
+  if (nightK > 0 && !o) {
+    // После заката темнеет до звёзд, вместо солнца появляется луна.
+    const k = nightK,
+      moon = k > 0.5;
+    s.a.value.lerp(Xs.set("#050a16"), k);
+    s.b.value.lerp(Xs.set("#16233a"), k);
+    te.fog.color.lerp(Xs.set("#101a2a"), k);
+    if (moon) {
+      s.d.value.set(-r.d.x, 0.62, -r.d.z).normalize();
+      be.sun.value.copy(s.d.value);
+      an.color.set("#a9c0ea");
+      s.s.value.set("#8fa6cc").multiplyScalar(k);
+      be.sc.value.set("#2a3d5e");
+      an.intensity = r.si * 0.3 * (k * 2 - 1);
+    } else {
+      an.intensity *= 1 - k * 2;
+      s.s.value.multiplyScalar(1 - k * 2);
+      be.sc.value.multiplyScalar(1 - k);
+    }
+    Qr.intensity *= 1 - 0.62 * k;
+    te.environmentIntensity *= 1 - 0.6 * k;
+    s.n.value = k;
+    kn.intensity = 700;
+    be.amb.value
+      .copy(s.a.value)
+      .lerp(s.b.value, 0.55)
+      .multiplyScalar(te.environmentIntensity * AMB)
+      .addScalar(0.012 * k);
+  }
+  lampK = o ? 1 : Math.max(un(0.5, 0.9, n), nightK, mist ? 0.55 : Zn == 2 ? 0.4 : Zn == 1 ? 0.25 : 0);
 }
+// Сутки за четыре минуты с небольшим: день, закат, ночь, рассвет. У друзей в комнате время одно.
+function dayCycle(sec) {
+  const c = ((sec / 255) % 1 + 1) % 1,
+    up = (a, b) => un(a, b, c);
+  return { n: up(0.24, 0.42) - up(0.86, 0.99), k: up(0.42, 0.52) - up(0.76, 0.86) };
+}
+// Молния: ломаная линия с ветками вдали, видна только во время вспышки.
+const bolt = (() => {
+  const pos = [],
+    seg = (x, y, x2, y2, w) => pos.push(x - w, y, 0, x + w, y, 0, x2 - w * 0.8, y2, 0, x + w, y, 0, x2 + w * 0.8, y2, 0, x2 - w * 0.8, y2, 0);
+  let x = 0, y = 230, q = 7;
+  const rnd = () => ((q = (q * 16807) % 2147483647) / 2147483647);
+  while (y > 0) {
+    const nx = x + (rnd() - 0.5) * 26, ny = y - 9 - rnd() * 12;
+    seg(x, y, nx, ny, 2.6);
+    if (rnd() > 0.68) {
+      let bx = nx, by = ny;
+      const d = rnd() > 0.5 ? 1 : -1;
+      for (let i = 0; i < 4; i++) {
+        const cx = bx + d * (5 + rnd() * 12), cy = by - 6 - rnd() * 9;
+        seg(bx, by, cx, cy, 1.3 - i * 0.22);
+        ((bx = cx), (by = cy));
+      }
+    }
+    ((x = nx), (y = ny));
+  }
+  const g = new Ce();
+  g.setAttribute("position", new se(pos, 3));
+  const m = new qt(g, new Mn({ color: new Bt(9, 10, 13), fog: !1, side: Ge }));
+  m.visible = !1;
+  m.frustumCulled = !1;
+  te.add(m);
+  return m;
+})();
+let boltAt = 0,
+  skyLeft = 0,
+  skyTick = 0;
+window.__bolt = bolt;
 var G_ = [2.2, 4.6, 13.1, 21.8];
 function $_(n) {
   if (!(!ne || !Ol)) {
@@ -8740,7 +8952,30 @@ function $_(n) {
         e >= i &&
           e < i + 0.4 &&
           be.t.value - Pp > 1.2 &&
-          ((Pp = be.t.value), ($s = 1));
+          ((Pp = be.t.value), ($s = 1), (boltAt = Math.random()));
+    }
+    // небо дорисовывается по одной стороне за кадр
+    if (Zn == 6 && skyLeft > 0 && (skyTick = (skyTick + 1) % 5) == 0) (skyLeft--, bakeSky(1));
+    if (Zn == 6 && I && en == "race" && !fs) {
+      const c = dayCycle(Math.max(0, I.t));
+      // ночные карты начинают с ночи и встречают рассвет
+      const day = ne.T.night ? 1 - Math.abs(1 - c.n * 2) : c.n,
+        dark = ne.T.night ? 0 : c.k;
+      if (Math.abs(day - Qo) > 0.0025 || Math.abs(dark - nightK) > 0.0025) {
+        nightK = dark;
+        Vu(day);
+      }
+      (Ou += n) > 12 && Ee > 1 && tm();
+    }
+    {
+      const b = $s > 0.45 && Zn == 2 && en == "race" && !hs;
+      if (b && !bolt.visible) {
+        const a = (Xt.rotation.order && F ? F.yaw : 0) + (boltAt - 0.5) * 1.1;
+        bolt.position.set(Xt.position.x + Math.sin(a) * Math.min(300, Xt.far * 0.7), F.y, Xt.position.z + Math.cos(a) * Math.min(300, Xt.far * 0.7));
+        bolt.rotation.y = a + Math.PI;
+        bolt.scale.set(boltAt > 0.5 ? 0.62 : -0.55, 0.72, 1);
+      }
+      bolt.visible = b;
     }
     if ($s > 0) {
       $s -= n * 2.6;
@@ -8868,6 +9103,8 @@ function Y_(n) {
   Ko.attributes.position.needsUpdate = Ko.attributes.q.needsUpdate = !0;
 }
 function Lp(n, t) {
+  // На сухом асфальте пыли нет, только дым из-под шин в заносе.
+  if (n.tar && !jr && !(n.slide > 3)) return;
   if (!(!n.gnd || Math.abs(n.vf) < 5))
     for (
       n.dt =
@@ -8887,7 +9124,7 @@ function Lp(n, t) {
         n.vz * 0.22,
         jr ? 0.55 : 0.8,
         jr ? 0.5 : 0.8 + Math.random() * 0.6,
-        jr ? 2 : 0,
+        jr || n.tar ? 2 : 0,
       );
     }
 }
@@ -8931,7 +9168,7 @@ function clearTracks() {
 function rut(car) {
   const s = Math.sin(car.yaw),
     c = Math.cos(car.yaw);
-  if (!car.gnd || Math.abs(car.vf) < 1.5) {
+  if (!car.gnd || Math.abs(car.vf) < 1.5 || (car.tar && !(car.slide > 2.4) && !car.lock)) {
     car.tk = null;
     return;
   }
@@ -8946,7 +9183,7 @@ function rut(car) {
       const o = e * w + q * half,
         X = bx + c * o,
         Z = bz - s * o;
-      row.push(X, ne.h(X, Z) + 0.035, Z);
+      row.push(X, ne.h(X, Z) + (car.tar ? 0.06 : 0.035), Z);
     }
   const strong = Lt(0.085 + (car.slide || 0) * 0.07 + (car.inp?.b ? 0.12 : 0), 0, 0.62),
     old = car.tk;
@@ -9404,7 +9641,7 @@ function Qs(n) {
     i = n.sk ?? H.skill,
     s = !n.tour && !!H.two && !n.cup && !n.day,
     r = n.wx ?? H.wx,
-    o = r == 4 ? Math.floor(Math.random() * 4) : r,
+    o = r == 4 ? [0, 1, 2, 3, 5, 6][Math.floor(Math.random() * 6)] : n.tour && !r ? 6 : r,
     a = s && e == 3 ? 0 : e,
     l = [],
     rivals = pickRivals(rating(mine()) * [0.9, 0.97, 1.03][i], n.day),
@@ -12573,7 +12810,7 @@ W("#lf").onclick = () => {
   ((Dt.fair = H.fair = Dt.fair ? 0 : 1), fe(), ce.send("hi", $i()), vs());
 };
 W("#lw").onclick = () => {
-  (Dt.gm === 4 ? (Dt.laps = Dt.laps === 2 ? 1 : 2) : (Dt.wx = H.wx = (Dt.wx + 1) % 5), fe(), ce.send("hi", $i()), vs());
+  (Dt.gm === 4 ? (Dt.laps = Dt.laps === 2 ? 1 : 2) : (Dt.wx = H.wx = (Dt.wx + 1) % 7), fe(), ce.send("hi", $i()), vs());
 };
 W("#lg").onclick = () => {
   ((Dt.gm = (Dt.gm + 1) % 5), Dt.gm < 4 ? (H.gm = Dt.gm) : ((Dt.track %= 3), (Dt.laps = 1)), fe(), ce.send("hi", $i()), vs());
@@ -12706,7 +12943,7 @@ ce.on = (n, t, e) => {
         lk: Go(e.lk),
         u: cleanUp(e.u),
         f: e.f === 0 ? 0 : 1,
-        w: Jn(e.w, 4) ? e.w : 0,
+        w: Jn(e.w, 6) ? e.w : 0,
         b: e.b ? 1 : 0,
         tr: Jn(e.tr, Fe.length - 1) ? e.tr : -1,
         l: Jn(e.l, 5) ? e.l : 2,
@@ -12721,7 +12958,7 @@ ce.on = (n, t, e) => {
       en == "menu" &&
       Jn(e.track, Fe.length - 1) &&
       (e.m == null || Jn(e.m, 4)) &&
-      (e.w == null || Jn(e.w, 3)) &&
+      (e.w == null || Jn(e.w, 6)) &&
       Jn(e.laps, 5) &&
       e.laps > 0 &&
       Array.isArray(e.pl) &&

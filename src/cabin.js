@@ -197,7 +197,7 @@ void main(){vec2 p=vec2(u.x*asp,u.y);vec2 A=vec2(asp*.40,-.03),B=vec2(asp*.86,-.
     u.on.value += ((wet ? 1 : 0) * (Qe[F.id].k === 2 ? 0.55 : 1) - u.on.value) * Math.min(1, (dt || 0) * 2);
     u.sn.value = snow ? 1 : 0;
     u.v.value = Math.max(0, F.vf);
-    u.li.value = ne.T.night ? 0.3 : 0.85;
+    u.li.value = Wt(0.85, 0.3, Math.max(ne.T.night ? 1 : 0, nightK));
     u.wp.value = wet ? u.wp.value + dt * Lt(0.85 + F.vf / 60, 0.85, 1.35) : u.wp.value % 1.45 > 0.04 ? u.wp.value + dt : 0;
     set.glass.visible = u.on.value > 0.01;
     const q = quality();
@@ -211,7 +211,13 @@ void main(){vec2 p=vec2(u.x*asp,u.y);vec2 A=vec2(asp*.40,-.03),B=vec2(asp*.86,-.
     if (en !== "race") return;
     const blink = (performance.now() / 380) % 2 < 1;
     for (const c of Oi()) {
-      const s = c.mesh.userData.sig;
+      const u = c.mesh.userData;
+      if (Math.abs((u.lampK ?? -1) - lampK) > 0.01) {
+        u.lampK = lampK;
+        u.night = lampK > 0.5;
+        for (const p of u.beams) (p.scale.setScalar(Wt(0.29, 0.89, lampK)), (p.material.opacity = Wt(0.14, 0.68, lampK)));
+      }
+      const s = u.sig;
       if (!s) continue;
       const still = I.go && !c.fin && !c.out && Math.abs(c.vf) < 0.7;
       c.still = still ? (c.still || 0) + dt : 0;
