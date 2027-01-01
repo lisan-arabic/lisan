@@ -62,9 +62,9 @@ function bigCore(buf) {
   for (const l of lakes) mark("l", l, l.x, l.z, l.r + 220);
   for (const s of info.sites) mark("s", s, s.x, s.z, s.r + 26);
   // ---------- дорога в точке: q.d до края полотна, q.y высота, q.i точка, q.bd и q.by мост
-  const q = { d: 1e3, y: 0, i: -1, k: 0, bd: 1e3, by: 0 };
+  const q = { d: 1e3, h: 1e3, y: 0, i: -1, k: 0, bd: 1e3, by: 0 };
   function road(x, z) {
-    q.d = q.bd = 1e3; q.i = -1;
+    q.d = q.h = q.bd = 1e3; q.i = -1;
     const cx = Math.floor((x + S) / C), cz = Math.floor((z + S) / C);
     if (cx < 0 || cz < 0 || cx >= G || cz >= G) return q;
     let w = 0, h = 0, best = 1e9;
@@ -78,6 +78,7 @@ function bigCore(buf) {
       if (d2 < best) ((best = d2), (q.i = i), (q.k = pk[i]));
       if (pf[i] & pf[i + 1] & 1) { if (e2 < q.bd) ((q.bd = e2), (q.by = y)); continue; }
       if (e2 < q.d) q.d = e2;
+      if (e2 < q.h && pk[i] !== 4) q.h = e2;
       const v = 1 / (d2 + 0.3) ** 2;
       w += v; h += v * y;
     }
@@ -180,10 +181,10 @@ function bigCore(buf) {
         const x = x0 + (a - 1) * c, z = z0 + (b - 1) * c;
         let y = (h[b * W + a] = ground(x, z));
         if (!a || !b || a > n || b > n) continue;
-        const e = (b - 1) * n + a - 1, hard = q.k !== 4;
+        const e = (b - 1) * n + a - 1;
         ra[e * 2] = Math.min(60, q.d) + 8;
         ra[e * 2 + 1] = wood(x, z, y);
-        if (hard && q.d < (L ? c * 0.8 : 2.8)) y = L ? Math.min(y, q.y - tuck) : y - tuck;
+        if (q.h < (L ? c * 0.8 : 2.8)) y = L ? Math.min(y, q.y - tuck) : y - tuck;
         pos[e * 3] = (a - 1) * c - H; pos[e * 3 + 1] = y; pos[e * 3 + 2] = (b - 1) * c - H;
         y < lo && (lo = y); y > hi && (hi = y);
       }
@@ -405,15 +406,15 @@ var Big = class {
   }
   gh(x, z) { return this.grid(x, z); }
   h(x, z, y) {
-    const q = this.c.road(x, z), d = q.d, ry = q.y + 0.035;
+    const q = this.c.road(x, z), d = q.h, ry = q.y + 0.035;
     if (q.bd < 2.2 && (y === undefined || y > q.by - 2.4)) return q.by + 0.035;
-    if (d < 2 && q.k !== 4) return ry;
+    if (d < 2) return ry;
     const g = this.grid(x, z);
-    return d < 3.4 && q.k !== 4 ? Wt(ry, g, (d - 2) / 1.4) : g;
+    return d < 3.4 ? Wt(ry, g, (d - 2) / 1.4) : g;
   }
   dist(x, z) { const q = this.c.road(x, z); return Math.min(q.d, q.bd) + 8; }
   // твёрдое покрытие: асфальт дорог и городская площадь
-  urban44(x, z) { const q = this.c.road(x, z); if ((q.d < 0.4 && q.k !== 4) || q.bd < 0.4) return !0; for (const p of this.props.values()) if (p.urban44?.(x, z)) return !0; return !1; }
+  urban44(x, z) { const q = this.c.road(x, z); if (q.h < 0.4 || q.bd < 0.4) return !0; for (const p of this.props.values()) if (p.urban44?.(x, z)) return !0; return !1; }
   waterAt(x, z) { return this.c.water(x, z); }
   onBr() { return -1; }
   altAt() { return null; }
@@ -561,7 +562,7 @@ var Big = class {
     this.sectorStep(a, b, hurry);
     this.siteStep(a, hurry);
     const night = Math.max(lampK, 0);
-    this.mat.night.value = night * 1.5;
+    this.mat.night.value = night * 0.62;
     for (const q of this.lods) { let d = Math.hypot(q.x - a.x, q.z - a.z); b && (d = Math.min(d, Math.hypot(q.x - b.x, q.z - b.z))); q.m.visible = d - q.r < q.f * 1.2 && (!q.n || d >= q.n); }
   }
   // начальное место: прямой участок у квартала «Каменград»
@@ -629,7 +630,15 @@ var Big = class {
         if (!hurry) break;
       } else if (p && d > 900) {
         this.group.remove(p.group);
-        p.group.traverse((o) => { o.isInstancedMesh ? o.dispose() : o.isMesh && o.geometry.dispose(); });
+        p.group.traverse((o) => {
+          if (o.isInstancedMesh) o.dispose();
+          if (!o.isMesh) return;
+          o.geometry !== this.mat.tree[0] && o.geometry.dispose();
+          const m = o.material;
+          if (m === this.mat.glow) return;
+          m.map && !Object.values(mountainMaps).includes(m.map) && m.map.dispose();
+          m.dispose();
+        });
         for (const o of p.list) this.unput(o);
         this.lods = this.lods.filter((q) => q.own !== p);
         if (p === this.city) ((this.city = null), (this.movers = this.cars || []));
@@ -731,9 +740,13 @@ var Big = class {
     }
   }
   dispose() {
+    for (const a of this.auto || []) (this.group.remove(a.car.mesh), releaseVehicle(a.car.mesh));
     for (const s of this.sectors.values()) this.freeSector(s);
     for (const n of [...this.nodes.values()]) n.g && this.drop(n);
     Tl.prototype.dispose.call(this);
+    const m = this.mat;
+    for (const g of [m.tree[0], m.bush[0], m.rock[0], m.houseGeo, m.houseFar, ...Object.values(this.kit || {})]) g.dispose();
+    for (const t of [m.ground, m.road, m.roadFar, m.water, m.tree[1], m.bush[1], m.rock[1], m.steel, m.house, m.glow]) t.dispose();
     this.nodes.clear(); this.sectors.clear(); this.props.clear(); this.ready.length = 0; this.dead = 1;
   }
 };
@@ -924,7 +937,7 @@ function bigNav(c, car, w, h) {
 let bigMap = null;
 function bigPaint() {
   if (bigMap) return bigMap;
-  const c = BigData.core(), n = 1024, m = document.createElement("canvas"), q = (m.width = m.height = n, m.getContext("2d")), im = q.createImageData(n, n), N = c.N, B = c.base, at = (x, z) => { const u = Lt(x, 0, N - 1.001), v = Lt(z, 0, N - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i; return (B[k] * (1 - a) + B[k + 1] * a) * (1 - b) + (B[k + N] * (1 - a) + B[k + N + 1] * a) * b; };
+  const c = BigData.core(), n = 720, m = document.createElement("canvas"), q = (m.width = m.height = n, m.getContext("2d")), im = q.createImageData(n, n), N = c.N, B = c.base, at = (x, z) => { const u = Lt(x, 0, N - 1.001), v = Lt(z, 0, N - 1.001), i = u | 0, j = v | 0, a = u - i, b = v - j, k = j * N + i; return (B[k] * (1 - a) + B[k + 1] * a) * (1 - b) + (B[k + N] * (1 - a) + B[k + N + 1] * a) * b; };
   const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const u = (1 - (i + 0.5) / n) * (N - 1), v = (1 - (j + 0.5) / n) * (N - 1), h = at(u, v), sx = at(u - 0.7, v) - at(u + 0.7, v), sz = at(u, v - 0.7) - at(u, v + 0.7), X = u * c.D - 8000, Z = v * c.D - 8000;
@@ -957,7 +970,7 @@ function bigRoads(q, mx, my, k) {
   q.lineJoin = q.lineCap = "round";
   for (const pass of [0, 1])
     for (const kind of [4, 3, 2, 1, 0]) {
-      if (kind === 2 && k < 0.028) { if (pass) continue; }
+      if (kind === 2 && k < 0.028 && !pass) continue;
       q.beginPath();
       for (const r of c.roads) { if (r.k !== kind) continue; for (let i = 0; ; i += st) { const e = r.i0 + Math.min(i, r.n - 1); q[i ? "lineTo" : "moveTo"](mx(c.px[e]), my(c.pz[e])); if (i >= r.n - 1) break; } }
       const w = Math.max([2.6, 2, 1.3, 1.6, 1][kind], c.HW[kind] * 2 * k) + near;

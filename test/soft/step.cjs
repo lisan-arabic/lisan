@@ -1,0 +1,5 @@
+const { boot } = require('./run.cjs');
+(async()=>{const q=await boot(process.argv[2],{ls:{gq:1,ver:99,hn:9,steer23:1,car:10,own:[10],k38:1,gas48:1,traffic44:false},w:800,h:370}),g=q.g;g.R.render=()=>{};q.W('#big48').click();await q.wait(700);const W=g.world,c=W.c,L=[];
+for(let i=-7000;i<7000;i+=250)for(let z=-6800;z<6800;z+=37){const e=Math.abs(W.h(i-.01,z)-W.h(i+.01,z));if(e>.05){const r=c.road(i,z);L.push([e.toFixed(2),i,z,'d',r.d.toFixed(1),'bd',r.bd.toFixed(1),'k',r.k,'grid',W.grid(i,z).toFixed(2),'ry',r.y.toFixed(2)].join(' '))}}console.log(L.length,L.slice(0,8));
+// вдоль краёв всех дорог: ступенька при съезде
+let w=0,n=0,B=[];for(let i=3;i<c.M;i+=5)for(const s of[1,-1]){let p=null;for(let o=-1;o<9;o+=.25){const x=c.px[i]-c.tz[i]*s*(c.HW[c.pk[i]]+o),z=c.pz[i]+c.tx[i]*s*(c.HW[c.pk[i]]+o),y=W.h(x,z,c.py[i]);if(p!==null&&Math.abs(y-p)>.34){n++;if(Math.abs(y-p)>w){w=Math.abs(y-p)}if(B.length<6&&!(c.pf[i]&1))B.push([x|0,z|0,o,(y-p).toFixed(2),c.pk[i],c.pe[i]|0].join(' '))}p=y}}console.log('съезды: ступенек больше 34 см на 25 см',n,'худшая',w.toFixed(2),B);process.exit(0)})()

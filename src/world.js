@@ -250,7 +250,7 @@ function places33(w) {
       };
       const grove=[];function plant(x,z,size){let [X,Z]=out(x,z);grove.push([X,s.base+.34,Z,size,rnd()*6])}
       const stone="#bcb1a2", slate="#394455", bronze="#945740", dark="#273642", gold="#ffdd98";
-      parts.push(pad(12,50,s.off));
+      parts.push(pad(12,50,w.big?s.off-8.6:s.off));
       w.streets43=[];
       function street(a,b,c,d){let r=[],n=Math.ceil(Math.hypot(c-a,d-b)/3);for(let i=0;i<=n;i++)r.push(out(Wt(a,c,i/n),Wt(b,d,i/n)));w.streets43.push(r)}
       street(0,s.off,0,18);
@@ -385,7 +385,7 @@ function places33(w) {
         for(const z of [-18,18])for(let j=-4;j<=4;j++)box(i+j,.063,z-6,.52,.015,2.3,line);
       }
       for(const d of [-1,1])for(let i=0;i<3;i++)lamp(d*5.4,54+i*9);
-      sign("КАВКАЗ-СИТИ",dark,gold,0,5.35,53,12,1.5);
+      sign((s.name||"Кавказ-Сити").toUpperCase(),dark,gold,0,5.35,53,12,1.5);
       for(let d of [-1,1])box(5.6*d,2.4,53,.23,5,.23,slate);
       sign("ГАЛЕРЕЯ",slate,gold,0,3.56,-29,8,.94);
       sign("СТАРЫЙ ГОРОД",slate,gold,0,4,4.7,6,.95);
