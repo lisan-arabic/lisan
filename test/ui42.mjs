@@ -1,0 +1,10 @@
+// снимки всех экранов: node test/ui42.mjs файл ширина высота папка
+import {open} from './lib.mjs';import fs from 'fs';
+const [,,F,w='873',h='393',D='/tmp/u42']=process.argv;fs.mkdirSync(D,{recursive:true});
+const {b,p,er}=await open(F,JSON.stringify({gq:2,ver:99,hn:9,name:'Джабраил',pts:4300,own:[0,8,10],car:+(process.env.CAR||8),k38:1,pt:{8:{b:'#3b4046',bk:1}},ctl:{st:0}}),{width:+w,height:+h},{hasTouch:true,isMobile:true,deviceScaleFactor:1.5});
+const run=k=>p.evaluate(k=>{const g=__g,rr=g.R.render.bind(g.R);g.R.render=()=>{};for(let i=0;i<k;i++)g.step(1/30);g.R.render=rr;g.step(1/30)},k),c=s=>p.evaluate(s=>document.querySelector(s).click(),s);let n=0;
+const sh=async(t,k=30)=>{await run(k);await p.waitForTimeout(900);await p.screenshot({path:`${D}/${n++}-${t}.png`});
+ const bad=await p.evaluate(()=>{const V=[innerWidth,innerHeight],o=[];document.querySelectorAll('button,h2,.chip,#cn').forEach(e=>{const r=e.getBoundingClientRect();if(r.width&&getComputedStyle(e).visibility!='hidden'&&(r.left<-2||r.right>V[0]+2)&&!e.closest('#heroTools'))o.push(e.id||e.textContent.slice(0,14))});return o});bad.length&&console.log(t,'за краем:',bad.join(', '))};
+await p.evaluate(()=>{window.__hour=10;__hall.bake()});await sh('menu');await c('#gar');await sh('osmotr');if(!process.env.FAST){await c('#bar42 button:nth-child(3)');await sh('detali')}else if(+w<+h){await sh('x')}await c('#bar42 button:nth-child(6)');await sh('vid');await c('#bar42 button:nth-child(7)');await sh('kraska');await c('.back37');await c("#bar42 button");if(process.env.FAST){await b.close();process.exit()}await c("#cti");await sh('nastroyki');await c('#stb button:nth-child(2)');await sh('upravlenie',2);await c('#cbk');await c('#su');await sh('zaezd');await c('#setup .back');await c('#on');await sh('onlayn');await c('#online .back');
+await p.evaluate(()=>{const g=__g;g.R.render=(r=>{g.rr=r;return ()=>{}})(g.R.render.bind(g.R));g.offline({track:0,gm:0,laps:3,wx:0});for(let i=0;i<1500&&!g.race.go;i++)g.step(1/60);g.keys.add('g');for(let i=0;i<200;i++)g.step(1/60);g.R.render=g.rr});await sh('gonka',2);
+console.log(er.filter(e=>!/resource|ERR_/.test(e)).slice(0,3));await b.close();

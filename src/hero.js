@@ -459,8 +459,10 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
     u.heroM = M;
     return c;
   }
+  const pivots = (id) => CARS[id]?.piv;
   const want = { doorL: 0, doorR: 0, hood: 0, hatch: 0 };
   function tick(dt) {
+    Ui42.frame();
     const u = Nn?.userData;
     if (en === "menu") {
       const key = (u?.isHero ? 1 : 0) + "" + W("#garage").hidden + Object.values(want) + lights;
@@ -536,6 +538,6 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
     };
   const shut = () => (Object.keys(want).forEach((k) => (want[k] = 0)), (lights = 0));
   let was = null;
-  return { load, dress, tick, sync, shut, want, ready, has: (id) => id in BIN, set garage(v) { garage = v; } };
+  return { load, pivots, dress, tick, sync, shut, want, ready, has: (id) => id in BIN, set garage(v) { garage = v; } };
 })();
 window.__hero = Hero;

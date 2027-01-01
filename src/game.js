@@ -10899,7 +10899,7 @@ function vM(n) {
     Lu += live ? n * 0.035 * Math.cos(menuTime * 0.16) : n * 0.095;
   const wide = fn / Ve > 1.15,
     spray = document.body.classList.contains("spray"),
-    sidebar = wide && !lobby ? (spray ? -Math.min(300, fn * 0.36) : Math.min(400, fn * 0.46)) : 0,
+    sidebar = wide && !lobby ? (spray ? -Math.min(300, fn * 0.36) : Ui42.wide ? 0 : Math.min(372, fn * 0.44)) : 0,
     model = Nn.userData.modelIndex,
     zoom = [1.025, 1.17, 0.98, 0.99, 1.34, 1.43, 0.92, 0.98, 1, 0.92, 0.92][model],
     swoop = hs ? 0 : Math.exp(-menuTime * 2.1),
@@ -12174,7 +12174,7 @@ function ln() {
       s = W("#go"),
       r = Qe[H.car].cost;
     ((s.textContent = i
-      ? "Выехать"
+      ? "Начать заезд"
       : H.pts >= r
         ? "\u041A\u0443\u043F\u0438\u0442\u044C \u0437\u0430 " + We(r)
         : "\u041D\u0443\u0436\u043D\u043E " + We(r)),
@@ -13482,9 +13482,9 @@ function df() {
       Math.round(Yr) +
       " \u043A\u0430\u0434\u0440\u043E\u0432 \u0432 \u0441\u0435\u043A\u0443\u043D\u0434\u0443, \u043A\u0430\u0440\u0442\u0438\u043D\u043A\u0430: " +
       [
-        "\u0431\u044B\u0441\u0442\u0440\u0430\u044F",
-        "\u0441\u0440\u0435\u0434\u043D\u044F\u044F",
-        "\u043A\u0440\u0430\u0441\u0438\u0432\u0430\u044F",
+        "производительность",
+        "баланс",
+        "высокое качество",
       ][Ee] +
       (ku
         ? ". \u0412\u0438\u0434\u0435\u043E\u043A\u0430\u0440\u0442\u0430: " +
