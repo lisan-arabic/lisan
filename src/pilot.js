@@ -1,15 +1,16 @@
 // ---------- Водитель 47: вид газа, педаль с силой, P R N D, ручник, круиз, ограничитель, парковка, осмотр пальцем.
 const Pilot = (() => {
-  let press = null, ga = 0, sel = "D", cruise = 0, park = 0, held = 0, armed = 0, look = 0, lookId = null, lookX = 0, lookBack = 0;
+  let press = null, ga = 0, sel = "D", cruise = 0, park = 0, held = 0, armed = 0, look = 0, lookId = null, lookX = 0, lookBack = 0, foot = 0, open = 0, rear = 0, cut = 0;
   const KMH = 1 / 3.6, LIM = [0, 60, 90, 120], free = () => !!I?.tour,
     // 0 сам, 1 педаль, 2 педаль с силой, 3 помощник
-    mode = () => (free() ? Zt.gasc : Zt.gas), pedal = () => mode() > 0, lever = () => free() && pedal() && !Zt.td && Zt.rev === 1 && !Ot;
+    mode = () => (free() ? Zt.gasc : Zt.gas), pedal = () => mode() > 0, lever = () => pedal() && !Zt.td && Zt.rev === 1 && !Ot && I?.gm !== 4, ORDER = "PRND";
   const strip = W("#prnd"), say = (t) => jn(t, 1.4);
-  function reset(all) { press = null; ga = 0; lookId = null; if (all) { sel = "D"; cruise = park = held = armed = look = 0; } paint(); }
+  function reset(all) { press = null; ga = foot = 0; lookId = null; if (all) { sel = "D"; cruise = park = held = armed = look = 0; } paint(); }
   function paint() {
-    strip.hidden = !lever();
+    strip.hidden = !lever() || Zt.gb === 1;
+    strip.classList.toggle("open", open > 0 || !F || Math.abs(F.vf) < 3.4);
     for (const b of strip.children) b.setAttribute("aria-pressed", String(b.textContent === sel));
-    W("#hbk").hidden = !(free() && !Zt.td && ti);
+    W("#hbk").hidden = !(!Zt.td && ti);
     W("#sp").classList.toggle("cr", !!cruise);
     pe("#crs47", cruise ? "круиз " + Math.round(cruise * 3.6) : park ? "парковка" : "");
     const q = W("#qk47");
@@ -26,7 +27,21 @@ const Pilot = (() => {
     sel = k; cruise = 0; held = k === "P" ? 1 : 0;
     ms.tap?.(); navigator.vibrate?.(12); paint();
   }
-  for (const b of strip.children) b.onclick = () => shift(b.textContent);
+  // рычаг: на ходу видна только выбранная буква, касание раскрывает остальные
+  function lever48(b) {
+    if (!b) return;
+    if (!strip.classList.contains("open") && b.textContent === sel) { open = 2.6; return paint(); }
+    shift(b.textContent); open = Math.min(open, 0.5);
+  }
+  // шаг передачи: «+» и «−», клавиши, геймпад. В автомате двигает P R N D, в ручном R, N, 1…5
+  function gear(d) {
+    if (!F) return;
+    if (!lever()) return void (F.wantG = d);
+    if (Zt.gb !== 1) return shift(ORDER[Lt(ORDER.indexOf(sel) + d, 0, 3)]);
+    if (sel === "D" && (d > 0 || (F.gear || 1) > 1)) return void (F.wantG = d);
+    shift("RND"[Lt("RND".indexOf(sel) + d, 0, 2)]);
+  }
+  const label = () => (!lever() ? (F.vf < -0.6 ? "R" : String(F.gear || 1)) : sel !== "D" ? sel : Zt.gb === 1 ? String(F.gear || 1) : "D" + (F.gear || 1));
   function setCruise(on) { cruise = on && F && F.vf > 20 * KMH ? F.vf : 0; if (on && !cruise) say("Круиз работает от 20 км/ч"); paint(); }
   W("#sp").addEventListener("click", () => free() && en === "race" && setCruise(!cruise));
   { const [a, c, p, l] = W("#qk47").children;
@@ -50,8 +65,10 @@ const Pilot = (() => {
   }
   function apply(t, n, gas, pad) {
     const m = mode(), up = [1.5, 3.4, 30][Zt.gs], K = t;
-    K.ba = K.b ? (pad?.b || [0.55, 0.78, 1][Zt.bs]) : 1;
-    K.ga = 1; K.rv = 0; K.nr = 0; K.hold = 0; K.pk = 0;
+    // нога давит на тормоз за четверть секунды, а не мгновенно
+    foot = K.b ? Math.min(1, Math.max(foot, 0.3) + n * 3.2) : 0;
+    K.ba = K.b ? (pad?.b || [0.5, 0.75, 1][Zt.bs] * foot) : 1;
+    K.ga = 1; K.nu = K.rev = 0; K.rv = 0; K.nr = 0; K.hold = 0; K.pk = 0;
     K.hb = Jr("k") ? 1 : 0;
     if (Zt.td || Ot || !free() && !pedal()) return;
     let want = m === 2 && press !== null ? Math.pow(press, [1.7, 1.25, 0.9][Zt.gs]) : pad?.g ? pad.g : gas ? 1 : 0;
@@ -76,7 +93,7 @@ const Pilot = (() => {
     if (lever()) {
       K.nr = 1;
       if (sel === "R" && K.g) ((K.rv = 1), (K.g = 0), (K.n = 0));
-      if (sel === "N" || sel === "P") K.g = K.n = 0;
+      if (sel === "N" || sel === "P") ((K.nu = 1), (K.rev = ga), (K.g = K.n = 0));
       // держит машину после остановки, пока снова не нажат газ
       if ((K.b || K.hb) && Math.abs(v) < 0.5) held = Zt.ha || K.hb || K.b ? 1 : 0;
       if (K.g || K.rv) held = 0;
@@ -86,9 +103,9 @@ const Pilot = (() => {
     paintSoon(n);
   }
   let pt = 0;
-  const paintSoon = (n) => { (pt -= n) < 0 && ((pt = 0.25), pe("#crs47", cruise ? "круиз " + Math.round(cruise * 3.6) : park ? "парковка" : "")); };
+  const paintSoon = (n) => { (open = Math.max(0, open - n)); (pt -= n) < 0 && ((pt = 0.25), strip.hidden || strip.classList.toggle("open", open > 0 || Math.abs(F.vf) < 3.4), pe("#crs47", cruise ? "круиз " + Math.round(cruise * 3.6) : park ? "парковка" : "")); };
   // осмотр: палец по свободному месту справа поворачивает камеру
-  addEventListener("pointermove", (ev) => { if (ev.pointerId !== lookId) return; const x = um(ev); look = Lt(look - (x - lookX) * 0.0075, -2.7, 2.7); lookX = x; lookBack = 0; });
+  addEventListener("pointermove", (ev) => { if (ev.pointerId !== lookId) return; const x = um(ev); look = Lt(look - (x - lookX) * [0.0045, 0.0075, 0.012][Zt.cs], -3.1, 3.1); lookX = x; lookBack = 0; });
   for (const k of ["pointerup", "pointercancel"]) addEventListener(k, (ev) => { if (ev.pointerId === lookId) ((lookId = null), (lookBack = 0.9)); [...gs.values()].includes("g") || lift(); });
   document.addEventListener("visibilitychange", () => { if (document.hidden) { gs.clear(); Ks.clear(); on = null; Vi = 0; cruise = 0; reset(); rf(); tc(); } });
   addEventListener("blur", () => { cruise = 0; reset(); });
@@ -96,8 +113,13 @@ const Pilot = (() => {
     mode, pedal, lever, apply, force, reset, paint, shift,
     sticky: (id) => mode() === 2 && gs.get(id) === "g",
     grab(ev) { if (en !== "race" || lookId !== null || !F) return; lookId = ev.pointerId; lookX = um(ev); },
-    look(n) { if (lookId === null && look) { if ((lookBack -= n) < 0) { look *= Math.exp(-5 * n); Math.abs(look) < 0.01 && (look = 0); } } return look; },
-    get state() { return { sel, cruise, park, held, ga, press, look }; },
+    lever48, gear, label,
+    // удержал «назад»: камера впереди машины и смотрит назад; кадр меняется сразу
+    back: () => { const b = !!Jr("w") || !!(!Ot && $u()?.buttons[11]?.pressed); b !== !!rear && ((rear = b ? 1 : 0), (cut = 1)); return b; },
+    jump: () => { const c = cut; cut = 0; return c; },
+    home() { sel = "D"; held = cruise = 0; paint(); },
+    look(n) { if (this.back()) return Math.PI; if (lookId === null && look) { if ((lookBack -= n) < 0) { look *= Math.exp(-5 * n); Math.abs(look) < 0.01 && (look = 0); } } return look; },
+    get state() { return { foot, sel, cruise, park, held, ga, press, look }; },
   };
 })();
 window.__pilot = Pilot;

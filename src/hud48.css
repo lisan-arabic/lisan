@@ -1,0 +1,40 @@
+
+/* 48: компактные прозрачные педали, рычаг, приборы дугой */
+html body.touch #pad { --g: #0b0e1338; }
+html body.touch #pad .ped1, html body.touch #pad .rb48, html body.touch #pad #nit, html body.touch #pad > b.gb { border: 1.5px solid #ffffff66; background: var(--g); box-shadow: none; color: #fff; -webkit-tap-highlight-color: transparent; }
+html body.touch #pad #gs { width: calc(66px * var(--k)); height: calc(108px * var(--k)) !important; right: calc(16px + var(--sr)); bottom: calc(14px + var(--sb)); border-radius: 12px; background: #ffffff1f; border-color: #ffffffa6; }
+html body.touch #pad #bk { width: calc(80px * var(--k)); height: calc(70px * var(--k)) !important; right: calc(16px + 78px * var(--k) + var(--sr)); bottom: calc(14px + var(--sb)); border-radius: 12px; }
+html body.touch #pad .ped1 span { font-size: calc(12.5px * var(--k)); font-weight: 600; opacity: .92; }
+html body.touch #pad .ped1.on, html body.touch #pad .rb48.on, html body.touch #pad > b.gb.on { background: #ffffff70; color: #0b0e13; }
+html body.touch #pad #bk.on { background: #e0202f8c; border-color: #ff8a94; color: #fff; }
+html body.touch #pad .rb48, html body.touch #pad > b.gb, html body.touch #pad #nit { --w: 48px; width: calc(48px * var(--k)) !important; height: calc(48px * var(--k)) !important; border-radius: 50%; display: grid; place-items: center; padding: 0; }
+html body.touch #pad .rb48 svg { width: 56%; height: 56%; }
+html body.touch #pad #nit { right: calc(16px + 9px * var(--k) + var(--sr)) !important; bottom: calc(26px + 108px * var(--k) + var(--sb)) !important; left: auto; opacity: .62; }
+html body.touch #pad #nit.rdy { opacity: 1; }
+html body.touch #pad #nit span { display: none; } html body.touch #pad #nit svg { width: 50% !important; height: 50% !important; }
+html body.touch #pad #nit::before { display: block !important; content: ""; position: absolute; inset: -5px; border-radius: 50%; background: conic-gradient(#9be0ff var(--n, 0%), #ffffff24 0) !important; -webkit-mask: radial-gradient(closest-side, #0000 calc(100% - 4px), #000 calc(100% - 3px)); mask: radial-gradient(closest-side, #0000 calc(100% - 4px), #000 calc(100% - 3px)); }
+html body.touch #pad #hbk { right: calc(16px + 94px * var(--k) + var(--sr)); bottom: calc(26px + 70px * var(--k) + var(--sb)); }
+html body.touch #pad #hbk.on { background: #e0202f9e; color: #fff; }
+html body.touch #pad #rvw { --w: 44px; width: 44px !important; height: 44px !important; right: calc(66px + var(--sr)); top: calc(14px + var(--st)); bottom: auto; }
+html body.touch #pad #gup { right: calc(28px + 158px * var(--k) + var(--sr)); bottom: calc(24px + 48px * var(--k) + var(--sb)); left: auto; }
+html body.touch #pad #gdn { right: calc(28px + 158px * var(--k) + var(--sr)); bottom: calc(14px + var(--sb)); left: auto; }
+html body.touch #pad #prnd { top: auto; right: calc(28px + 158px * var(--k) + var(--sr)); bottom: calc(14px + var(--sb)); width: 44px; height: auto; display: flex; flex-direction: column; border-radius: 10px; border: 1.5px solid #ffffff4d; background: #0b0e1357; overflow: hidden; place-items: stretch; }
+html body.touch #pad #prnd[hidden] { display: none !important; }
+html body.touch #pad #prnd button { width: 100%; height: 42px; min-height: 0; padding: 0; font-size: 15px; color: #e6ebf0b8; pointer-events: auto; touch-action: none; }
+html body.touch #pad #prnd button[aria-pressed="true"] { background: #f2f5f8d9; color: #0b0e13; }
+html body.touch #pad #prnd:not(.open) button:not([aria-pressed="true"]) { display: none; }
+html body.touch.lefty #pad #gs { right: auto; left: calc(16px + var(--sl)); }
+html body.touch.lefty #pad #bk { right: auto; left: calc(16px + 78px * var(--k) + var(--sl)); }
+html body.touch.lefty #pad #nit { right: auto !important; left: calc(16px + 9px * var(--k) + var(--sl)) !important; }
+html body.touch.lefty #pad #hbk { right: auto; left: calc(16px + 94px * var(--k) + var(--sl)); }
+html body.touch.lefty #pad #gup, html body.touch.lefty #pad #gdn, html body.touch.lefty #pad #prnd { right: auto; left: calc(28px + 158px * var(--k) + var(--sl)); }
+html body.touch:not(.ped) #pad #bk { right: calc(16px + var(--sr)); } html body.touch.lefty:not(.ped) #pad #bk { right: auto; left: calc(16px + var(--sl)); }
+html body #sp { width: 124px; height: 100px; padding: 0; bottom: calc(6px + var(--sb)); }
+#dial48 { position: absolute; left: 2px; top: 0; width: 120px; height: 100px; fill: none; stroke-linecap: round; }
+#dial48 .t { stroke: #ffffff2e; stroke-width: 4; } #dial48 .r { stroke: #ff3547a6; stroke-width: 4; } #dial48 .n { stroke-width: 2.5; }
+#dial48 #tach { stroke: #fff; stroke-width: 4; stroke-dasharray: 100 200; background: none; } #sp.red48 #tach { stroke: #ff3547; }
+#dial48 #nb { stroke: #7fd3ff; stroke-width: 2.5; stroke-dasharray: 100 200; background: none; }
+html body #sp #kmh { display: block; font-size: 32px; font-weight: 300; padding-top: 35px; line-height: 1; } html body #sp small { font-size: 10.5px; opacity: .75; }
+html body #sp #gear { position: absolute; left: 0; right: 0; top: 19px; margin: 0; font-size: 13.5px; } html body #sp #aid { position: absolute; left: 0; right: 0; bottom: 4px; font-size: 11px; font-style: normal; font-weight: 700; color: #ffd27a; }
+html body #sp #crs47 { position: absolute; left: -30px; right: -30px; bottom: 100%; font-style: normal; } html body #sp #hpb { position: absolute; left: -20px; right: -20px; bottom: -3px; }
+html body.edit #pad #prnd, html body.edit #pad .rb48 { outline: 2px dashed #fff; outline-offset: 3px; }

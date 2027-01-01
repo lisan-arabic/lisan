@@ -7299,49 +7299,55 @@ const GEARS = [0, 0.17, 0.34, 0.54, 0.76, 1.2];
 const DRIVE = ["a", "a", "f", "r", "a", "a", "r", "f", "r", "r", "r"],
   DRIVES = { a: "полный", r: "задний", f: "передний" };
 const byHand = (car) => car === F && Zt.gb === 1 && !Zt.td && !Ot && !(car.fin > 0);
+// Передача g держит скорость до GEARS[g] от предельной. Обороты мотора жёстко связаны с колёсами: rpm = скорость / предел передачи.
+// Тяга на передаче: выше середины оборотов полная, на слишком высокой передаче мотор не тянет.
+function wheelPull(car, g, e) {
+  const lo = GEARS[g - 1], q = (e - lo) / (GEARS[g] - lo), turbo = 1 + car.C.tu * car.tb * Math.min(1, car.rpm * 1.3);
+  return turbo * (car.shift > 0 ? 0.35 : q >= 0 ? 0.9 + 0.3 * Math.sin(Math.PI * (0.18 + Math.min(1, q) * 0.72)) : Math.max(0.3, 1.08 * (e / lo) ** 1.3));
+}
 function gearbox(car, t) {
-  const e = Math.min(1.15, Math.abs(car.vf) / car.C.top);
-  let g = car.gear || 1;
+  const e = Math.min(1.15, Math.abs(car.vf) / car.C.top), s = car.inp, load = s.g && !s.b ? s.ga ?? 1 : 0, hand = byHand(car);
+  let g = car.gear || 1, want;
   car.limit = 0;
   car.shift = Math.max(0, (car.shift || 0) - t);
-  if (car.vf < -0.6) {
+  car.sT = Math.max(0, (car.sT || 0) - t);
+  const spin = (v, k = 16) => (car.rpm = Wt(car.rpm ?? 0.2, v, 1 - Math.exp(-k * t)));
+  if (s.nu) {
+    // нейтраль: мотор крутится сам по себе
+    car.tb = Lt((car.tb || 0) - 2.6 * t, 0, 1);
+    spin(0.2 + 0.72 * (s.rev || 0), s.rev ? 5 : 3);
+    car.gear = 1;
+    return 0;
+  }
+  if (car.vf < -0.6 || s.rv) {
     car.gear = 0;
-    car.rpm = Math.min(1, 0.3 + e * 3);
+    spin(Math.min(1, 0.24 + e * 4 + (s.rv ? 0.12 * s.ga : 0)));
     return 1;
   }
-  if (byHand(car)) {
+  if (hand) {
     const w = car.wantG || 0;
     car.wantG = 0;
     if (w > 0 && g < 5) (g++, (car.shift = car.C.shiftT * 0.7));
     // вниз не даёт, если мотор раскрутится выше предела
     else if (w < 0 && g > 1) e < GEARS[g - 1] * 1.1 ? (g--, (car.shift = 0.1)) : (car.deny = 1);
-    car.gear = g;
-    const lo = GEARS[g - 1], hi = GEARS[g],
-      q = (e - lo) / (hi - lo);
-    car.tb = Lt((car.tb || 0) + t * (car.inp.g && !car.inp.b ? 0.5 + 1.5 * (car.rpm || 0) : -2.6), 0, 1);
-    if (q > 1.06) {
-      // отсечка: мотор упёрся, дальше только следующая передача
-      car.limit = 1;
-      car.rpm = 0.97 + 0.03 * Math.sin(performance.now() / 22);
-      return -0.12 - (q - 1.06) * 2;
-    }
-    car.rpm = q >= 0 ? (g > 1 ? 0.52 + q * 0.48 : 0.25 + q * 0.75) : Math.max(0.2, (0.52 * e) / lo);
-    const turbo = 1 + car.C.tu * car.tb * Math.min(1, car.rpm * 1.3);
-    return turbo * (car.shift > 0 ? 0.35 : q >= 0 ? 0.92 + 0.3 * Math.sin(Math.PI * (0.18 + Math.min(1, q) * 0.72)) : Math.max(0.3, 1.08 * (e / lo) ** 1.3));
+  } else {
+    // под полным газом тянет до отсечки, на лёгком газу переключается раньше; в гору и при резком газе спускается
+    const up = -(car.nx * Math.sin(car.yaw) + car.nz * Math.cos(car.yaw)), k = Lt(load + Math.max(0, up) * 2.5, 0, 1);
+    if (g < 5 && e > GEARS[g] * Wt(0.66, 1.02, k) && !(car.sT > 0)) (g++, (car.shift = car.C.shiftT), (car.sT = 0.45));
+    else if (g > 1 && e < GEARS[g - 1] * Wt(0.5, 0.86, k)) { g--; car.sT = 0.45; load > 0.6 && (car.shift = 0.08); }
   }
-  if (g < 5 && e > GEARS[g] * 1.02) (g++, (car.shift = car.C.shiftT));
-  else if (g > 1 && e < GEARS[g - 1] * 0.86) g--;
   car.gear = g;
-  const r = Lt((e - GEARS[g - 1]) / (GEARS[g] - GEARS[g - 1]), 0, 1);
-  car.rpm = (g > 1 ? 0.52 : 0.25) + r * (g > 1 ? 0.48 : 0.75);
-  // Турбина раскручивается под газом и быстро сдувается без него.
-  const gas = car.inp.g && !car.inp.b;
-  car.tb = Lt((car.tb || 0) + t * (gas ? 0.5 + 1.5 * car.rpm : -2.6), 0, 1);
-  const boost = 1 + car.C.tu * car.tb * Math.min(1, car.rpm * 1.3);
-  return (
-    boost *
-    (car.shift > 0 ? 0.35 : 0.9 + 0.3 * Math.sin(Math.PI * (0.18 + r * 0.72)))
-  );
+  car.tb = Lt((car.tb || 0) + t * (load ? 0.5 + 1.5 * (car.rpm || 0) : -2.6), 0, 1);
+  want = e / GEARS[g];
+  if (hand && want > 1.03) {
+    // отсечка: мотор упёрся, дальше только следующая передача
+    car.limit = 1;
+    car.rpm = 0.97 + 0.03 * Math.sin(performance.now() / 22);
+    return -0.12 - (want - 1.03) * 2;
+  }
+  // на месте сцепление проскальзывает: обороты держит газ, а не колёса
+  spin(Lt(Math.max(want, 0.2 + 0.2 * load), 0.2, 1), car.shift > 0 ? 9 : 18);
+  return wheelPull(car, g, e);
 }
 const AIDS = { abs: 1, esp: 1, tcs: 1 };
 var Gr = new D(),
@@ -7381,6 +7387,8 @@ var Gr = new D(),
         (this.y = i.h(this.x, this.z) + 0.4),
         (this.vx = this.vy = this.vz = 0),
         (this.reverseWait = 0),
+        (this.gear = 1),
+        (this.rpm = 0.2),
         (this.yr = 0),
         (this.st = 0),
         (this.vf = 0),
@@ -7515,7 +7523,7 @@ var Gr = new D(),
           // Ведущие колёса держат не больше, чем позволяет дорога.
           ((() => {
             const hold = (drive === "a" ? 25 : drive === "r" ? 17.5 : 15.5) * e.gr * Wt(0.62, 1, onTrack) * (1 - 0.25 * Math.abs(this.st)),
-              need = i.acc * Math.max(0, pull) * 1.15 * Math.max(0, 1 - A / et);
+              need = i.acc * (s.ga ?? 1) * Math.max(0, pull) * 1.15 * Math.max(0, 1 - A / et);
             if (need > hold && A > -0.5)
               aid.tcs ? (this.aid |= 1) : (wheelspin = Math.min(1, (need / hold - 1) * 2.2 + 0.25));
           })(),
@@ -7531,9 +7539,10 @@ var Gr = new D(),
           void 0);
         if (s.b) {
           if (A > 0.14) {
-            const slip = A > 6 && 21 * i.brk * (0.55 + 0.45 * Math.abs(this.st)) > 15 * e.gr;
+            // Колёса тормозят не сильнее, чем держит дорога: сухой асфальт около 1,4 g для спортивных шин, грунт меньше.
+            const ask = 21 * i.brk * (s.ba ?? 1), hold = 14 * i.brk ** 0.5 * e.gr * traction * (1 - 0.2 * Math.abs(this.st)), slip = A > 6 && ask > hold;
             slip && (aid.abs ? (this.aid |= 2) : (lock = 1));
-            A = Math.max(0, A - 21 * i.brk * (s.ba ?? 1) * e.gr * traction * (lock ? 0.8 : 1) * t);
+            A = Math.max(0, A - Math.min(ask, hold) * (lock ? 0.8 : 1) * (driver ? Lt(0.4 + A * 0.3, 0.4, 1) : 1) * t);
             this.reverseWait = 0;
           } else if (s.nr) {
             A = Math.min(0, A + 16 * (s.ba ?? 1) * t);
@@ -7547,7 +7556,7 @@ var Gr = new D(),
         if (s.hb) A -= Math.sign(A) * Math.min(Math.abs(A), 8.5 * traction * t);
         ((A -=
           A * (i.pk === 1 ? 0.05 : Wt(0.16, 0.05, onTrack)) * t +
-          (s.g || s.b || s.rv ? 0 : Math.sign(A) * Math.min(Math.abs(A), 1.8 * t))),
+          (s.g || s.b || s.rv ? 0 : Math.sign(A) * Math.min(Math.abs(A), (driver ? 0.35 + (s.nu || A < 0 ? 0 : (0.25 + 1.7 * this.rpm) * (GEARS[1] / GEARS[this.gear || 1]) ** 0.5) + 2.2 * (1 - onTrack) : 1.8) * t))),
           A > et && (A += (et - A) * Math.min(1, t * 1.1)));
         let it = (s.b && Math.abs(this.st) > 0.4 && A > 11) || (s.hb && A > 4),
           ut = Math.abs(A),
@@ -9700,8 +9709,9 @@ var lm = {
     td: 0,
     mp: 0,
     st: 0,
-    gas: 0,
+    gas: 1,
     sen: 1,
+    cs: 1,
     as: ti ? 1 : 0,
     sz: 1,
     op: 0,
@@ -9738,6 +9748,7 @@ var lm = {
     ha: 1,
     lim: 3,
     sen: 2,
+    cs: 2,
     as: 1,
     sz: 2,
     op: 2,
@@ -9769,6 +9780,7 @@ var lm = {
     KeyQ: "d",
     KeyH: "h",
     KeyX: "k",
+    KeyB: "w",
     Escape: "p",
   },
   iM = [
@@ -9777,7 +9789,7 @@ var lm = {
     ["g", "\u0413\u0430\u0437"],
     [
       "b",
-      "\u0422\u043E\u0440\u043C\u043E\u0437, \u043D\u0430\u0437\u0430\u0434",
+      "Тормоз",
     ],
     ["n", "\u041D\u0438\u0442\u0440\u043E"],
     ["v", "\u0421\u043C\u0435\u043D\u0438\u0442\u044C \u0432\u0438\u0434"],
@@ -9785,10 +9797,11 @@ var lm = {
       "x",
       "\u0412\u0435\u0440\u043D\u0443\u0442\u044C\u0441\u044F \u043D\u0430 \u0442\u0440\u0430\u0441\u0441\u0443",
     ],
-    ["u", "Передача выше"],
-    ["d", "Передача ниже"],
+    ["u", "Передача выше, к D"],
+    ["d", "Передача ниже, к R"],
     ["h", "Аварийка"],
     ["k", "Ручник"],
+    ["w", "Взгляд назад"],
     ["p", "\u041F\u0430\u0443\u0437\u0430"],
   ],
   Zt = (H.ctl = (() => {
@@ -9800,10 +9813,12 @@ var lm = {
         let i = n.pos[e];
         Array.isArray(i) &&
           i.every(Number.isFinite) &&
-          (t.pos[e] = [Lt(i[0], 0, 1), Lt(i[1], 0, 1)]);
+          (t.pos[e] = [Lt(i[0], 0, 1), Lt(i[1], 0, 1), Lt(i[2] ?? 1, 0.6, 1.7)]);
       }
     // Стрелками неудобно: по умолчанию теперь ползунок под пальцем, выбор спрашиваем один раз.
     ti && !H.steer23 && !t.st && (t.st = 2);
+    // 48: газ только педалью. Старое «сам» снимаем один раз, вернуть можно в настройках.
+    if (H.gas48 !== 1) { H.gas48 = 1; t.gas ||= 1; t.gasc ||= 1; t.pos = {}; }
     return t;
   })());
 (!H.keys ||
@@ -9811,7 +9826,7 @@ var lm = {
   !Object.values(H.keys).includes("p")) &&
   (H.keys = { ...cm });
 // Новые клавиши добавляем и тем, у кого уже есть свои настройки.
-for (const [k, a] of [["KeyE", "u"], ["KeyQ", "d"], ["KeyH", "h"], ["KeyX", "k"]])
+for (const [k, a] of [["KeyE", "u"], ["KeyQ", "d"], ["KeyH", "h"], ["KeyX", "k"], ["KeyB", "w"]])
   Object.values(H.keys).includes(a) || H.keys[k] || (H.keys[k] = a);
 H.haz = 0;
 var sM = (n) =>
@@ -9846,7 +9861,7 @@ var sM = (n) =>
     get(n) {
       if (Ot) return Nl[n] || null;
       let t = H.keys[n];
-      return t && "lrgbnudk".includes(t) ? t : null;
+      return t && "lrgbnudkw".includes(t) ? t : null;
     },
   },
   ps = null;
@@ -9866,9 +9881,9 @@ addEventListener("keydown", (n) => {
   heldCodes.add(n.code);
   let t = H.keys[n.code];
   (Ot && (Nl[n.code] || af[n.code]) && (t = Nl[n.code]),
-    !(!t || (Ot && "lrgbnudk".includes(t) && !Nl[n.code])) &&
+    !(!t || (Ot && "lrgbnudkw".includes(t) && !Nl[n.code])) &&
       (n.preventDefault(),
-      "lrgbnudk".includes(t)
+      "lrgbnudkw".includes(t)
         ? Ks.add(t)
         : n.repeat ||
           (t == "x" && of(),
@@ -9892,6 +9907,7 @@ addEventListener("blur", () => {
     rf(),
     tc());
 });
+let edLast = null;
 var jo = W("#pad"),
   hm = (n, t) => {
     let e = null,
@@ -9938,7 +9954,7 @@ function fm(n) {
   }
   tc();
 }
-var tf = () => [0.82, 1, 1.2][Zt.sz] * (Ot ? 0.7 : 1),
+var tf = () => [0.84, 1, 1.22][Zt.sz] * (Ot ? 0.7 : 1) * Lt(Ve / 390, 0.8, 1.12),
   dm = (n) => {
     if (on && on.id === n.pointerId) return fm(n);
     if (n.type != "pointerdown" && Pilot.sticky(n.pointerId)) return Pilot.force(n);
@@ -9953,14 +9969,16 @@ jo.addEventListener("pointerdown", (n) => {
     let e = n.target.closest("#pad>*");
     if (e) {
       let [i, s] = Fp(e);
+      edLast = e;
       Kn = { b: e, id: n.pointerId, dx: n.clientX - i, dy: n.clientY - s };
     }
     return;
   }
+  if (n.target.closest("#prnd")) return Pilot.lever48(n.target.closest("button"));
   {
     // короткое касание тоже переключает передачу
     const k = hm(n.clientX, n.clientY);
-    F && (k === "u" || k === "d") && ((F.wantG = k === "u" ? 1 : -1), (F.gearKey = F.wantG));
+    F && (k === "u" || k === "d") && Pilot.gear((F.gearKey = k === "u" ? 1 : -1));
   }
   let t = oM();
   if (t && !on && Zt.st == 2) {
@@ -10007,6 +10025,7 @@ addEventListener("pointermove", (n) => {
     ((Zt.pos[r.id] = [
       Lt(i, o + 4, fn - o - 4) / fn,
       Lt(s, a + 4, Ve - a - 4) / Ve,
+      Zt.pos[r.id]?.[2] ?? 1,
     ]),
       ef());
     return;
@@ -10029,7 +10048,7 @@ function ef() {
   for (let n of jo.children) {
     let t = Zt.pos[n.id];
     n.style.cssText = t
-      ? `left:${t[0] * 100}%;top:${t[1] * 100}%;right:auto;bottom:auto;transform:translate(-50%,-50%)`
+      ? `left:${t[0] * 100}%;top:${t[1] * 100}%;right:auto;bottom:auto;transform:translate(-50%,-50%) scale(${t[2] ?? 1})`
       : "";
   }
 }
@@ -10050,6 +10069,7 @@ function js() {
     (W("#gs").hidden = !Pilot.pedal() || t),
     Pilot.paint(),
     (W("#gup").hidden = W("#gdn").hidden = Zt.gb != 1 || t),
+    (W("#rvw").hidden = !!t),
     (W("#bk span").textContent = t
       ? "\u0417\u0430\u043D\u043E\u0441"
       : "\u0422\u043E\u0440\u043C\u043E\u0437"),
@@ -10204,6 +10224,14 @@ W("#edt").onclick = () => {
 W("#edr").onclick = () => {
   ((Zt.pos = {}), fe(), ef());
 };
+for (const [id, k] of [["#edm", 0.88], ["#edp", 1.14]])
+  W(id).onclick = () => {
+    const e = edLast;
+    if (!e) return pe("#edh", "Сначала коснись кнопки");
+    const [x, y] = Fp(e), q = Zt.pos[e.id] || [(Di ? y : x) / fn, (Di ? innerWidth - x : y) / Ve, 1];
+    Zt.pos[e.id] = [q[0], q[1], Lt((q[2] ?? 1) * k, 0.6, 1.7)];
+    (fe(), ef());
+  };
 W("#edk").onclick = () => {
   ((Kn = null),
     document.body.classList.remove("edit"),
@@ -10222,7 +10250,13 @@ document.addEventListener(
   },
   { passive: !1 },
 );
-document.addEventListener("contextmenu", (n) => n.preventDefault());
+for (const q of ["touchend", "touchcancel"])
+  document.addEventListener(q, (n) => {
+    if (n.touches?.length || !gs.size && !on) return;
+    (gs.clear(), on && ((on = null), (Vi = 0), tc(), W("#jst").classList.remove("on"), ef()), rf());
+  });
+for (const q of ["contextmenu", "selectstart", "dragstart"])
+  document.addEventListener(q, (n) => /^(INPUT|TEXTAREA)$/.test(n.target?.tagName || "") || n.preventDefault());
 document.addEventListener("gesturestart", (n) => n.preventDefault());
 var Jr = (n) => {
     if (Ks.has(n)) return 1;
@@ -10263,7 +10297,7 @@ function cM(n) {
   {
     const p = $u(),
       w = (Jr("u") || (!Ot && p?.buttons[12]?.pressed) ? 1 : 0) - (Jr("d") || (!Ot && p?.buttons[13]?.pressed) ? 1 : 0);
-    w && w !== F.gearKey && (F.wantG = w);
+    w && w !== F.gearKey && Pilot.gear(w);
     F.gearKey = w;
   }
   let r = Jr("g"),
@@ -10323,7 +10357,7 @@ function cM(n) {
 }
 var hM = { agg: 0, def: 0, err: 0, ps: 1 };
 function of() {
-  F && I.go && !F.fin && !(F.ghost > 0) && (F.respawn(), ta());
+  F && I.go && !F.fin && !(F.ghost > 0) && (F.respawn(), Pilot.home(), ta());
 }
 W("#rsp").onclick = of;
 var af = {
@@ -10563,9 +10597,9 @@ function gm(n) {
   }
   if (
     (I.fly && ((I.fly = 0), ta(), Xt.updateProjectionMatrix()),
-    (F.mesh.userData.pilot.visible = !!F.mesh.userData.man || !(H.view && !F.fin)),
-    F.mesh.userData.man?.head(!(H.view === 1 && !F.fin)),
-    H.view && !F.fin)
+    (F.mesh.userData.pilot.visible = !!F.mesh.userData.man || !(H.view && !F.fin && !Pilot.back())),
+    F.mesh.userData.man?.head(!(H.view === 1 && !F.fin && !Pilot.back())),
+    H.view && !F.fin && !Pilot.back())
   ) {
     let f = F.mesh.userData,
       g = f.seatCam || f.eye,
@@ -10604,6 +10638,7 @@ function gm(n) {
     r = (Math.hypot(F.vx, F.vz) > 4 ? Math.atan2(F.vx, F.vz) : F.yaw) - F.yaw;
   ((r = Math.atan2(Math.sin(r), Math.cos(r))), Math.abs(r) > 1.6 && (r = 0));
   const turnCam = Pilot.look(n);
+  Pilot.jump() && ((Yn.x = F.x - Math.sin(F.yaw + turnCam) * 8), (Yn.z = F.z - Math.cos(F.yaw + turnCam) * 8), (as.x = F.x), (as.z = F.z));
   let o = F.yaw + r * 0.45 + turnCam + (F.fin ? I.t * 0.25 : 0);
   ((Ws += ((F.boost ? 1 : 0) - Ws) * Math.min(1, n * (F.boost ? 7 : 2.5))),
     Ws > 0.05 && xi < 0.12 && !hs && (xi = 0.12 * Ws));
@@ -11595,13 +11630,14 @@ function RM() {
           : zi(Math.max(0.01, F.fin || I.t)),
     ),
     pe("#kmh", String(Math.round(Math.abs(F.vf) * 3.6))));
-  pe("#gear", F.vf < -0.6 ? "R" : String(F.gear || 1));
+  pe("#gear", Pilot.label());
   {
     const a = F.aid || 0;
     a && ((I.aidN = a & 2 ? "ABS" : a & 1 ? "TCS" : "ESP"), (I.aidT = I.t + 0.35));
     pe("#aid", F.limit ? "↑" : I.t < (I.aidT || -9) ? I.aidN : "");
   }
-  W("#tach").style.transform = `scaleX(${(F.rpm || 0.2).toFixed(2)})`;
+  W("#tach").style.strokeDashoffset = (100 - 100 * Lt(F.rpm || 0.2, 0, 1)).toFixed(0);
+  W("#sp").classList.toggle("red48", (F.rpm || 0) > 0.94 && Zt.gb === 1);
   {
     let r = n.indexOf(F),
       o = n[r - 1],
@@ -11642,7 +11678,7 @@ function RM() {
     ),
     pe("#p2k", String(Math.round(Math.abs(Ot.vf) * 3.6))),
     (W("#p2n").style.transform = `scaleX(${Ot.nitro.toFixed(3)})`)),
-    (W("#nb").style.transform = `scaleX(${F.nitro.toFixed(3)})`),
+    (W("#nb").style.strokeDashoffset = (100 - 100 * Lt(F.nitro, 0, 1)).toFixed(0)),
     W("#nit").classList.toggle("rdy", F.nitro > 0.25),
     ti && W("#nit").style.setProperty("--n", Math.round(Lt(F.nitro, 0, 1) * 50) * 2 + "%"));
   let e = t == 1 ? I.kt : t ? I.left : 0,
