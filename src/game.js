@@ -4266,7 +4266,7 @@ var Qe = [
       name: "Комета",
       perk: "Прижим: чем выше скорость, тем лучше держит дорогу",
       note: "Суперкар с мотором посередине",
-      cost: 20000,
+      cost: 0,
       top: 47,
       acc: 18,
       grip: 9.2,
@@ -8256,7 +8256,9 @@ var W = (n) => document.querySelector(n),
   };
 H.car = Lt(H.car | 0, 0, Qe.length - 1);
 Array.isArray(H.own) || (H.own = [0]);
-H.own = [...new Set([0, ...H.own.filter((n) => Qe[n])])];
+// «Комета» теперь у всех сразу; кто её купил, получает очки назад, остальным один раз ставим её первой
+if (!H.k38) { H.k38 = 1; if (!(H.ver >= 38)) { H.own.includes(10) ? (H.pts = (+H.pts || 0) + 20000) : (H.car = 10); } }
+H.own = [...new Set([0, 10, ...H.own.filter((n) => Qe[n])])];
 var ys = (n) => H.own.includes(n);
 ys(H.car) || (H.car = 0);
 H.color = Lt(H.color | 0, 0, Xr.length - 1);
@@ -12149,7 +12151,7 @@ const powerText = (C) => {
 };
 function ln() {
   Ae("#quickPaint button").forEach((b, i) =>
-    b.setAttribute("aria-pressed", String(b.className === "any" ? !!H.pt?.[H.car]?.b : H.color === i && !H.pt?.[H.car]?.b)),
+    b.setAttribute("aria-pressed", String(b.className === "any" ? !!H.pt?.[H.car]?.b : H.color === i - 1 && !H.pt?.[H.car]?.b)),
   );
   let n = mine();
   me35();

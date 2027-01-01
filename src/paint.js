@@ -63,7 +63,8 @@ const Spray = (() => {
   q(".stock").onclick = () => { const p = H.pt[H.car]; if (p) { delete p[aim]; delete p[aim + "k"]; Object.keys(p).length || delete H.pt[H.car]; } fe(); const a = Lu; Gi(); Lu = a; start(); };
   function show(on) { open = on; box.hidden = !on; document.body.classList.toggle("spray", !!on); on && start(); }
   // кнопка «все цвета» рядом с готовыми
-  const b = ee("button"); b.type = "button"; b.className = "any"; b.setAttribute("aria-label", "Любой цвет и вид краски"); b.onclick = () => show(!open); W("#quickPaint").append(b);
+  const b = ee("button"); b.type = "button"; b.className = "any"; b.setAttribute("aria-label", "Любой цвет и вид краски"); b.onclick = () => show(!open); b.append(ee("i"), "Покраска"); W("#quickPaint").prepend(b);
+  W("#spr38").onclick = () => { W("#gar").click(); show(1); };
   return { apply, show, clear(car) { const p = H.pt[car]; p && (delete p.b, delete p.bk); } };
 })();
 window.__spray = Spray;

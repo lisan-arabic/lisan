@@ -1878,7 +1878,7 @@ html:not(.wide) #heroTools { top: auto; bottom: 46%; transform: none; }
 #carbar .ar { width: 42px; height: 42px; min-height: 42px; background: var(--gl); border: 1px solid var(--gb); backdrop-filter: blur(12px); }
 @media (max-width: 900px) { #nav35 button { width: 80px; } #menu #go { min-width: 150px; padding: 0 20px; font-size: 20px; } }
 @media (max-width: 760px) { #nav35 button { width: 66px; } #nav35 button small { display: none; } #nav35 button { min-height: 54px; } #menu #go { min-height: 68px; min-width: 124px; padding: 0 14px; } #carbar, .low #carbar { bottom: calc(94px + var(--sb)); } }
-html:not(.wide) #nav35 { right: calc(12px + var(--sr)); left: calc(12px + var(--sl)); display: grid; grid-template-columns: repeat(3, 1fr); bottom: calc(92px + var(--sb)); }
+html:not(.wide) #nav35 { right: calc(12px + var(--sr)); left: calc(12px + var(--sl)); display: grid; grid-template-columns: repeat(4, 1fr); bottom: calc(92px + var(--sb)); }
 html:not(.wide) #nav35 button { width: auto; }
 html:not(.wide) #menu #go { left: calc(12px + var(--sl)); right: calc(12px + var(--sr)); min-height: 64px; }
 html:not(.wide) #carbar { bottom: calc(232px + var(--sb)); }
@@ -1899,7 +1899,8 @@ html:not(.wide) #logo { top: calc(66px + var(--st)); }
 .low #nav35 button { min-height: 58px; }
 
 /* ---------- Версия 37: малярная */
-#quickPaint .any, .studio #quickPaint button.any { display: block; background: conic-gradient(#f33, #fc3, #3d5, #3cf, #55f, #f3c, #f33); }
+#quickPaint .any, .studio #quickPaint button.any, #quickPaint button.any[aria-pressed="true"] { display: inline-flex; align-items: center; gap: 8px; width: auto; height: 40px; min-height: 40px; padding: 0 16px 0 8px; margin-right: 6px; border: 0; border-radius: 20px; background: linear-gradient(180deg, #ffc765, #ff9d1c); color: #171005; font: 700 14px/1 system-ui; white-space: nowrap; box-shadow: none; }
+#quickPaint .any i { width: 26px; height: 26px; border-radius: 50%; background: conic-gradient(#f33, #fc3, #3d5, #3cf, #55f, #f3c, #f33); }
 #paint37 { position: fixed; z-index: 6; right: calc(14px + var(--sr)); top: calc(60px + var(--st)); bottom: calc(14px + var(--sb)); width: min(286px, 42vw); padding: 11px; display: flex; flex-direction: column; gap: 9px; border-radius: 18px; background: #0b0d10d9; border: 1px solid var(--gb); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); animation: rise 0.25s both; }
 #paint37[hidden] { display: none; }
 #paint37 button { min-height: 40px; border: 1px solid transparent; border-radius: 11px; background: #ffffff12; color: #fff; font: 600 12.5px/1.1 system-ui; cursor: pointer; padding: 4px; }
@@ -1917,3 +1918,9 @@ html:not(.wide) #logo { top: calc(66px + var(--st)); }
 body.spray #heroTools, body.spray #quickPaint, body.spray #showTools { display: none !important; }
 body.spray #garage { visibility: hidden; }
 #paint37 .hue { flex: none; }
+
+#nav35 { gap: 3px; }
+@media (max-width: 980px) { .wide #nav35 button { width: 78px; } }
+@media (max-width: 830px) { .wide #nav35 button { width: 69px; } .wide #nav35 button b { font-size: 12px; } }
+@media (max-width: 720px) { .wide #nav35 button { width: 58px; } .wide #nav35 button b { font-size: 11px; } }
+@media (max-width: 1100px) { .studio #quickPaint button:nth-child(n + 8) { display: none; } }

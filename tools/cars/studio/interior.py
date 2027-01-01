@@ -1,3 +1,5 @@
+SECT = []
+def sec(n): SECT.append((n, len(M.parts)))
 # ---------- салон. Детали с one=True не зеркалятся
 LE, AC, RD = (.016, .016, .017), (.011, .011, .012), (.32, .010, .010)
 n0 = len(M.parts)
@@ -9,10 +11,12 @@ def put(V, F, kind, col=(1, 1, 1), ang=35, g='body', one=False): solid(M, V, F, 
 def cyl(a, b, r, kind, col=(1, 1, 1), n=18, ch=.0015, r2=None, one=False, g='body'):
     a, b = np.asarray(a, float), np.asarray(b, float); d = b-a; L = np.linalg.norm(d); d /= L; u = np.array([0, 1, 0]) if abs(d[1]) < .9 else np.array([1, 0, 0]); u = unit(np.cross(d, u)); v = np.cross(d, u); r2 = r2 or r
     S = [[a+d*h+(u*np.cos(t)+v*np.sin(t))*R_ for t in np.linspace(0, 2*np.pi, n, endpoint=False)] for h, R_ in ((0, r-ch), (ch, r), (L-ch, r2), (L, r2-ch))]; V, F = loft(S); put(V, F, kind, col, 35, g, one)
+sec('tub')
 # пол, тоннель, перегородка
 box_((.60, .02, 1.45), (.42, .145, .30), kind='soft', col=(.008, .008, .009))
 box_((1.44, .72, .03), (0, .48, -.50), (-10, 0, 0), 'alc', AC, .01, one=True)
 V, F = loft([[[.13+.02*(z > .6), .14, z], [.125, y-.03, z], [.110, y-.008, z], [.085, y, z], [0, y+.002, z], [-.085, y, z], [-.110, y-.008, z], [-.125, y-.03, z], [-.13-.02*(z > .6), .14, z]] for z, y in ((-.48, .44), (-.1, .425), (.15, .43), (.32, .47), (.45, .535), (.58, .60), (.95, .62))], closed_v=False); nn = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]])[:, 1].sum(); put(V, F if nn > 0 else F[:, ::-1], 'leather', LE, 30, one=True)
+sec('console')
 # карбоновая накладка тоннеля со строчкой по краю
 def ribbon(path, w, th, kind, col=(1, 1, 1), g='body', one=False, up=(0, 1, 0)):
     V, F = sweep(curve(path, .025), [(-w, 0), (-w, th*.5), (-w+th*.6, th), (w-th*.6, th), (w, th*.5), (w, 0)], up); put(V, F, kind, col, 30, g, one)
@@ -26,6 +30,7 @@ for i, x in enumerate(np.linspace(-.052, .052, 5)):
     z = .30; y = tn(z); box_((.016, .010, .030), (x, y+.001, z), (-14, 0, 0), 'rim', r=.003, seg=1, one=True); V, F = loft([[[x+np.cos(t)*r, y+.006+h, z+.004+np.sin(t)*r+h*.5] for t in np.linspace(0, 2*np.pi, 10, endpoint=False)] for h, r in ((0, .0028), (.014, .0032), (.019, .0045), (.022, .0035))]); put(V, F, 'alu', ALU, 40, one=True)
     V, F = tube([(x-.0125, y+.002, z-.01), (x-.0125, y+.024, z+.006), (x-.0125, y+.005, z+.024)], .0016, 6); put(V, F, 'alu', ALU, 50, one=True)
 box_((.10, .018, .17), (0, tn(-.22)+.006, -.22), (2, 0, 0), 'alc', AC, .008, one=True)
+sec('dash')
 # ---------- торпедо: сечения вдоль x, верх алькантара, пояс карбон, низ кожа
 xs = np.linspace(-.755, .755, 61)
 def dsec(x):
@@ -67,6 +72,7 @@ scr = (.36, .752, .600)
 V, F = loft([[[.36+x*w, y0+yy*h, z] for x, yy in [(-1, 0), (-1, .55), (-.93, .82), (-.78, .97), (-.5, 1), (0, 1.02), (.5, 1), (.78, .97), (.93, .82), (1, .55), (1, 0)]] for z, w, y0, h in ((.80, .120, .725, .035), (.70, .150, .715, .085), (.60, .160, .705, .105), (.555, .163, .703, .112), (.552, .158, .705, .106), (.600, .150, .707, .098))], closed_v=False); n = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]])[:, 1].sum(); put(V, F if n > 0 else F[:, ::-1], 'alc', AC, 40, one=True)
 screen(scr, .262, .088, (16, 0, 0), 'dash')
 stitch([(.36+x*.161, .7045+h*.112, .5525) for x, h in ((-.95, .6), (-.9, .85), (-.75, .985), (-.4, 1.015), (0, 1.03), (.4, 1.015), (.75, .985), (.9, .85), (.95, .6))], one=True)
+sec('seat')
 # ---------- сиденья: карбоновый ковш, подушки, ремни
 def seat(cx):
     C = lambda p: np.asarray(p)+[cx, 0, 0]
@@ -106,6 +112,7 @@ def seat(cx):
     box_((.07, .07, .016), C([0, .222, -.140]), (-35, 0, 0), 'rim', r=.012); cyl(C([0, .224, -.132]), C([0, .232, -.125]), .017, 'caliper', n=20)
     for s in (-1, 1): box_((.03, .03, .42), C([s*.17, .145, -.06]), kind='metal', col=(.05, .05, .055), r=.006, seg=1)
 seat(.37)
+sec('steer')
 # ---------- руль: сначала в плоскости XY, центр в нуле, водитель смотрит вдоль +z (лицевая сторона -z)
 SW = []; _mp = M.parts; M.parts = SW
 def rim_path(a): r = .168*(1+.06*np.cos(4*a+np.pi)*.9); x, y = np.cos(a)*r*1.04, np.sin(a)*r*.98; return (x, max(y, -.136-.006*np.cos(a*2)), 0)
@@ -126,10 +133,12 @@ for i in range(9): box_((.0085, .004, .003), ((i-4)*.0115, .0505, -.0185), (0, 0
 cyl((0, 0, .01), (0, 0, .33), .030, 'soft', DK, 20, r2=.046)
 M.parts = _mp; HUB = np.array([.36, .640, .280]); TILT = 20
 for p in SW: p['P'] = place(p['P'], HUB, (TILT, 0, 0)); p['N'] = place(p['N'], (0, 0, 0), (TILT, 0, 0)); p['g'] = 'steer'; p['one'] = 1; M.parts.append(p)
+sec('front')
 # моторный щит и боковины ног
 box_((1.50, .56, .02), (0, .42, .985), kind='soft', col=(.010, .010, .011), one=True)
 V, F = loft([[[x, y, z] for y in (.13, .45, .76)] for z, x in ((1.0, .66), (.86, .72), (.70, .84), (.66, .90))], closed_v=False); nn = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]])[:, 0].sum(); put(V, F if nn < 0 else F[:, ::-1], 'soft', (.012, .012, .013))
 # ---------- педали, зеркало, потолок
+sec('pedals')
 _p = M.parts # подвижные детали: отдельные группы со своими осями
 def part(g, fn):
     global _p
@@ -140,15 +149,19 @@ def pedal(x, w, h):
     cyl((x, .325, .772), (x, .50, .835), .007, 'metal', (.1, .1, .1))
 part('pedG', lambda: pedal(.28, .050, .110)); part('pedB', lambda: pedal(.40, .075, .070))
 V, F = extrude(sbox(-.045, -.075, .045, .075).buffer(.004), .008, .0015); put(place(V, (.50, .30, .760), (34, 0, 0)), F, 'alu', ALU, 30, one=True)
+sec('lever')
 def lever():
     cyl((.03, .455, .290), (.03, .548, .272), .0062, 'alu', ALU, 14); V, F = revolve([(-.024, .009), (-.018, .015), (0, .0205), (.012, .0195), (.020, .012), (.023, 1e-4)], 22); V = V[:, [1, 0, 2]]*[1, 1, 1]+[.03, .565, .270]; put(*orient(V, F), 'alc', AC, 60)
     cyl((.03, .586, .2665), (.03, .5895, .266), .009, 'caliper', n=16, ch=.0008)
 part('lever', lever); V, F = loft([[[.03+np.cos(t)*r, y, .288+np.sin(t)*r*1.2] for t in np.linspace(0, 2*np.pi, 18, endpoint=False)] for y, r in ((.435, .040), (.462, .030), (.475, .020), (.490, .0125), (.494, .008))]); put(V, F, 'leather', LE, 60, one=True)
+sec('nitro')
 # кнопка нитро на пульте справа от руля
 box_((.060, .050, .050), (.165, .690, .492), (8, 0, 0), 'rim', r=.010, one=True); cyl((.165, .690, .470), (.165, .6905, .4625), .0195, 'alu', ALU, 28, one=True); stitch([(.140, .7125, .4662), (.190, .7125, .4662)], one=True)
 part('nbtn', lambda: (cyl((.165, .6905, .4640), (.165, .691, .4545), .0145, 'btnred', (.02, .16, .75), 28, .002)))
 V, F = tube([(.165, .690, .51), (.165, .700, .58)], .010, 12); put(V, F, 'soft', DK, 60, one=True)
+sec('mirror')
 box_((.20, .055, .022), (0, .985, .44), (-14, 0, 0), 'rim', r=.010, one=True); q = place([[-.094, -.022, -.0115], [.094, -.022, -.0115], [.094, .022, -.0115], [-.094, .022, -.0115]], (0, .985, .44), (-14, 0, 0)); M.add(q, np.tile([0, -.24, -.97], (4, 1)), [[0, 2, 1], [0, 3, 2]], 'chrome', col=(.8, .82, .84), zone='cab'); M.parts[-1]['one'] = 1; cyl((0, 1.0, .445), (0, 1.045, .40), .007, 'rim', one=True)
+sec('own')
 # обшивка изнутри: стойки и потолок
 for dom, lf in ((can_d.difference(ws.buffer(.010)).difference(sg_.buffer(.012)).intersection(sbox(-.50, 0, .9, SC_)), -.030),): panel(M, CAN, dom, 'alc', 'body', .06, None, col=AC, lift=lf, depth=-.012, bevel=.001, zone='cab')
 p = M.parts[-1]
@@ -169,6 +182,7 @@ V, F = tube([card(.34, .66)+[.01, 0, 0], card(.32, .66)-[.03, 0, 0], card(.20, .
 V, F = revolve([(0, .004), (.004, .050), (.006, .058), (.002, .064), (-.006, .066)], 32); c = card(.50, .22); V = V*[-1, 1, 1]+c-[.002, 0, 0]; F = F; n = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]])[:, 0].sum(); put(V, F if n < 0 else F[:, ::-1], 'metal', (.05, .05, .055), 40, 'doorL')
 # порог
 ribbon([(.80, .225, .80), (.80, .225, 0), (.80, .225, -.42)], .07, .012, 'paint2'); ribbon([(.80, .238, .45), (.80, .238, -.05)], .03, .003, 'alu', ALU)
+sec('engine')
 # ---------- мотор V8 под стеклом
 def eng():
     Z0 = -1.10
@@ -187,6 +201,7 @@ def eng():
     for s in (-1, 1): V, F = tube([(s*.06, .80, Z0+.28), (s*.18, .78, Z0+.40), (s*.34, .74, Z0+.42), (s*.50, .64, Z0+.36)], .036, 14); put(V, F, 'soft', DK, 60, one=True)
     plate(Polygon([(-.56, -.56), (.56, -.56), (.52, -2.05), (-.52, -2.05)]).difference(sbox(-.34, -1.48, .34, -.72)), .50, .012, 'soft', (.012, .012, .013), one=True, zone='deep')
 eng()
+sec('own')
 # ---------- передний багажник
 V, F = loft([[[w*x, y, z0+(z-z0)*k] for x, z in ((-1, 1.18), (-.5, 1.18), (0, 1.18), (.5, 1.18), (1, 1.18), (.92, 1.5), (.78, 1.88), (.4, 1.93), (0, 1.94), (-.4, 1.93), (-.78, 1.88), (-.92, 1.5))] for y, w, k, z0 in ((.645, .46, 1, 1.5), (.60, .44, .98, 1.5), (.37, .40, .90, 1.5))], caps=False)
 Vt = V.copy(); Vt[:, 1] = np.where(Vt[:, 1] > .63, T(Vt[:, 2], abs(Vt[:, 0]))-.055, np.minimum(Vt[:, 1], T(Vt[:, 2], abs(Vt[:, 0]))-.075)); n = np.cross(Vt[F[:, 1]]-Vt[F[:, 0]], Vt[F[:, 2]]-Vt[F[:, 0]]); c = Vt[F].mean(1)-[0, .5, 1.5]; F = F[:, ::-1] if (n*c).sum() > 0 else F; solid(M, Vt, F, 'soft', col=(.014, .014, .015), ang=30, zone='deep', one=True)
