@@ -17,7 +17,7 @@ def wipers(B, z, y=None):
             u = B.SC-abs(x)*.72; p = B.CAN.p([[z-.03*abs(x), u]])[0]; pts.append([x, p[1]+.010, p[2]])
         V, F = sweep(np.array(pts), [(-.007, 0), (0, .009), (.007, 0)], (0, 1, 0)); solid(B.M, V, F, 'soft', 'body', DK, one=True)
 def under(B, arches, y=None, x0=.60):
-    y = y or B.ybot+.02; o = B.outline(9, -9, -.05)[::20]; fl = Polygon([(-.02, o[0, 1]), *o, (-.02, o[-1, 1])]).buffer(0)
+    y = y or B.ybot+.02; o = B.outline(9, -9, -.115)[::20]; fl = Polygon([(-.02, o[0, 1]), *o, (-.02, o[-1, 1])]).buffer(0)
     for z, _, r in arches: fl = fl.difference(sbox(x0, z-r-.02, 1.4, z+r+.02))
     B.plate(fl, y, .012, 'soft', DK, zone='deep')
 def doorcard(B, z0, z1, ylo, accent=(1, .25, .02), g='doorL'):

@@ -17,8 +17,8 @@ const head={piv:META?.piv||piv,meta:META,lods:[]},chunks=[];
 for(let L=0;L<3;L++){const parts=new Map();
  for(const p of J){let k=kind(p.k,L);if(!k)continue;if(L===1&&/^(wheel|cal)/.test(p.g)&&/soft|disc/.test(k)&&p.k!=='disc')k='metal';if(L===1&&k==='leather')k='soft';if(L===2&&(p.z==='deep'||p.nm==='seal'||p.nm==='frit'||p.k==='btn'||p.k==='btnred'))continue;const key=[p.g,k,p.z].join('|');(parts.get(key)||parts.set(key,[]).get(key)).push(p)}
  const list=[];let tot=0;
- for(const [key,src] of parts){const [g,k,z]=key.split('|'),by=new Map();for(const p of src)(by.get(p.k)||by.set(p.k,[]).get(p.k)).push(p);const P=[],I=[];
-  for(const [ok,ps] of by){const [r,e]=R[L][ok]||R[L].def;if(!r)continue;
+ for(const [key,src] of parts){const [g,k,z]=key.split('|'),by=new Map();for(const p of src){const q=p.nm==='pocket'||p.nm==='seal'?p.k+'!':p.k;(by.get(q)||by.set(q,[]).get(q)).push(p)};const P=[],I=[];
+  for(const [ok,ps] of by){const [r,e]=ok.endsWith('!')?(L?[.5,.002]:[1,0]):R[L][ok]||R[L].def;if(!r)continue;
    const mp=new Map(),v=[],ix=[];for(const p of ps){const a=new Float32Array(B.buffer.slice(B.byteOffset+p.at,B.byteOffset+p.at+p.v*36)),t=new Uint32Array(B.buffer.slice(B.byteOffset+p.at+p.v*36,B.byteOffset+p.at+p.v*36+p.i*4)),rm=new Uint32Array(p.v);
     for(let i=0;i<p.v;i++){const q=i*9,s=Math.round(a[q]*2e4)+','+Math.round(a[q+1]*2e4)+','+Math.round(a[q+2]*2e4)+'|'+Math.round(a[q+3]*50)+','+Math.round(a[q+4]*50)+','+Math.round(a[q+5]*50);let w=mp.get(s);if(w===undefined){w=v.length;mp.set(s,w);v.push(a.subarray(q,q+9))}rm[i]=w}
     for(let i=0;i<t.length;i+=3){const A=rm[t[i]],b=rm[t[i+1]],c=rm[t[i+2]];A!==b&&b!==c&&A!==c&&ix.push(A,b,c)}}

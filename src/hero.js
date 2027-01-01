@@ -143,7 +143,7 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
       soft: Fn(new ye({ vertexColors: !0, roughness: 0.62, side: Ge }), (r) => {
         noise(r);
         // зерно кожи и пластика
-        r.fragmentShader = r.fragmentShader.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n{float nr=1.-smoothstep(.0006,.003,length(fwidth(vO)));if(nr>.01)normal=normalize(normal+(vec3(vN(vO*420.),vN(vO*420.+5.),vN(vO*420.+9.))-.5)*.3*nr);}");
+        r.fragmentShader = r.fragmentShader.replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n{float nr=1.-smoothstep(.0006,.003,length(fwidth(vO)));if(nr>.01)normal=normalize(normal+(vec3(vN(vO*420.),vN(vO*420.+5.),vN(vO*420.+9.))-.5)*.3*nr);}").replace("#include <opaque_fragment>", "outgoingLight*=mix(.1,1.,smoothstep(.007,.02,vColor.g));\n#include <opaque_fragment>");
       }, "h-soft"),
       metal: Fn(new ye({ vertexColors: !0, roughness: 0.36, metalness: 0.85 })),
       chrome: Fn(new ye({ vertexColors: !0, roughness: 0.06, metalness: 1 })),
@@ -204,7 +204,7 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
       trim: Fn(new ye({ vertexColors: !0, roughness: 0.5, metalness: 0.15 })),
       uber: Fn(new ye({ vertexColors: !0, roughness: 1, metalness: 1, side: Ge }), (r) => {
         r.vertexShader = r.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 rm;varying vec2 vRm;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRm=rm;");
-        r.fragmentShader = r.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vRm;").replace("#include <roughnessmap_fragment>", "float roughnessFactor=vRm.x;").replace("#include <metalnessmap_fragment>", "float metalnessFactor=vRm.y;");
+        r.fragmentShader = r.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vRm;").replace("#include <roughnessmap_fragment>", "float roughnessFactor=vRm.x;").replace("#include <metalnessmap_fragment>", "float metalnessFactor=vRm.y;").replace("#include <opaque_fragment>", "if(vRm.y<.1)outgoingLight*=mix(.1,1.,smoothstep(.007,.02,vColor.g));\n#include <opaque_fragment>");
       }, "h-uber"),
       roof: Fn(new dl({ color: "#0a0a0c", roughness: 0.25, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03 })),
     };
