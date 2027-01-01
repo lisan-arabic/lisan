@@ -1,0 +1,30 @@
+// управление: ручной газ, накат, стоянка, P R N D, круиз, предел, помощник, сброс ввода, мультитач, сохранение
+import {open} from './lib.mjs';
+const W=+process.argv[3]||820,Hh=+process.argv[4]||380;
+const {b,p,c,er}=await open(process.argv[2],JSON.stringify({gq:1,ver:99,hn:9,steer23:1,car:10,own:[10],ctl:{st:2,gas:0}}),{width:W,height:Hh},{hasTouch:true,isMobile:true});
+await p.evaluate(()=>document.querySelector('#city44').click());await p.waitForTimeout(1500);
+await p.evaluate(()=>{const g=__g;g.rr=g.R.render.bind(g.R);g.R.render=()=>{};for(let i=0;i<400&&!g.race.go;i++)g.step(1/60)});
+const run=(s,keys='',set='')=>p.evaluate(([s,keys,set])=>{const g=__g,K=g.keys;for(const c of 'lrgbnk')K.delete(c);for(const c of keys)K.add(c);if(set)(new Function(set))();for(let i=0;i<s*60;i++)g.step(1/60);for(const c of 'lrgbnk')K.delete(c);return +(g.me.vf*3.6).toFixed(1)},[s,keys,set]);
+const ok=(n,v,t)=>console.log(t?'да ':'НЕТ',n,v);
+const spot=()=>p.evaluate(()=>{const m=__g.me,w=m.world;let b=0,bs=1e9;for(let i=0;i<w.M;i++){let q=0;for(let k=0;k<34;k++){const j=(i+k)%w.M;q+=Math.abs(w.curv[j])*60+Math.abs(w.ph[(j+1)%w.M]-w.ph[j])}if(w.jumps.some(j=>j>i-3&&j<i+36))q+=99;if(q<bs){bs=q;b=i}}m.place(b,0);m.ghost=0;for(const q of __g.bots)q.x=-400});
+await spot();let v=await run(2);ok('без педали стоит',v,Math.abs(v)<1);
+v=await run(2,'g');ok('педаль разгоняет',v,v>40);let a=await run(1);ok('отпустил: катится',a,a<v&&a>v*.7);
+v=await run(3,'b');ok('тормоз до нуля, назад не едет',v,Math.abs(v)<.3);v=await run(3);ok('сам не трогается и не катится с горы',v,Math.abs(v)<.3);
+await p.evaluate(()=>{const m=__g.me,w=m.world;let b=0,bs=0;for(let i=0;i<w.M;i++){const q=w.ph[(i+1)%w.M]-w.ph[i];if(q>bs){bs=q;b=i}}m.place(b,0);m.ghost=0;window.__sl=bs/4});await run(.5,'b');v=await run(3);ok('стоит на подъёме '+await p.evaluate(()=>(__sl*100).toFixed(0)+'%'),v,Math.abs(v)<.3);await spot();
+const sh=k=>p.evaluate(k=>{[...document.querySelectorAll('#prnd button')].find(b=>b.textContent===k).click();return __pilot.state.sel},k);
+ok('R включается',await sh('R'),true);v=await run(1.5,'g');ok('задний ход от газа',v,v<-8);ok('D на ходу назад не включится',await sh('D'),await p.evaluate(()=>__pilot.state.sel==='R'));v=await run(2,'b');await sh('N');v=await run(1,'g');ok('N: газ не везёт',v,Math.abs(v)<2);await run(1,'b');await sh('P');v=await run(1,'g');ok('P держит',v,Math.abs(v)<.3);await sh('D');
+await spot();await run(2.2,'g');await p.evaluate(()=>document.querySelector('#sp').click());const c0=await p.evaluate(()=>__pilot.state.cruise*3.6);v=await run(1.2);ok('круиз держит '+c0.toFixed(0),v,Math.abs(v-c0)<9);await run(.2,'b');ok('тормоз выключил круиз','',await p.evaluate(()=>!__pilot.state.cruise));
+await spot();v=await run(5,'g','__g.S.ctl.lim=1');ok('предел 60',v,v>50&&v<64);await p.evaluate(()=>{__g.S.ctl.lim=0});
+await spot();await run(1.2,'g');v=await run(1,'k');ok('ручник тормозит',v,v<25);
+await spot();await p.evaluate(()=>{__g.S.ctl.gasc=3});await run(.5,'g');v=await run(3);ok('помощник едет сам до 50',v,v>25&&v<56);v=await run(2.5,'b');v=await run(1.5);ok('после тормоза помощник стоит',v,Math.abs(v)<1);
+await p.evaluate(()=>{__g.S.ctl.gasc=__g.S.ctl.gasw=2;document.querySelector('#qk47').children[0].click();document.querySelector('#qk47').children[0].click()});ok('быстрое переключение вернуло педаль с силой','',await p.evaluate(()=>__pilot.mode()===2));
+// касания: руль, газ и камера сразу
+const cdp=await c.newCDPSession(p);const r=await p.evaluate(()=>{const q=s=>{const r=document.querySelector(s).getBoundingClientRect();return[r.left,r.top,r.width,r.height].map(Math.round)};return{gs:q('#gs'),bk:q('#bk'),nit:q('#nit'),hbk:q('#hbk'),prnd:q('#prnd')}});console.log(JSON.stringify(r));
+await spot();const P=(x,y,id)=>({x,y,id});const g1=P(r.gs[0]+r.gs[2]/2,r.gs[1]+r.gs[3]*.25,1),s1=P(120,Hh-90,2),s2=P(80,Hh-90,2),l1=P(W*.62,Hh*.35,3),l2=P(W*.7,Hh*.35,3);
+await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[g1]});await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[g1,s1]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[g1,s2]});await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[g1,s2,l1]});await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[g1,s2,l2]});
+await p.waitForTimeout(150);v=await run(.5);const st=await p.evaluate(()=>({...__pilot.state,s:__g.me.inp.s}));ok('сразу газ, руль и камера',JSON.stringify(st),st.press>.5&&st.press<.95&&Math.abs(st.s)>.3&&Math.abs(st.look)>.2);
+await p.evaluate(()=>{__g.R.render=__g.rr;for(let i=0;i<3;i++)__g.step(1/60)});await p.screenshot({path:`/tmp/p47_${W}.png`});
+await p.evaluate(()=>dispatchEvent(new Event('blur')));await p.evaluate(()=>{__g.R.render=()=>{}});const d0=await run(.2);await run(2);const s3=await p.evaluate(()=>({...__pilot.state,g:__g.me.inp.g}));ok('потеря окна сбросила газ',JSON.stringify(s3),!s3.g&&s3.press===null);
+ok('настройка сохранена','',await p.evaluate(()=>JSON.parse(localStorage.pereval).ctl.gasc===2));
+await p.evaluate(()=>{document.querySelector('#pz').click();});await p.waitForTimeout(200);await p.screenshot({path:`/tmp/p47p_${W}.png`});await p.evaluate(()=>{document.querySelector('#pct').click();document.querySelectorAll('#stb button')[1].click()});await p.waitForTimeout(200);await p.screenshot({path:`/tmp/p47s_${W}.png`});
+console.log('ошибки',er.filter(e=>!/ERR_/.test(e)).slice(0,6));await b.close();

@@ -84,12 +84,9 @@ function places33(w) {
         list.push(xe(g.index ? g.toNonIndexed() : g, () => c));
       },
       box = (x, y, z, a, b, c, hex, list) => add(new Ze(a, b, c).translate(x, y, z), hex, list),
-      solid = (x, z, a, b) => {
-        const nx = Math.max(1, Math.ceil(a / 1.8)), nz = Math.max(1, Math.ceil(b / 1.8));
-        for (let i = 0; i <= nx; i++)
-          for (let j = 0; j <= nz; j++)
-            (i % nx && j % nz) || hit(...out(x - a / 2 + 0.5 + ((a - 1) * i) / nx, z - b / 2 + 0.5 + ((b - 1) * j) / nz), 0.75);
-      },
+      // стена: настоящий прямоугольник, turn поворачивает его вместе с домом
+      solid = (x, z, a, b, turn = 0, top = 30, mat = "wall") => Solid.box(w, ...out(x, z), a / 2, b / 2, s.a + turn, mat, s.base - 3, s.base + ground(x, z) + top),
+      peg = (x, z, r, top = 4, mat = "post") => Solid.round(w, ...out(x, z), r, mat, s.base - 3, s.base + ground(x, z) + top),
       sign = (text, bg, fg, x, y, z, W, H) => {
         const m = new qt(new Ke(W, H), new Mn({ map: sign33(text, bg, fg, 512, Math.round((512 * H) / W)) }));
         m.position.set(x, y, z);
@@ -126,21 +123,21 @@ function places33(w) {
         }
         const cs = Math.cos(turn), sn = Math.sin(turn);
         for (const q of walls.slice(keep).concat(lit.slice(keepL))) q.rotateY(turn).translate(x, y, z);
-        solid(x, z, Math.abs(W * cs) + Math.abs(D * sn), Math.abs(D * cs) + Math.abs(W * sn));
+        solid(x, z, W, D, turn);
       },
       lamp = (x, z, h = 5.4) => {
         const y = ground(x, z);
         add(new Jt(0.06, 0.1, h, 8).translate(x, y + h / 2, z), "#4a5259");
         box(x, y + h, z + 0.5, 0.16, 0.1, 1.1, "#4a5259");
         box(x, y + h - 0.07, z + 0.85, 0.26, 0.05, 0.5, "#fff0c4", lit);
-        hit(...out(x, z), 0.25);
+        peg(x, z, 0.12, 5);
       },
+      fences = [],
       fence = (x0, z0, x1, z1) => {
         const L = Math.hypot(x1 - x0, z1 - z0), n = Math.round(L / 2);
         for (let i = 0; i < n; i++) {
-          const a = i / n, b = (i + 1) / n, ax = Wt(x0, x1, a), az = Wt(z0, z1, a), bx = Wt(x0, x1, b), bz = Wt(z0, z1, b), ya = ground(ax, az), yb = ground(bx, bz);
-          box(ax, ya + 0.5, az, 0.1, 1.15, 0.1, "#8d7657");
-          for (const q of [0.45, 0.85]) add($t([ax, ya + q, az], [bx, yb + q, bz], 0.035), "#a58c69");
+          const k = (i + 0.5) / n, [X, Z] = out(Wt(x0, x1, k), Wt(z0, z1, k));
+          fences.push({ x: X, y: w.h(X, Z), z: Z, a: s.a + Math.atan2(x1 - x0, z1 - z0) });
         }
       },
       car = (x, z, turn, hex, dynamic=false) => {
@@ -160,7 +157,7 @@ function places33(w) {
         box(0, 1.36, -0.25, 1.4, 0.07, 1.8, hex);
         for (const a of [-1, 1]) for (const b of [-1, 1]) add(new Jt(0.33, 0.33, 0.22, 12).rotateZ(Math.PI / 2).translate(a * 0.78, 0.33, b * 1.25), "#15171a");
         for (const q of walls.slice(k)) q.rotateY(turn).translate(x, y, z);
-        if(!dynamic)solid(x, z, 2 + Math.abs(Math.sin(turn)) * 2, 2 + Math.abs(Math.cos(turn)) * 2);
+        if(!dynamic)solid(x, z, 1.86, 4.1, turn, 1.5);
       };
     // площадка с заездом
     const pad = (W, z0, z1) => {
@@ -196,7 +193,7 @@ function places33(w) {
       for (const x of [-4.6, 4.6]) for (const z of [-0.5, 5]) {
         const y = ground(x, z);
         add(new Jt(0.17, 0.17, top - y + 0.2, 12).translate(x, (top + y) / 2, z), "#dfe4e6");
-        hit(...out(x, z), 0.35);
+        peg(x, z, 0.19, 6, "wall");
       }
       box(0, top + 0.3, 2.3, 12, 0.55, 8.4, "#f2f4f3");
       for (const z of [-1.93, 6.53]) box(0, top + 0.3, z, 12.06, 0.3, 0.06, "#e0701f");
@@ -208,7 +205,7 @@ function places33(w) {
         box(x, y + 0.95, 2.3, 0.62, 1.6, 0.95, "#e0701f");
         box(x, y + 1.45, 2.3, 0.66, 0.42, 0.7, "#cfe9ff", lit);
         add($t([x + 0.36, y + 1.2, 2.1], [x + 0.5, y + 0.55, 2.5], 0.03), "#15181a");
-        hit(...out(x, 2.3), 0.7);
+        solid(x, 2.3, 1.5, 3, 0, 1.9);
       }
       // магазин
       const y = ground(0, -5);
@@ -221,7 +218,7 @@ function places33(w) {
       // стела у дороги
       const ty = ground(8.3, 9.5);
       box(8.3, ty + 2.1, 9.5, 0.22, 4.4, 1.5, "#e0701f");
-      hit(...out(8.3, 9.5), 0.7);
+      solid(8.3, 9.5, 0.24, 1.5, 0, 4);
     } else if (s.kind === "g") {
       parts.push(pad(17, -6, 14.5));
       const y = ground(0, -4);
@@ -236,13 +233,14 @@ function places33(w) {
       for (const q of [-1, 1]) add(new Jt(0.28, 0.28, 2.7, 14).translate(0.6 + q * 1.3, y + 1.4, -0.8), q > 0 ? "#2f7fc4" : "#d34a35");
       box(5.2, y + 1.7, -1.15, 2.8, 1.5, 0.06, "#ffe1a6", lit);
       solid(0, -4.2, 15, 6);
+      for (const q of [-1, 1]) peg(0.6 + q * 1.3, -0.8, 0.3, 3);
       sign("МАСТЕРСКАЯ", "#22313b", "#ffc24d", -4.4, y + 3.86, -1.05, 4.2, 0.72);
       sign("МОЙКА", "#2f7fc4", "#ffffff", 0.9, y + 3.86, -1.05, 3.2, 0.72);
       // шины и бочки
       for (let i = 0; i < 4; i++) add(new Oe(0.34, 0.14, 7, 14).rotateX(Math.PI / 2).translate(7.9, y + 0.14 + i * 0.25, 0.4), "#17191b");
       for (const x of [-8, -7.3]) add(new Jt(0.29, 0.29, 0.9, 14).translate(x, y + 0.45, 0.2), x < -7.5 ? "#a33a2b" : "#3b6c92");
-      hit(...out(7.9, 0.4), 0.6);
-      hit(...out(-7.7, 0.2), 0.7);
+      peg(7.9, 0.4, 0.5, 1.1, "tyre");
+      for (const x of [-8, -7.3]) peg(x, 0.2, 0.3, 1);
       lamp(8.4, 8);
     } else if(s.kind==="v"&&s.city){
       w.city44=s;
@@ -256,7 +254,7 @@ function places33(w) {
       w.streets43=[];
       function street(a,b,c,d){let r=[],n=Math.ceil(Math.hypot(c-a,d-b)/3);for(let i=0;i<=n;i++)r.push(out(Wt(a,c,i/n),Wt(b,d,i/n)));w.streets43.push(r)}
       street(0,s.off,0,18);
-      for(let i of [-48,-18,18,48]){street(i,-48,i,48);street(-48,i,48,i)}
+      for(let i of [-50.6,-18,18,50.6]){street(i,-50.6,i,50.6);street(-50.6,i,50.6,i)}
       // Каменные кварталы вокруг бульвара. Все фасады ориентированы на улицу.
       function block(x,z,rot,n,style){
         const y=ground(x,z),h=3.7+n*3.05, start=walls.length,litStart=lit.length,
@@ -313,7 +311,7 @@ function places33(w) {
           for(let i of [-1,1])rect(6.99*d,h/2,i*5.47,.31,h,.34,stone);
         }
         for(const m of walls.slice(start).concat(lit.slice(litStart)))m.rotateY(rot).translate(x,0,z);
-        solid(x,z,14,14);
+        {const k=Math.cos(rot),q=Math.sin(rot);solid(x+q*.4,z+k*.4,14.5,12.5,rot)}
       }
       const road="#414952",line="#efebcf";
             const pavement=new Ke(106,106).rotateX(-Math.PI/2);
@@ -345,7 +343,7 @@ function places33(w) {
         for(let z of [30,40]){
           add(new Jt(1.38,1.18,.68,12).translate(d*9,.38,z),stone);
           plant(d*9,z,.79);
-          hit(...out(d*9,z),1.3);
+          peg(d*9,z,1.38,.8,"wall");
         }
       }
 
@@ -355,7 +353,7 @@ function places33(w) {
           box(x,.1,z,25,.2,25,"#9d9993");
           block(x,z,x===0?(z>0?Math.PI:0):-Math.sign(x)*Math.PI/2,2+Math.floor(rnd()*4),Math.floor(rnd()*4));
           lamp(x+10,z+10,6);
-          car(x-10,z,0,rnd()>.5?"#562623":"#a4aeb2");
+          {const k=walls.length;car(x-10,z,0,rnd()>.5?"#562623":"#a4aeb2");for(const q of walls.slice(k))q.translate(0,.2,0)}
         }
       }
       // Центральная площадь и башня с арочным основанием
@@ -379,7 +377,7 @@ function places33(w) {
       }
       for(let j=0;j<5;j++)add(new Jt(4.7-j*.2,4.84-j*.2,.33,8).translate(0,6.6+j*4,0),bronze);
       for(let d of [-1,1])for(let i=0;i<7;i++)box(i*1.1-3.3,.065,d*15,.6,.02,3.2,line);
-      solid(0,0,12,12);
+      peg(0,0,9.5,40,"wall");
       for(const i of [-18,18]){
         for(let j=-50;j<51;j+=6)if(Math.abs(Math.abs(j)-18)>6){
           box(i,.06,j,.14,.015,3,line);box(j,.06,i,3,.015,.14,line);
@@ -403,7 +401,7 @@ function places33(w) {
           signals.push({lens,cross,i});
           bar(new Ze(.42,.04,.34),0x21252a,4.14-i*.42,.3)
         }
-        hit(...out(x,z),.22);
+        peg(x,z,.1,4);
       };
       signal(-6.8,24,0,true);signal(-7,12.1,-Math.PI/2,false);signal(7,23.9,Math.PI/2,false);
       for(let i=-5;i<=5;i++)box(i,.07,25,.56,.02,2.3,line);
@@ -413,8 +411,8 @@ function places33(w) {
         for(let j=0;j<4;j++){
           const z=27.5+j*5.9;
           box(d*7,.15,z,1.55,.22,5.83,"#c0b7a8");
-          for(const q of [-1,1])add(new Jt(.085,.13,.92,10).translate(d*7,.64,z+q*2),slate);
-          box(d*7,.87,z,.09,.09,4,slate)
+          for(const q of [-1,1]){add(new Jt(.085,.13,.92,10).translate(d*7,.64,z+q*2),slate);peg(d*7,z+q*2,.13,1.1)}
+          box(d*7,.87,z,.09,.09,4,slate);solid(d*7,z,.1,4,0,.95,"rail")
         }
         for(const z of [12,-12])lamp(11*d,z,5);
         for(let j=0;j<6;j++){
@@ -442,7 +440,16 @@ function places33(w) {
         const tail=new qt(new Ze(1.53,.09,.04),new Mn({color:0x8c1a18}));tail.position.set(0,.69,-2.01);body.add(tail);
         cars.push({body,tail})
       }
-      w.traffic44=(time,player)=>{
+      w.movers=cars.map((c)=>(c.o={on:0,x:0,z:0,hx:.93,hz:2.05,s:0,c:1,m:Solid.MAT.wall,y0:-1e9,y1:1e9,vx:0,vz:0}));
+      let clock=0,last=null,flow=1;
+      w.traffic44=(now,player)=>{
+        const dt=last===null?0:Lt(now-last,0,.1);last=now;
+        // часы движения останавливаются, пока впереди машины стоит игрок
+        let stop=0;
+        for(const {o} of cars)if(o.on){const X=player.x-o.x,Z=player.z-o.z,l=X*o.s+Z*o.c;if(l>0&&l<7.4&&Math.abs(X*o.c-Z*o.s)<2.1)stop=1}
+        flow+=Lt((stop?0:1)-flow,-dt*3.2,dt*1.1);
+        clock+=dt*flow;
+        const time=last===now&&dt===0&&clock===0?now:clock;
         const near=Math.hypot(player.x-s.x,player.z-s.z)<210;
         const ph=time%10, green=ph<5.6;
         const enabled=near&&H.traffic44!==false;
@@ -454,7 +461,7 @@ function places33(w) {
         const v=Math.min(1,ph/6.25),u=ph/10,cycle=Math.floor(time/10);
         const dx=player.x-s.x,dz=player.z-s.z,px=ca*dx-sa*dz,pz=sa*dx+ca*dz;
         for(const [j,{body,tail}] of cars.entries()){
-          if(!enabled){body.visible=false;continue}
+          if(!enabled){body.visible=false;cars[j].o.on=0;continue}
           const d=j%2?1:-1,r=18-2.25*d;
           const stage=(cycle+Math.floor(j/2))%3;
           const step=stage===2?v*v*(3-2*v)+.625*v*(1-v)**2:stage===0?u*u*(2-u):u;
@@ -462,14 +469,32 @@ function places33(w) {
           const [x,z,yaw]=route44(r,d,travel+Math.floor(j/2)*4/3-11/(2*(r-5)+5*Math.PI/2));
           body.position.set(x,.065,z);body.rotation.y=yaw;
           tail.material.color.setHex(stage===2&&ph>4?0xff301a:0x771918);
-          const xx=px-x,zz=pz-z;
-          const lat=xx*Math.cos(yaw)-zz*Math.sin(yaw),long=xx*Math.sin(yaw)+zz*Math.cos(yaw);
-          const gap=Math.hypot(lat,Math.max(0,Math.abs(long)-1.25));
           body.visible=true;
-          if(gap<2.25&&gap>1.75&&Math.abs(player.vx)+Math.abs(player.vz)>3){player.vx*=.94;player.vz*=.94}
+          const o=cars[j].o,[X,Z]=out(x,z),seen=o.on&&dt>0;
+          o.vx=seen?Lt((X-o.x)/dt,-16,16):0;o.vz=seen?Lt((Z-o.z)/dt,-16,16):0;
+          if(Math.hypot(o.vx,o.vz)>15)o.vx=o.vz=0;
+          o.x=X;o.z=Z;o.s=Math.sin(yaw+s.a);o.c=Math.cos(yaw+s.a);o.on=1
         }
       };
       w.traffic44(0,{x:1e5,z:1e5});
+      // тротуары и клумбы: приподняты, колёса поднимаются на бордюр
+      const raised=[];
+      for(const x of [-36,0,36])for(const z of [-36,0,36])if(!(x===0&&z>=0))raised.push([x,z,12.5,12.5,.2]);
+      for(const d of [-1,1])for(let j=0;j<4;j++)raised.push([d*7,27.5+j*5.9,.78,2.92,.26]);
+      const flat=w.h.bind(w);
+      w.h=(X,Z)=>{
+        const y=flat(X,Z),dx=X-s.x,dz=Z-s.z;
+        if(dx*dx+dz*dz>6000)return y;
+        const x=ca*dx-sa*dz,z=sa*dx+ca*dz;
+        for(const q of raised){const u=Math.min(q[2]-Math.abs(x-q[0]),q[3]-Math.abs(z-q[1]));if(u>0)return y+q[4]*Math.min(1,u/.16)}
+        return y
+      };
+      const bins=[],cones=[];
+      for(const d of [-1,1])for(const z of [-36,0,36])for(const k of [-1,1]){const [x,Z]=out(d*24.2,z+k*6.5);bins.push({x,y:w.h(x,Z),z:Z,a:rnd()*6})}
+      for(let k=0;k<7;k++){const [x,Z]=out(52.3,-30+k*2.2);cones.push({x,y:w.h(x,Z),z:Z})}
+      const tint=(g,hex)=>{const c=col(hex);return xe(g.index?g.toNonIndexed():g,()=>c)};
+      Props.add(w,$e([tint(new Jt(.31,.26,.86,14).translate(0,.45,0),"#2f4a3c"),tint(new Jt(.34,.34,.08,14).translate(0,.91,0),"#1c2023"),tint(new Jt(.325,.325,.05,14).translate(0,.7,0),"#aab4ba")]),mat,bins,[.3,.3,.95],24,140);
+      Props.add(w,$e([tint(new Ze(.42,.05,.42).translate(0,.03,0),"#1a1c1e"),tint(new Jt(.03,.15,.62,12).translate(0,.36,0),"#e0481f"),tint(new Jt(.075,.108,.14,12).translate(0,.4,0),"#f2f2ee")]),mat,cones,[.17,.17,.68],3,110);
       w.inst(grove,...natureTree(rn,0),false,true,undefined,144,true);
     } else if (s.kind === "v") {
       parts.push(pad(6, -20, 31));
@@ -491,18 +516,18 @@ function places33(w) {
       add(new Jt(0.8, 0.85, 0.9, 14).translate(-4.4, ground(-4.4, -3) + 0.35, -3), "#8b867c");
       for (const q of [-1, 1]) box(-4.4 + q * 0.7, ground(-4.4, -3) + 1.3, -3, 0.1, 1.6, 0.1, "#6b5238");
       add(new Bs(1.15, 0.7, 4).rotateY(Math.PI / 4).translate(-4.4, ground(-4.4, -3) + 2.35, -3), snow ? "#e6ebf0" : "#5c4634");
-      hit(...out(-4.4, -3), 1);
+      peg(-4.4, -3, 0.95, 2, "wall");
       const y = ground(-4.6, 21);
       box(-4.6, y + 1.2, 21, 0.1, 2.6, 0.1, "#dfe4e6");
       sign(TOWNS[w.T.id], "#f4f4ee", "#15181a", -4.6, y + 2.5, 21.08, 3, 0.75);
-      hit(...out(-4.6, 21), 0.3);
+      peg(-4.6, 21, 0.08, 2.5);
     } else {
       parts.push(pad(15, -6, 13.5));
       for (let i = -3; i < 3; i++) {
         const y0 = ground(i * 2.3, -6.4), y1 = ground((i + 1) * 2.3, -6.4);
         box(i * 2.3, y0 + 0.5, -6.4, 0.14, 1.2, 0.14, "#8d7657");
         for (const q of [0.55, 1]) add($t([i * 2.3, y0 + q, -6.4], [(i + 1) * 2.3, y1 + q, -6.4], 0.05), "#a58c69");
-        hit(...out(i * 2.3 + 1.1, -6.4), 0.9);
+        Solid.wall(w, ...out(i * 2.3, -6.4), ...out((i + 1) * 2.3, -6.4), 0.08, "rail", s.base - 3, s.base + Math.max(y0, y1) + 1.1);
       }
       // беседка и подзорная труба
       const y = ground(-4, -2.5);
@@ -510,12 +535,17 @@ function places33(w) {
       add(new Bs(2.9, 1.3, 4).rotateY(Math.PI / 4).translate(-4, y + 3.05, -2.5), snow ? "#e6ebf0" : "#7c3327");
       box(-4, y + 0.45, -2.5, 1.9, 0.1, 0.9, "#a58c69");
       box(-4, y + 0.2, -2.5, 0.2, 0.5, 0.5, "#7a5b3b");
-      solid(-4, -2.5, 3.4, 3.4);
+      for (const a of [-1, 1]) for (const b of [-1, 1]) peg(-4 + a * 1.5, -2.5 + b * 1.5, 0.1, 2.6);
+      solid(-4, -2.5, 1.9, 0.9, 0, 0.6);
       const ty = ground(2.5, -5.2);
       add(new Jt(0.06, 0.11, 1.25, 10).translate(2.5, ty + 0.6, -5.2), "#4a5259");
       add(new Jt(0.13, 0.17, 0.75, 14).rotateX(1.35).translate(2.5, ty + 1.35, -5.3), "#c9a24f");
-      hit(...out(2.5, -5.2), 0.4);
+      peg(2.5, -5.2, 0.12, 1.4);
       lamp(6.6, 3);
+    }
+    if (fences.length) {
+      const c1 = col("#8d7657"), c2 = col("#a58c69"), part = (g, c) => xe(g.toNonIndexed(), () => c);
+      Props.add(w, $e([part(new Ze(0.1, 1.15, 0.1).translate(0, 0.5, -0.9), c1), part(new Ze(0.1, 1.15, 0.1).translate(0, 0.5, 0.9), c1), ...[0.35, 0.62, 0.9].map((y) => part(new Ze(0.045, 0.12, 2.02).translate(0, y, 0), c2))]), mat, fences, [0.07, 0.95, 1], 18, 150);
     }
     const g = new qe();
     g.position.set(s.x, s.base, s.z);

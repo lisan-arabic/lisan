@@ -1508,6 +1508,8 @@ float hh=HH(q),hx=0.,hy=0.;if(uQ>.5){hx=HH(q+qx)-hh;hy=HH(q+qy)-hh;}float fd=exp
             }
           }
         }
+        for (const q of rocks) Solid.round(this, q[0], q[2], q[3] * 0.85, "rock", q[1] - 1, q[1] + q[3] * 0.7);
+        for (const q of shrubs) Solid.bush(this, q[0], q[2], q[3] * 1.6);
         if (rocks.length)
 {
           const stoneMat = rn(
@@ -1695,6 +1697,7 @@ float hh=HH(q),hx=0.,hy=0.;if(uQ>.5){hx=HH(q+qx)-hh;hy=HH(q+qy)-hh;}float fd=exp
           Math.abs(A[1] - B[1]) > 1.7
         )
           continue;
+        Solid.wall(this, A[0], A[2], B[0], B[2], 0.1, "rail", Math.min(A[1], B[1]) - 1, Math.max(A[1], B[1]) + 0.9);
         for (let offset of [0.52, 0.69])
           barriers.push(
             $t([A[0], A[1] + offset, A[2]], [B[0], B[1] + offset, B[2]], 0.088),
@@ -1731,25 +1734,8 @@ float hh=HH(q),hx=0.,hy=0.;if(uQ>.5){hx=HH(q+qx)-hh;hy=HH(q+qy)-hh;}float fd=exp
             Math.floor((w[0] + Be) / 96) * 40 + Math.floor((w[2] + Be) / 96);
           (cells.get(key) || cells.set(key, []).get(key)).push(w);
         }
-        for (const list of cells.values()) {
-          const T = new Fr(U, postMat, list.length);
-          list.forEach((w, k) => {
-            b.position.set(w[0], w[1], w[2]);
-            b.updateMatrix();
-            T.setMatrixAt(k, b.matrix);
-          });
-          T.computeBoundingSphere();
-          r.add(T);
-          const c = T.boundingSphere;
-          this.lods.push({
-            m: T,
-            x: c.center.x,
-            z: c.center.z,
-            r: c.radius,
-            n: 0,
-            f: 190,
-          });
-        }
+        // дорожные столбики лёгкие: от удара отлетают
+        Props.add(this, U, postMat, S.map((w) => ({ x: w[0], y: w[1], z: w[2] })), [0.1, 0.1, 1.2], 4, 190);
       }
       if (e.night && S.length) {
         const poles = new Fr(
@@ -1780,6 +1766,7 @@ float hh=HH(q),hx=0.,hy=0.;if(uQ>.5){hx=HH(q+qx)-hh;hy=HH(q+qy)-hh;}float fd=exp
         );
         for (let j = 0; j < poles.count; j++) {
           let [x, y, z] = S[j * 6];
+          Solid.round(this, x, z, 0.11, "post", y - 1, y + 4.8);
           b.position.set(x, y + 2.33, z);
           b.updateMatrix();
           poles.setMatrixAt(j, b.matrix);
@@ -7505,7 +7492,7 @@ var Gr = new D(),
       this.tar = paved44||U && e.pave?.[this.i] && this.dist < 6.4 ? 1 : 0;
       ((this.road = U),
         (this.gnd = C),
-        (this.st += Lt(s.s - this.st, -t * 6, t * 6)));
+        (this.st += Lt(s.s - this.st, -t * 6, t * 6) * (this === F && Math.abs(s.s) < Math.abs(this.st) ? [0.5, 1, 1.9][Zt.rs] : 1)));
       const driver = this === F || this.hum;
       if (!s.b || !C || (this===F && I?.tour && (I.service43||I.hold46||!W("#wmap").hidden))) this.reverseWait = 0;
       const onTrack = paved44?1:1 - un(7.55, 9.55, this.dist);
@@ -7532,7 +7519,7 @@ var Gr = new D(),
             if (need > hold && A > -0.5)
               aid.tcs ? (this.aid |= 1) : (wheelspin = Math.min(1, (need / hold - 1) * 2.2 + 0.25));
           })(),
-          A += i.acc * pull * (1 - 0.3 * wheelspin) * (aid.tcs || wheelspin ? 1 : 1.03) * (drive === "a" ? 1 : Wt(0.93, 1, onTrack)) * (i.pk === 8 && A < 14 ? 1.25 : 1) * (1 + (this.draft || 0) * (i.pk === 9 ? 0.2 : 0.1)) * Math.max(-0.6, 1 - A / et) * t * (A < 8 ? 1.15 : 1)),
+          A += i.acc * pull * (s.ga ?? 1) * (1 - 0.3 * wheelspin) * (aid.tcs || wheelspin ? 1 : 1.03) * (drive === "a" ? 1 : Wt(0.93, 1, onTrack)) * (i.pk === 8 && A < 14 ? 1.25 : 1) * (1 + (this.draft || 0) * (i.pk === 9 ? 0.2 : 0.1)) * Math.max(-0.6, 1 - A / et) * t * (A < 8 ? 1.15 : 1)),
           s.n && !s.b && this.nitro > 0 && s.g
             ? ((A += i.np * Math.max(0, 1 - A / (et * 1.05)) * t),
               (this.nitro = Math.max(
@@ -7546,23 +7533,29 @@ var Gr = new D(),
           if (A > 0.14) {
             const slip = A > 6 && 21 * i.brk * (0.55 + 0.45 * Math.abs(this.st)) > 15 * e.gr;
             slip && (aid.abs ? (this.aid |= 2) : (lock = 1));
-            A = Math.max(0, A - 21 * i.brk * e.gr * traction * (lock ? 0.8 : 1) * t);
+            A = Math.max(0, A - 21 * i.brk * (s.ba ?? 1) * e.gr * traction * (lock ? 0.8 : 1) * t);
+            this.reverseWait = 0;
+          } else if (s.nr) {
+            A = Math.min(0, A + 16 * (s.ba ?? 1) * t);
             this.reverseWait = 0;
           } else if (driver && A > -0.45 && this.reverseWait < 0.31) {
             A = 0;
             this.reverseWait += t;
           } else A = Math.max(-9, A - 7 * (1 + A / 9) * t);
         }
+        if (s.rv) A = A > 0.3 ? Math.max(0, A - 14 * t) : Math.max(-9, A - 7 * (1 + A / 9) * s.ga * t);
+        if (s.hb) A -= Math.sign(A) * Math.min(Math.abs(A), 8.5 * traction * t);
         ((A -=
           A * (i.pk === 1 ? 0.05 : Wt(0.16, 0.05, onTrack)) * t +
-          (s.g || s.b ? 0 : Math.sign(A) * Math.min(Math.abs(A), 1.8 * t))),
+          (s.g || s.b || s.rv ? 0 : Math.sign(A) * Math.min(Math.abs(A), 1.8 * t))),
           A > et && (A += (et - A) * Math.min(1, t * 1.1)));
-        let it = s.b && Math.abs(this.st) > 0.4 && A > 11,
+        let it = (s.b && Math.abs(this.st) > 0.4 && A > 11) || (s.hb && A > 4),
           ut = Math.abs(A),
           _t =
             ((this.st * Math.sign(A) * Math.min(ut * 0.13, 1.62)) /
               (1 + ut * 0.0135)) *
             i.steer *
+            (s.pk ? 1.4 : 1) *
             (it ? 1.35 : 1) *
             (lock ? 0.34 : 1) *
             (drive === "f" ? 1 - 0.3 * wheelspin - (s.g && ut > 9 ? 0.035 : 0) : 1);
@@ -7629,11 +7622,10 @@ var Gr = new D(),
       ) {
         let et = 16 * this.ny * t * 0.62;
         ((this.vx += this.nx * et), (this.vz += this.nz * et));
+        if (s.hold && Math.abs(A) < 0.7) { A = 0; this.vx = this.vz = this.yr = 0; }
       }
-      ((this.yaw += this.yr * t),
-        (this.x += this.vx * t),
-        (this.z += this.vz * t),
-        (this.vf = A));
+      this.vf = A;
+      Solid.move(this, t);
       let b =
         e.h(this.x, this.z) * 0.5 +
         y * 0.5 +
@@ -7688,39 +7680,6 @@ var Gr = new D(),
             ((this.wet = 0), this.respawn()));
       } else this.wet = 0;
       if (this.ghost > 0) this.ghost -= t;
-      else {
-        let et = Math.floor(this.x / 12),
-          it = Math.floor(this.z / 12);
-        for (let ut = -1; ut < 2; ut++)
-          for (let _t = -1; _t < 2; _t++) {
-            let bt = e.hash.get((et + ut) * 1e3 + it + _t);
-            if (bt)
-              for (let Z of bt)
-                for (let st of [l * 0.75, -l * 0.75]) {
-                  let xt = this.x + o * st - Z[0],
-                    dt = this.z + a * st - Z[1],
-                    wt = Z[2] + 0.95,
-                    It = Math.hypot(xt, dt);
-                  if (It < wt && It > 0.01) {
-                    let Ut = xt / It,
-                      Gt = dt / It;
-                    ((this.x += Ut * (wt - It)), (this.z += Gt * (wt - It)));
-                    let tt = this.vx * Ut + this.vz * Gt;
-                    if (tt < 0) {
-                      tt < -2.5 && this.dent(-Ut, -Gt, -tt);
-                      let lt = i.pk == 4 ? 0.55 : 1.35;
-                      ((this.vx -= Ut * tt * lt),
-                        (this.vz -= Gt * tt * lt),
-                        (this.hit = Math.max(this.hit || 0, -tt)),
-                        (this.yr +=
-                          (st > 0 ? 1 : -1) *
-                          (Ut * a - Gt * o) *
-                          Math.min(1.4, -tt * 0.09)));
-                    }
-                  }
-                }
-          }
-      }
       const roamDriver=e.roam&&this===F;let k = roamDriver?null:e.altAt(this.x,this.z);
       this.al = k;
       let N = k ? k.i : e.near(this.x, this.z, this.i,roamDriver&&this.dist<12&&Math.hypot(this.x-e.px[this.i],this.z-e.pz[this.i])>32?Math.floor(e.M/2):14),
@@ -7925,8 +7884,12 @@ function Cl(n, t, e, i, s = []) {
     (o.n && n.nitro > 0.15 && x > 45)
       ? 1
       : 0),
-    (n.stuck = a < 2 ? n.stuck + i : 0),
-    n.stuck > 2.6 && ((n.stuck = 0), n.respawn()));
+    (n.stuck = a < 2 ? n.stuck + i : Math.max(0, n.stuck - i * 2)),
+    // упёрся: сдаёт назад и объезжает, а не ждёт переноса
+    n.stuck > 0.9 && !(n.backT > 0) && ((n.backT = 1.15), (n.tries = (n.tries || 0) + 1), (n.stuck = 0)),
+    a > 9 && (n.tries = 0),
+    n.tries > 3 && ((n.stuck = n.backT = n.tries = 0), n.respawn()));
+  if (n.backT > 0) ((n.backT -= i), (o.g = o.n = 0), (o.b = 1), (o.s = -o.s));
 }
 var Ul = class {
   constructor(t, e, i, s, r) {
@@ -9442,6 +9405,7 @@ function heavy(f) {
 }
 function sm(n, t, e, i, s, r = 0, o = 0, a = {}) {
  W("#srv43").hidden=true;
+  queueMicrotask(() => { Pilot.reset(1); js(); });
   Drag.stop();
   (Ku(),
     Nn && (releaseVehicle(Nn), (Nn = null)),
@@ -9744,6 +9708,14 @@ var lm = {
     hd: 0,
     inv: 0,
     gb: 0,
+    gasc: 1,
+    gasw: 1,
+    gs: 1,
+    bs: 2,
+    rs: 1,
+    rev: 1,
+    ha: 1,
+    lim: 0,
     abs: 1,
     esp: 1,
     tcs: 1,
@@ -9756,7 +9728,15 @@ var lm = {
     td: 1,
     mp: 1,
     st: 3,
-    gas: 1,
+    gas: 2,
+    gasc: 3,
+    gasw: 3,
+    gs: 2,
+    bs: 2,
+    rs: 2,
+    rev: 1,
+    ha: 1,
+    lim: 3,
     sen: 2,
     as: 1,
     sz: 2,
@@ -9788,6 +9768,7 @@ var lm = {
     KeyE: "u",
     KeyQ: "d",
     KeyH: "h",
+    KeyX: "k",
     Escape: "p",
   },
   iM = [
@@ -9807,6 +9788,7 @@ var lm = {
     ["u", "Передача выше"],
     ["d", "Передача ниже"],
     ["h", "Аварийка"],
+    ["k", "Ручник"],
     ["p", "\u041F\u0430\u0443\u0437\u0430"],
   ],
   Zt = (H.ctl = (() => {
@@ -9829,7 +9811,7 @@ var lm = {
   !Object.values(H.keys).includes("p")) &&
   (H.keys = { ...cm });
 // Новые клавиши добавляем и тем, у кого уже есть свои настройки.
-for (const [k, a] of [["KeyE", "u"], ["KeyQ", "d"], ["KeyH", "h"]])
+for (const [k, a] of [["KeyE", "u"], ["KeyQ", "d"], ["KeyH", "h"], ["KeyX", "k"]])
   Object.values(H.keys).includes(a) || H.keys[k] || (H.keys[k] = a);
 H.haz = 0;
 var sM = (n) =>
@@ -9864,7 +9846,7 @@ var sM = (n) =>
     get(n) {
       if (Ot) return Nl[n] || null;
       let t = H.keys[n];
-      return t && "lrgbnud".includes(t) ? t : null;
+      return t && "lrgbnudk".includes(t) ? t : null;
     },
   },
   ps = null;
@@ -9884,9 +9866,9 @@ addEventListener("keydown", (n) => {
   heldCodes.add(n.code);
   let t = H.keys[n.code];
   (Ot && (Nl[n.code] || af[n.code]) && (t = Nl[n.code]),
-    !(!t || (Ot && "lrgbnud".includes(t) && !Nl[n.code])) &&
+    !(!t || (Ot && "lrgbnudk".includes(t) && !Nl[n.code])) &&
       (n.preventDefault(),
-      "lrgbnud".includes(t)
+      "lrgbnudk".includes(t)
         ? Ks.add(t)
         : n.repeat ||
           (t == "x" && of(),
@@ -9959,8 +9941,9 @@ function fm(n) {
 var tf = () => [0.82, 1, 1.2][Zt.sz] * (Ot ? 0.7 : 1),
   dm = (n) => {
     if (on && on.id === n.pointerId) return fm(n);
+    if (n.type != "pointerdown" && Pilot.sticky(n.pointerId)) return Pilot.force(n);
     (n.type == "pointerdown" || gs.has(n.pointerId)) &&
-      (gs.set(n.pointerId, hm(n.clientX, n.clientY)), rf());
+      (gs.set(n.pointerId, hm(n.clientX, n.clientY)), rf(), gs.get(n.pointerId) === "g" ? Pilot.force(n) : n.type == "pointerdown" && gs.get(n.pointerId) == null && Pilot.grab(n));
   };
 jo.addEventListener("pointerdown", (n) => {
   try {
@@ -10052,18 +10035,20 @@ function ef() {
 }
 function js() {
   let n = document.body.classList;
-  (n.toggle("ped", Zt.gas == 1),
+  (n.toggle("ped", Pilot.pedal()),
     n.toggle("lefty", Zt.hd == 1),
     n.toggle("hand", Zt.gb == 1 && !Zt.td),
     jo.style.setProperty("--k", tf()),
     jo.style.setProperty("--op", [1, 0.7, 0.42][Zt.op]));
   let t = !!Zt.td;
   (n.toggle("td", t),
-    n.toggle("ped", Zt.gas == 1 && !t),
+    n.toggle("ped", Pilot.pedal() && !t),
+    n.toggle("ana", Pilot.mode() == 2),
     (W("#bl").hidden = W("#br").hidden = Zt.st != 0 && !t),
     (W("#whl").hidden = Zt.st != 1 || t),
     (W("#jst").hidden = Zt.st != 2 || t),
-    (W("#gs").hidden = Zt.gas != 1 || t),
+    (W("#gs").hidden = !Pilot.pedal() || t),
+    Pilot.paint(),
     (W("#gup").hidden = W("#gdn").hidden = Zt.gb != 1 || t),
     (W("#bk span").textContent = t
       ? "\u0417\u0430\u043D\u043E\u0441"
@@ -10172,7 +10157,8 @@ for (let n of Ae("[data-s]"))
       (t.onclick = () => {
         let i = n.dataset.s;
         ((Zt[i] = e),
-          (i == "hd" || i == "gas" || i == "st") && (Zt.pos = {}),
+          i == "gasc" && e && (Zt.gasw = e),
+          (i == "hd" || i == "gas" || i == "gasc" || i == "st") && (Zt.pos = {}),
           fe(),
           js(),
           lo(),
@@ -10297,8 +10283,9 @@ function cM(n) {
     ((kp = c), h & 1 && hf(H.view ? 0 : 1), h & 4 && of(), h & 2 && sa());
   }
   if (
-    ((t.g = r || t.n || (ti && Zt.gas == 0 && !t.b) ? 1 : 0),
-    (I.tour&&(I.service43||I.hold46||!W("#wmap").hidden)&&(t.g=t.n=0,t.b=1)),
+    ((t.g = r || t.n || (ti && !Pilot.pedal() && !t.b) ? 1 : 0),
+    Pilot.apply(t, n, r || (ti && !Pilot.pedal() && !t.b), { g: !Ot && o ? o.buttons[7]?.value : 0, b: !Ot && o ? o.buttons[6]?.value : 0 }),
+    (I.tour&&(I.service43||I.hold46||!W("#wmap").hidden)&&(t.g=t.n=t.rv=0,t.b=t.ba=t.nr=1)),
     (t.raw = s),
     !I.tour && Zt.as && !Zt.td && F.gnd && F.vf > 7 && F.dist < 13 && !t.b && I.gm != 2)
   ) {
@@ -10594,7 +10581,7 @@ function gm(n) {
       xi > 0 &&
         (hs || (Xt.position.y += (Math.random() - 0.5) * xi * 0.06),
         (xi -= n * 2.4)),
-      Op.set(g[0] + F.st * 1.6 - F.roll * 4, g[1] + y - (f.seatCam ? 0.85 : 1.5) + (Zt.seh - 1) * 0.055, g[2] + 12)
+      Op.set(g[0] + F.st * 1.6 - F.roll * 4 + Math.sin(Pilot.look(n)) * 14, g[1] + y - (f.seatCam ? 0.85 : 1.5) + (Zt.seh - 1) * 0.055, g[2] + 12 * Math.cos(Pilot.look(0)))
         .applyQuaternion(m)
         .add(F.mesh.position),
       Xt.up.set(0, 1, 0).applyQuaternion(m),
@@ -10616,10 +10603,11 @@ function gm(n) {
     i = Lt(F.vf / 38, 0, 1.3),
     r = (Math.hypot(F.vx, F.vz) > 4 ? Math.atan2(F.vx, F.vz) : F.yaw) - F.yaw;
   ((r = Math.atan2(Math.sin(r), Math.cos(r))), Math.abs(r) > 1.6 && (r = 0));
-  let o = F.yaw + r * 0.45 + (F.fin ? I.t * 0.25 : 0);
+  const turnCam = Pilot.look(n);
+  let o = F.yaw + r * 0.45 + turnCam + (F.fin ? I.t * 0.25 : 0);
   ((Ws += ((F.boost ? 1 : 0) - Ws) * Math.min(1, n * (F.boost ? 7 : 2.5))),
     Ws > 0.05 && xi < 0.12 && !hs && (xi = 0.12 * Ws));
-  let a = e + i * 1.3 + Ws * 1.5,
+  let a = Solid.sight(ne, F.x, F.z, o, e + i * 1.3 + Ws * 1.5),
     l = F.x - Math.sin(o) * a,
     c = F.z - Math.cos(o) * a,
     h = Math.max(F.y + 2.7 + (t < 0.8 ? 1.1 : 0), ne.h(l, c) + 1.5),
@@ -11399,6 +11387,7 @@ function SM(n) {
       for (let a of s) a.step(n / r);
       TM(s);
     }
+    Props.step(n);
     bM(n);
   } else
     for (let s of [F, ...Fi]) {
@@ -11469,70 +11458,7 @@ function SM(n) {
     Bu < 0 && ((Bu = 0.08), RM()),
     $l > 0 && ($l -= n) <= 0 && (W("#msg").textContent = ""));
 }
-// Удар не по центру разворачивает машину.
-function twist(car, end, jx, jz) {
-  const side = jx * Math.cos(car.yaw) - jz * Math.sin(car.yaw),
-    k = car === F || car.hum ? 0.11 : 0.045;
-  car.yr += Lt((end * side * k) / Math.sqrt(car.C.m), -1.3, 1.3);
-}
-function _m(n, t, e) {
-  if (
-    Math.abs(n.y - t.y) > 2 ||
-    n.ghost > 0 ||
-    t.ghost > 0 ||
-    (n.x - t.x) ** 2 + (n.z - t.z) ** 2 > 60
-  )
-    return;
-  // Каждая машина это два круга: перед и зад. Берём самое глубокое касание.
-  let i = 0,
-    s = 0,
-    o = 1,
-    a = 0,
-    nEnd = 0,
-    tEnd = 0,
-    deep = 0;
-  const R = n.C.w + t.C.w + 0.36;
-  for (const p of [1, -1])
-    for (const q of [1, -1]) {
-      const np = p * n.C.wb * 0.76,
-        tq = q * t.C.wb * 0.76,
-        X = n.x + Math.sin(n.yaw) * np - t.x - Math.sin(t.yaw) * tq,
-        Z = n.z + Math.cos(n.yaw) * np - t.z - Math.cos(t.yaw) * tq,
-        dd = Math.hypot(X, Z);
-      if (R - dd > deep) {
-        deep = R - dd;
-        i = X || 0.001;
-        s = Z;
-        o = Math.max(dd, 0.001);
-        a = R;
-        nEnd = p;
-        tEnd = q;
-      }
-    }
-  if (!deep) return;
-  let l = i / o,
-    c = s / o,
-    h = a - o,
-    u = n.C.m,
-    d = t.C.m,
-    f = (2 * d) / (u + d),
-    g = (2 * u) / (u + d),
-    y = e ? 0.5 : 1;
-  ((n.x += l * h * y * (e ? f : 1)),
-    (n.z += c * h * y * (e ? f : 1)),
-    e && ((t.x -= l * h * y * g), (t.z -= c * h * y * g)));
-  let m = (n.vx - t.vx) * l + (n.vz - t.vz) * c;
-  if (m < 0) {
-    m < -1.5 && (n.dent(-l, -c, -m + 1), t.dent(l, c, -m + 1));
-    let p = -m * (e ? 0.57 : 0.78);
-    ((n.vx += l * p * f),
-      (n.vz += c * p * f),
-      e && ((t.vx -= l * p * g), (t.vz -= c * p * g)),
-      twist(n, nEnd, l * p * f, c * p * f),
-      e && twist(t, tEnd, -l * p * g, -c * p * g),
-      n === F && (F.hit = Math.max(F.hit || 0, -m)));
-  }
-}
+function _m(n, t, e) { Solid.pair(n, t, e); }
 function TM(n) {
   for (let t = 0; t < n.length; t++)
     for (let e = t + 1; e < n.length; e++) _m(n[t], n[e], !0);
@@ -11547,7 +11473,7 @@ var pe = (n, t) => {
       Zt.td
         ? "\u041C\u0430\u0448\u0438\u043D\u0430 \u0440\u0443\u043B\u0438\u0442 \u0441\u0430\u043C\u0430. \u0412\u043B\u0435\u0432\u043E \u0438 \u0432\u043F\u0440\u0430\u0432\u043E \u043C\u0435\u043D\u044F\u044E\u0442 \u043F\u043E\u043B\u043E\u0441\u0443"
         : ti
-          ? (Zt.gas
+          ? (Pilot.pedal()
               ? "\u041F\u0440\u0430\u0432\u0430\u044F \u043F\u0435\u0434\u0430\u043B\u044C: \u0433\u0430\u0437. "
               : "\u0413\u0430\u0437 \u0436\u043C\u0451\u0442\u0441\u044F \u0441\u0430\u043C. ") +
             (Zt.st == 0

@@ -1,7 +1,7 @@
 // заказы: три первых от погрузки до награды, повтор без двойной оплаты, сохранение, экраны
 import {open} from './lib.mjs';
 const file=process.argv[2],W=+process.argv[3]||820,Hh=+process.argv[4]||380;
-const {b,p,er}=await open(file,JSON.stringify({gq:1,ver:99,hn:9,steer23:1,car:10,own:[10],ctl:{st:2}}),{width:W,height:Hh},{hasTouch:true,isMobile:true,deviceScaleFactor:1.3});
+const {b,p,er}=await open(file,JSON.stringify({gq:1,ver:99,hn:9,steer23:1,car:10,own:[10],ctl:{st:2,rev:0}}),{width:W,height:Hh},{hasTouch:true,isMobile:true,deviceScaleFactor:1.3});
 const shot=n=>p.screenshot({path:`/tmp/o${n}.png`});
 const calm=()=>p.evaluate(()=>{const g=__g,R=g.R;if(!g.rr){g.rr=R.render.bind(R)}R.render=(s,k)=>R.getRenderTarget()&&g.rr(s,k)});
 const real=()=>p.evaluate(()=>{const g=__g;if(g.rr)g.R.render=g.rr;for(let i=0;i<3;i++)g.step(1/60)});
