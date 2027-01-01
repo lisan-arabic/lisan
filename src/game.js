@@ -154,20 +154,21 @@ var Lt = (n, t, e) => (n < t ? t : n > e ? e : n),
       top: [150, 148, 142],
       dirt: [139, 106, 72],
       topH: 46,
-      sky: ["#3f7fb8", "#cfe0e4"],
-      fog: "#c3d6da",
+      sky: ["#3a73ab", "#d3dfe2"],
+      fog: "#c6d3da",
       sun: "#fff0d2",
       sunPos: [0.55, 0.55, 0.35],
       hemi: ["#cfe6ff", "#5d6a42"],
       tree: "pine",
-      trees: 1500,
+      trees: 3400,
+      real: 1,
       dust: "#b99a74",
       mud: ".17,.105,.055",
       sunI: 3.1,
       hemiI: 1.35,
-      fr: [170, 800],
+      fr: [240, 950],
       hd: 0.7,
-      wat: ["#2f6675", 0.08, 0.86, 0.022],
+      wat: ["#1d3f42", 0.07, 0.9, 0.018],
       gr: [[0.07, 0.12, 0.03], [0.24, 0.34, 0.09], 7e3],
     },
     {
@@ -949,7 +950,7 @@ var Tl = class {
             }
           d[_] = A;
         }
-      ((this.gr = t.grip), this.build(e));if(roam){posts28(this);tunnel29(this);places33(this)}
+      (t.real && natureRelief(this, i), (this.gr = t.grip), this.build(e));if(roam){posts28(this);tunnel29(this);places33(this)}
     }
     _s(t, e, i) {
       let s = Lt((e + Be) / Dn, 0, An - 0.001),
@@ -1060,6 +1061,7 @@ var Tl = class {
             (w.uniforms.dt = { value: h }),
             (w.uniforms.uWet = be.wet),
             (w.uniforms.uQ = be.q));
+          if (e.real) return natureGround(w, e);
           if (be.tier < 2) {
             w.vertexShader = "varying float vNy;\n" + w.vertexShader.replace(
               "vRoad=roadDist;",
@@ -1164,7 +1166,7 @@ float hh=HH(q),hx=0.,hy=0.;if(uQ>.5){hx=HH(q+qx)-hh;hy=HH(q+qy)-hh;}float fd=exp
                 ),
               ));
         },
-        "ter" + e.id,
+        "ter" + e.id + (e.real ? "n" : ""),
       );
       for (let w = 0; w < l; w++)
         for (let k = 0; k < l; k++) {
@@ -1363,7 +1365,7 @@ float hh=HH(q),hx=0.,hy=0.;if(uQ>.5){hx=HH(q+qx)-hh;hy=HH(q+qy)-hh;}float fd=exp
       let m = new Bt(...e.rock.map((w) => w / 255)).convertSRGBToLinear(),
         p = [18, 30, 45][be.tier],
         _ =
-          e.tree == "pine" || e.tree == "snowpine" || e.tree == "leaf"
+          !e.real && (e.tree == "pine" || e.tree == "snowpine" || e.tree == "leaf")
             ? f.filter((w) => w[5] < p)
             : [],
         x = _.length ? f.filter((w) => w[5] >= p) : f;
@@ -1437,6 +1439,11 @@ float hh=HH(q),hx=0.,hy=0.;if(uQ>.5){hx=HH(q+qx)-hh;hy=HH(q+qy)-hh;}float fd=exp
         );
         (this.inst(x, op(26, 1.55), w, !1),
           this.inst(x, ap(!0, 1), Sl(rn, !0), !1));
+      } else if (e.real) {
+        this.inst(be.tier ? f : f.filter((_, q) => q % 2), ...natureTree(rn, 0), !1, !0);
+        const sh = [], sr = Bn(e.seed + 404);
+        for (const q of f) if (q[5] < 90 && sr() < 0.62) for (let k = 0; k < 2; k++) { const a = sr() * 6.3, d = 2 + sr() * 5, X = q[0] + Math.cos(a) * d, Z = q[2] + Math.sin(a) * d; this.dist(X, Z) > 11 && sh.push([X, this.gh(X, Z), Z, 0.35 + sr() * 0.55, sr() * 6.3]); }
+        this.inst(sh, ...natureTree(rn, 1), !1, !0, [0, [110, 150, 210][be.tier]], 90);
       } else if (e.tree == "pine" || e.tree == "snowpine") {
         let [geo, mat] = alpinePine(e.tree == "snowpine");
         this.inst(
@@ -1458,7 +1465,7 @@ float hh=HH(q),hx=0.,hy=0.;if(uQ>.5){hx=HH(q+qx)-hh;hy=HH(q+qy)-hh;}float fd=exp
           rn(new ye({ vertexColors: !0, roughness: 0.95, side: Ge })),
           !1,
         );
-      this.inst(g, f_(), lp(rn, m, e), !0);
+      this.inst(g, f_(), e.real ? natureStone(rn) : lp(rn, m, e), !0);
       if (!e.snow && !e.lava) {
         const rocks = [],
           shrubs = [],
@@ -3168,6 +3175,10 @@ const mountainMaps = {},
     gravelTex: "data:image/webp;base64,@@ASSET_08.webp@@",
     roadNormals: "data:image/webp;base64,@@ASSET_09.webp@@",
     roadRough: "data:image/webp;base64,@@ASSET_10.webp@@",
+    natRock: "data:image/webp;base64,@@ASSET_n-rock.webp@@",
+    natRockN: "data:image/webp;base64,@@ASSET_n-rockn.webp@@",
+    natTrees: "data:image/webp;base64,@@ASSET_n-trees.webp@@",
+    natRange: "data:image/webp;base64,@@ASSET_n-range.webp@@",
   };
 async function decodeMountain() {
   await Promise.all(
@@ -3182,6 +3193,7 @@ async function decodeMountain() {
         tex.colorSpace = Ye;
         tex.flipY = false;
       }
+      if (key === "natRange") ((tex.generateMipmaps = !1), (tex.minFilter = 1006));
       mountainMaps[key] = tex;
       delete mountainSources[key];
     }),
@@ -8254,6 +8266,7 @@ var W = (n) => document.querySelector(n),
       localStorage.pereval = JSON.stringify(H);
     } catch {}
   };
+H.view = H.view ? 1 : 0;
 H.car = Lt(H.car | 0, 0, Qe.length - 1);
 Array.isArray(H.own) || (H.own = [0]);
 // «Комета» теперь у всех сразу; кто её купил, получает очки назад, остальным один раз ставим её первой
@@ -10561,11 +10574,11 @@ function gm(n) {
   if (
     (I.fly && ((I.fly = 0), ta(), Xt.updateProjectionMatrix()),
     (F.mesh.userData.pilot.visible = !!F.mesh.userData.man || !(H.view && !F.fin)),
-    F.mesh.userData.man?.head(!(H.view && !F.fin)),
+    F.mesh.userData.man?.head(!(H.view === 1 && !F.fin)),
     H.view && !F.fin)
   ) {
     let f = F.mesh.userData,
-      g = f.eye,
+      g = f.seatCam || f.eye,
       y = F.C.lift || 0,
       m = F.mesh.quaternion,
       p = zl();
@@ -10578,14 +10591,14 @@ function gm(n) {
       xi > 0 &&
         (hs || (Xt.position.y += (Math.random() - 0.5) * xi * 0.06),
         (xi -= n * 2.4)),
-      Op.set(g[0] + F.st * 1.6 - F.roll * 4, g[1] + y - 1.95 + (Zt.seh - 1) * 0.055, g[2] + 12)
+      Op.set(g[0] + F.st * 1.6 - F.roll * 4, g[1] + y - (f.seatCam ? 0.85 : 1.5) + (Zt.seh - 1) * 0.055, g[2] + 12)
         .applyQuaternion(m)
         .add(F.mesh.position),
       Xt.up.set(0, 1, 0).applyQuaternion(m),
       Xt.lookAt(Op),
       Xt.up.set(0, 1, 0));
     let _ =
-      (p < 0.8 ? 84 : 66) +
+      (p < 0.8 ? 84 : 68) +
       Lt(F.vf / 38, 0, 1.3) * 5 +
       (F.boost && !hs ? 6 : 0);
     ((Wr += (_ - Wr) * Math.min(1, n * 4)),
@@ -13541,7 +13554,7 @@ function Nm(n) {
         ? ((Yp = i), Cp(i, e.x, e.y, e.z, !0))
         : (Yu = (Yu + 1) % 2) == 0 && Cp(i, e.x, e.y, e.z)),
     Ee == 1 && (Xp = (Xp + 1) % 2) == 0 && (he.shadowMap.needsUpdate = !0),
-    qs.position.copy(Xt.position),
+    (natureSky(), qs.position.copy(Xt.position)),
     t && Ot)
   ) {
     let s = fn / 2;

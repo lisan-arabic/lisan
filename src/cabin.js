@@ -147,7 +147,7 @@ void main(){vec2 p=vec2(u.x*asp,u.y);vec2 A=vec2(asp*.40,-.03),B=vec2(asp*.86,-.
       link(h.arm, new D(s.eye[0] + h.side * 0.3, s.eye[1] - 0.5, s.eye[2] + 0.06), a2.clone());
     }
   }
-  const quality = () => (Ot || !H.view ? 0 : Zt.mi);
+  const quality = () => (Ot || H.view !== 1 ? 0 : Zt.mi);
   function look() {
     // камера стоит за кормой: так своя машина не закрывает дорогу
     const m = F.mesh,
@@ -185,7 +185,7 @@ void main(){vec2 p=vec2(u.x*asp,u.y);vec2 A=vec2(asp*.40,-.03),B=vec2(asp*.86,-.
   }
   // до кадра гонки
   function frame(dt) {
-    const on = en === "race" && F && H.view && !F.fin && !Ot && !F.mesh.userData.cab.parent?.isScene;
+    const on = en === "race" && F && H.view === 1 && !F.fin && !Ot && !F.mesh.userData.cab.parent?.isScene;
     document.body.classList.toggle("incab", !!on);
     if (!on) return void (set && (set.g.visible = !1));
     owner !== F && build(F);

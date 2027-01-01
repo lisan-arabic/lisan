@@ -81,7 +81,7 @@ const Hero = (() => {
     return out;
   }
   // одна сетка из нескольких частей; cut оставляет только одну сторону
-  function geo(list, { color, at = [0, 0, 0], cut = 0, mix = 0 } = {}) {
+  function geo(list, { color, at = [0, 0, 0], cut = 0, mix = 0, band = 0, by = 0, sill = 0, wide = 0.86 } = {}) {
     let V = 0, I = 0;
     for (const p of list) ((V += p.P.length), (I += p.X.length));
     const pos = new Float32Array(V), nor = new Float32Array(V), col = color && new Float32Array(V), ix = [];
@@ -91,6 +91,8 @@ const Hero = (() => {
       for (let i = 0; i < p.P.length; i++) ((pos[o + i] = p.P[i] * sx[i % 3] + of[i % 3] - at[i % 3]), (nor[o + i] = (p.N[i] / 127) * sx[i % 3]), col && (col[o + i] = mix && TONE[p.k] ? TONE[p.k][i % 3] * (p.C ? p.C[i] : 1) : p.C ? p.C[i] : 0.02));
       for (let i = 0; i < p.X.length; i += 3) {
         if (cut && p.P[p.X[i] * 3] * cut < 0) continue;
+        // band: 1 только верх кабины (крыша, потолок), -1 всё остальное
+        if (band) { const a = p.X[i] * 3, b = p.X[i + 1] * 3, c = p.X[i + 2] * 3, oy = p.off ? p.off[1] : 0, y = (p.P[a + 1] + p.P[b + 1] + p.P[c + 1]) / 3 + oy; const z = p.P[a + 2] + (p.off ? p.off[2] : 0), top = (y > by && Math.abs(z) < 1.5) || (sill && p.zone === "cab" && p.g === "body" && /^(alc|soft|leather)$/.test(p.k) && z > 0.3 && y > 0.72 && Math.abs(p.P[a]) > 0.3) || (sill && y > sill && z < 0.97 && z > -1.3 && (p.zone !== "cab" || p.k === "alc" && p.g === "body") && !(p.g === "doorL" && p.zone === "cab") && (Math.abs(p.P[a]) < wide || y > sill + 0.03)); if (top !== band > 0) continue; }
         ix.push(p.X[i] + o / 3, p.X[i + 1] + o / 3, p.X[i + 2] + o / 3);
       }
       o += p.P.length;
@@ -235,6 +237,7 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
 
   const shadowM = new ye({ colorWrite: !1, depthWrite: !1 });
   function dress(c, n, s, look = []) {
+    !garage && s === 0 && (s = 1);
     const u = c.userData, h = u.body, hero = u.hero, car = CARS[n], meta = car.meta, W0 = meta.wheel, lod = s === 2 ? 2 : garage && Ee > 0 ? 0 : 1, own = +n === BASE,
       L = parts(n, lod, look, s === 0), M = mats({ ...hero, seat: new Bt("#7d1410") }), piv = car.piv, off = meta.off, open = garage && s === 0, race = s > 0;
     // краска в несколько слоёв: глубокий цвет, металлик, толстый лак
@@ -272,7 +275,7 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
     const where = (p) => (p.v === "7" ? "hood" : p.v === "8" ? "hatch" : p.g),
       moving = /^(wheel|cal|steer|ped|lever|nbtn|rim|tyre|brake)/, fixed = L.filter((p) => !moving.test(p.g)), sides = [], hull = [], inner = [];
     const LIT = /^(paint|hoodp|roof|glass|lens|head|stop|turn)$/;
-    const build = (list, to) => {
+    const build = (list, to, opt = {}) => {
       const by = new Map();
       for (const p of list) {
         const g = open && groups[where(p)] ? where(p) : "body", key = g + "|" + p.k;
@@ -290,16 +293,19 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
           mesh(geo(ps, { at }), M.turn, dst, !1);
           continue;
         }
-        const m = mesh(geo(ps, { at, color: COL.includes(k) }), M[k] || M.soft, dst, !/glass|lens|mesh|ambient/.test(k));
+        const m = mesh(geo(ps, { at, color: COL.includes(k), ...opt }), M[k] || M.soft, dst, !/glass|lens|mesh|ambient/.test(k));
         if (k === "glass" || k === "lens") m.renderOrder = k === "lens" ? 4 : 3;
+        if (k === "glass") u.pane = m;
       }
     };
+    const topY = CARS[BASE].piv.steer[1] + 0.225 + off[1], sill = +n === BASE ? 0.80 : 0.905, lidG = new qe();
+    h.add(lidG);
     if (!race) build(fixed, h);
     else {
       // в заезде: краска, стёкла и огни отдельно, остальное одной сеткой. Подробный салон только для вида из кабины
       const isIn = (p) => p.zone === "cab" || /^cab/.test(p.g), lit = [];
-      for (const p of fixed) (LIT.test(p.k) && !(p.k === "hoodp" && look[7] === 3) && !(p.k === "roof" && M.roof !== u.paint)) ? lit.push(p.k === "hoodp" || p.k === "roof" ? { ...p, k: "paint" } : p) : s === 1 && isIn(p) ? inner.push(p) : p.k !== "ambient" && hull.push(p);
-      build(lit, h);
+      for (const p of fixed) (LIT.test(p.k) && !(p.k === "hoodp" && look[7] === 3) && !(p.k === "roof" && M.roof !== u.paint)) ? lit.push(p.k === "hoodp" || p.k === "roof" ? { ...p, k: "paint" } : p) : s === 1 && isIn(p) ? p.g !== "cabm" && inner.push(p) : p.k !== "ambient" && hull.push(p);
+      if (s === 1) { build(lit.filter((p) => p.k !== "paint"), h); const pt = lit.filter((p) => p.k === "paint"); build(pt, h, { band: -1, by: topY, sill }); build(pt, lidG, { band: 1, by: topY, sill }); } else build(lit, h);
     }
     // ---------- свет: настоящие места фар из самой модели
     const box = (k, side) => {
@@ -421,20 +427,26 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
     }
     if (race) {
       u.tints = [];
+      u.seatCam = [eye[0] * 0.86, eye[1] + 0.045, eye[2] + 0.1];
       const far = new qe();
       h.add(far);
       if (s === 1) {
-        build(inner, cockpit);
+        build(inner, cockpit, { band: -1, by: topY, sill });
         far.add(new qt(uber(parts(n, 2, look).filter((p) => (p.zone === "cab" || /^cab/.test(p.g)) && !LIT.test(p.k) && p.k !== "ambient"), M), M.uber));
       }
-      mesh(uber(hull, M), M.uber, h, !1);
+      const lid = mesh(uber(hull, M), M.uber, h, !1);
       // тень отбрасывает одна упрощённая сетка
       const sh = new qt(geo(parts(n, 2, look).filter((p) => !/^(wheel|cal)/.test(p.g) && p.zone !== "cab" && !INNER.test(p.g))), shadowM);
       sh.castShadow = !0;
       h.add(sh);
       for (const w of u.wheels) { const q = new qt(new Jt(W0.r, W0.r, 0.24, 20).rotateZ(Math.PI / 2), shadowM); q.castShadow = !0; w.h.add(q); }
       cockpit.visible = !1;
-      u.inside = (on) => cockpit.visible !== on && ((cockpit.visible = on), (far.visible = !on));
+      // вид из салона: потолок, верх рамы и тонировка не закрывают дорогу
+      // полка между торпедо и капотом: снаружи её роль играет обвязка стекла
+      const shelf = new qt(new Ze(1.56, 0.05, 0.62), new ye({ color: "#08090a", roughness: 0.9 }));
+      shelf.position.set(0, piv.hood[1] - (own ? 0.045 : 0.085), piv.hood[2] - 0.16);
+      cockpit.add(shelf);
+      u.inside = (on) => cockpit.visible !== on && ((cockpit.visible = on), (far.visible = !on), (lidG.visible = !on), (lid.visible = !on), u.pane && (u.pane.visible = !on));
       // перекраска дисков, суппортов и кожи прямо в вершинах
       u.tint = (kind, col, mul = 1) => h.parent.traverse((o) => {
         const g = o.geometry;
@@ -468,7 +480,7 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
     if (en === "race" && F) {
       const b = F.inp.b && F.vf > 8 ? Math.min(1, F.vf / 40) : 0;
       hot.value = Lt(hot.value + dt * (b ? 0.55 * b : -0.16), 0, 1);
-      F.mesh.userData.inside?.(!!H.view && !F.fin);
+      F.mesh.userData.inside?.(H.view === 1 && !F.fin);
       drive(dt);
       const m = F.mesh.userData.heroM;
       m && (m.head.emissiveIntensity = Wt(1.6, 4.5, lampK));
