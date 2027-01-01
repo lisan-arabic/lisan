@@ -287,7 +287,7 @@ vP=pv;{float L=distance((modelMatrix*vec4(position,1.)).xyz,cameraPosition);tran
       .replace("#include <map_fragment>", `float kd=floor(vP.w/100.+.001),hw=vP.w-kd*100.,x=vP.x,s=vP.y,ax=abs(x),far=1.-smoothstep(35.,130.,vFogDepth),nr=1.-smoothstep(12.,48.,vFogDepth);float town=step(4.5,kd);kd-=town*5.;
  vec3 a1=texture2D(dt,vFW.xz*.47).rgb,a2=texture2D(dt,vFW.xz*.061+.3).rgb,a3=texture2D(dt,vFW.xz*.017+.7).rgb,a4=texture2D(dt,vFW.xz*1.9).rgb;
  vec3 col=vec3(.118,.120,.125)*(.78+.42*a2.b)*(1.+nr*((a4.r-.5)*.8+(a4.g-.5)*.4)+(a1.b-.5)*.22);
- float q1=abs(a2.r-.5+(a1.g-.5)*.16),cr=(1.-smoothstep(.004,.014,q1))*smoothstep(.56,.74,a3.g);col*=1.-far*.6*cr;
+ float q1=abs(a2.r-.5+(a1.g-.5)*.16),qw=fwidth(q1)*1.4,cr=(1.-smoothstep(.003,.013+qw,q1))*min(1.,.016/(.013+qw))*smoothstep(.56,.74,a3.g);col*=1.-far*.6*cr;
  float jn=smoothstep(12.,13.5,vP.z),fw=max(fwidth(x),.004),W=.07+fw*.4;
  #define LN(c) (1.-smoothstep(W,W+fw+.02,abs(ax-(c))))
  float dash=step(fract(s/12.),.36),ln=LN(hw-.38);
@@ -325,11 +325,11 @@ vP=pv;{float L=distance((modelMatrix*vec4(position,1.)).xyz,cameraPosition);tran
   m.house = rn(new ye({ color: 0xffffff, roughness: 0.86 }), (w) => {
     w.uniforms.uNight = m.night;
     w.uniforms.dt = { value: noiseT };
-    w.vertexShader = "attribute vec3 of;varying vec3 vB,vBn,vSz;varying float vId;\n" + w.vertexShader.replace("#include <begin_vertex>", `vec3 sz=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
-vec3 transformed=position+of/sz;vB=transformed*sz;vBn=normal;vSz=sz;vId=fract(sin(dot(instanceMatrix[3].xz,vec2(12.98,78.2)))*437.5);`);
+    w.vertexShader = "attribute vec3 of;varying vec3 vB,vBn,vSz;varying float vIq;\n" + w.vertexShader.replace("#include <begin_vertex>", `vec3 sz=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+vec3 transformed=position+of/sz;vB=transformed*sz;vBn=normal;vSz=sz;vIq=floor(fract(sin(dot(instanceMatrix[3].xz,vec2(12.98,78.2)))*437.5)*240.);`);
     w.fragmentShader = w.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vB,vBn,vSz;varying float vId;uniform float uNight;uniform sampler2D dt;float bh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4581.3);}float gGl=0.;vec3 gLit=vec3(0.);")
-      .replace("#include <map_fragment>", `{vec3 n=abs(vBn);float u=n.x>.5?vB.z:vB.x,W=n.x>.5?vSz.z:vSz.x,y=vB.y,H=vSz.y;vec3 t=texture2D(dt,vec2(u,y)*.23).rgb,t2=texture2D(dt,vec2(u,y)*.031+vId).rgb;float far=1.-smoothstep(140.,420.,vFogDepth);
+      .replace("#include <common>", "#include <common>\nvarying vec3 vB,vBn,vSz;varying float vIq;uniform float uNight;uniform sampler2D dt;float bh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4581.3);}float gGl=0.;vec3 gLit=vec3(0.);")
+      .replace("#include <map_fragment>", `{float vId=floor(vIq+.5)/241.;vec3 n=abs(vBn);float u=n.x>.5?vB.z:vB.x,W=n.x>.5?vSz.z:vSz.x,y=vB.y,H=vSz.y;vec3 t=texture2D(dt,vec2(u,y)*.23).rgb,t2=texture2D(dt,vec2(u,y)*.031+vId).rgb;float far=1.-smoothstep(140.,420.,vFogDepth);
  vec3 c=diffuseColor.rgb*(.86+.2*t2.g+.12*(t.r-.5));c*=1.-.25*smoothstep(3.,0.,y)*t2.r;
  if(n.y>.5){c=y<4.6&&H>5.?vec3(.30,.29,.27):vec3(.16,.155,.15)*(.7+.6*texture2D(dt,vB.xz*.11).g);}
  else if(y>H-.3){c=mix(c,vec3(.42,.40,.37),.75);}

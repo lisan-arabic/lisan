@@ -1,0 +1,4 @@
+// Крупные кадры города: рябь на фасадах и асфальте
+const { boot, shot } = require('./run.cjs'), fs = require('fs');
+(async () => { const [, , f, out] = process.argv, q = await boot(f, { ls: { gq: +(process.env.GQ || 1), ver: 99, hn: 9, steer23: 1, car: 10, own: [10], k38: 1, gas48: 1, traffic44: false, ctl: { st: 2, gas: 1, gasc: 1 } }, w: 1280, h: 590 }), g = q.g, R = g.R.render.bind(g.R); g.R.render = () => {}; q.W('#big48').click(); await q.wait(800); for (let i = 0; i < 300 && !g.race.go; i++) g.step(1 / 60);
+  let n = 0; for (const [x, z, a] of [[1100, -4366, -1.57], [1925, -4369, 1.57], [2452, -3700, 0]]) { __roam.begin({ t: -1, x, z, a, v: {}, k: 0 }); for (let i = 0; i < 40; i++) g.step(1 / 60); g.R.render = R; g.step(1 / 60); g.R.render = () => {}; fs.writeFileSync(out + n++ + '.jpg', shot().toBuffer('image/jpeg', 94)); } console.log(__errs.slice(0, 2)); process.exit(0); })();
