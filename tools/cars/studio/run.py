@@ -3,6 +3,14 @@ from exterior import *
 from body import _q, _L
 if len(sys.argv) > 1 and sys.argv[1] not in ('', '-'):
     for m_ in sys.argv[1].split(','): exec(open(m_+'.py').read())
+if 'SECT' in globals():
+    S_ = SECT+[('end', len(M.parts))]
+    for (n_, a_), (_, b_) in zip(S_, S_[1:]):
+        for p in M.parts[a_:b_]:
+            if p['g'] != 'body': continue
+            if n_ in ('console', 'dash', 'seat', 'nitro', 'lever', 'pedals', 'steer'): p['g'] = 'cab'
+            if n_ == 'mirror': p['g'] = 'cabm'
+            if n_ == 'engine' and p['P'][:, 2].min() > -1.9: p['g'] = 'eng'
 RAW = [dict(p) for p in M.parts]
 pickle.dump(RAW, open('/tmp/raw.pkl', 'wb'))
 M.mirror(skip=('wheelF', 'wheelR', 'calF', 'calR'))

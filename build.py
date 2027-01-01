@@ -23,7 +23,7 @@ js = js.replace("__VER__", str(VER)).replace("__NOTES__", json.dumps(rel["notes"
 js = js.replace("</script", "<\\/script")
 html = read("src/layout.html").replace("@@CSS@@", read("src/style.css"))
 page = html.replace("@@JS@@", js)
-page = re.sub(r"@@ASSET_([a-zA-Z0-9.]+)@@", asset, page)
+page = re.sub(r"@@ASSET_([a-zA-Z0-9.-]+)@@", asset, page)
 assert "@@ASSET_" not in page
 
 # Загрузчик файла: сначала смотрит, нет ли скачанной новой версии.

@@ -17,14 +17,14 @@ const Ru0 = function (a, b, n) {
   return g;
 };
 const Hero = (() => {
-  let data = null,
-    garage = 0;
-  const cache = new Map(),
-    FOR = 10,
-    DIM = { wb: 1.358, w: 0.84, wr: 0.36 };
-  async function load() {
-    if (data) return;
-    const z = Uint8Array.from(atob("@@ASSET_20.bin@@"), (c) => c.charCodeAt(0));
+  let garage = 0;
+  // машины из мастерской: 10 «Комета» (в ней же общий салон), остальные берут у неё салон и общий набор колёс
+  const BASE = 10, CARS = {}, BIN = { 10: "@@ASSET_20.bin@@", wheels: "@@ASSET_c-wheels.bin@@", 8: "@@ASSET_c-grom.bin@@" },
+    BASEMETA = { wheel: { wb: 1.358, r: 0.36, xF: 0.84, xR: 0.84 }, off: [0, 0, 0], plate: [0, 0.452, -2.313],
+      // двери поднимаются вверх и чуть наружу, капот петлями к стеклу, крышка мотора к крыше
+      swing: { doorL: { x: 1.02, z: -0.3 }, doorR: { x: 1.02, z: 0.3 }, hood: { x: -0.8 }, hatch: { x: 0.72 } } };
+  async function read(b64) {
+    const z = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
     const raw = new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer());
     const n = new DataView(raw.buffer).getUint32(0, !0),
       head = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n)));
@@ -53,8 +53,32 @@ const Hero = (() => {
         return { g, k, zone, P, N, C: L, X };
       }),
     );
-    data = head;
-    Object.assign(Qe[FOR], DIM);
+    return head;
+  }
+  async function load() {
+    if (CARS[BASE]) return;
+    const ids = Object.keys(BIN), got = await Promise.all(ids.map((k) => read(BIN[k])));
+    ids.forEach((k, i) => (CARS[k] = got[i], (BIN[k] = 0)));
+    CARS[BASE].meta = BASEMETA;
+    for (const k of ids) if (k !== "wheels") { const w = CARS[k].meta.wheel; Object.assign(Qe[k], { wb: w.wb, w: w.xF, wr: w.r }); }
+    hands();
+  }
+  const ready = (id) => !!CARS[BASE] && !!CARS[id] && id !== "wheels", hands = () => {};
+  // детали машины: свой кузов, общий салон со сдвигом, мотор, выбранный тюнинг
+  const INNER = /^(cab|cabm|steer|pedG|pedB|lever|nbtn)$/, RIMS = [null, 6, 5, null, 1, 2, 0, 3];
+  function parts(id, lod, look, eng) {
+    const c = CARS[id], all = CARS[BASE];
+    if (+id === BASE) return c.lods[lod].filter((p) => eng || p.g !== "eng" || lod === 2);
+    const out = [];
+    for (const p of c.lods[lod]) {
+      if (p.g.startsWith("v.")) { const [, sl, n] = p.g.split("."); if ((look[sl] | 0) !== +n) continue; out.push({ ...p, v: sl }); }
+      else out.push(p);
+    }
+    for (const p of all.lods[lod]) {
+      if (INNER.test(p.g)) out.push({ ...p, off: c.meta.off, zone: p.zone || "cab", C: p.g === "cabm" && p.k === "chrome" ? p.C.map((v) => v * 0.3) : p.C });
+      else if (eng && p.g === "eng" && c.meta.eng) out.push({ ...p, off: c.meta.eng, turn: 1, g: "body" });
+    }
+    return out;
   }
   // одна сетка из нескольких частей; cut оставляет только одну сторону
   function geo(list, { color, at = [0, 0, 0], cut = 0, mix = 0 } = {}) {
@@ -63,7 +87,8 @@ const Hero = (() => {
     const pos = new Float32Array(V), nor = new Float32Array(V), col = color && new Float32Array(V), ix = [];
     let o = 0;
     for (const p of list) {
-      for (let i = 0; i < p.P.length; i++) ((pos[o + i] = p.P[i] - at[i % 3]), (nor[o + i] = p.N[i] / 127), col && (col[o + i] = mix && TONE[p.k] ? TONE[p.k][i % 3] * (p.C ? p.C[i] : 1) : p.C ? p.C[i] : 0.02));
+      const sx = p.turn ? [-1, 1, -1] : [1, 1, 1], of = p.off || [0, 0, 0];
+      for (let i = 0; i < p.P.length; i++) ((pos[o + i] = p.P[i] * sx[i % 3] + of[i % 3] - at[i % 3]), (nor[o + i] = (p.N[i] / 127) * sx[i % 3]), col && (col[o + i] = mix && TONE[p.k] ? TONE[p.k][i % 3] * (p.C ? p.C[i] : 1) : p.C ? p.C[i] : 0.02));
       for (let i = 0; i < p.X.length; i += 3) {
         if (cut && p.P[p.X[i] * 3] * cut < 0) continue;
         ix.push(p.X[i] + o / 3, p.X[i + 1] + o / 3, p.X[i + 2] + o / 3);
@@ -75,6 +100,24 @@ const Hero = (() => {
     g.setAttribute("normal", new De(nor, 3));
     col && g.setAttribute("color", new De(col, 3));
     g.setIndex(ix);
+    return g;
+  }
+  // всё непрозрачное одной сеткой: цвет, шероховатость и металл лежат в вершинах
+  const UBER = { soft: [0.62, 0], metal: [0.36, 0.85], chrome: [0.08, 1], alu: [0.3, 1], alc: [0.95, 0], leather: [0.48, 0], tyre: [0.92, 0], paint2: [0.3, 0.3, [0.02, 0.021, 0.024]], rim: [0.28, 0.75], disc: [0.32, 0.95, [0.27, 0.28, 0.29]], caliper: [0.3, 0.2], mesh: [0.5, 0.4, [0.006, 0.006, 0.007]], dash: [0.12, 0, [0.004, 0.004, 0.005]], screen: [0.12, 0, [0.004, 0.006, 0.01]], optic: [0.05, 0.6, [0.2, 0.33, 0.55]], roof: [0.25, 0.2], hoodp: [0.3, 0.3, [0.02, 0.021, 0.024]], ambient: [0.6, 0] };
+  function uber(list, M, opt = {}) {
+    const g = geo(list, { ...opt, color: 1 }), c = g.attributes.color.array, rm = new Uint8Array((c.length / 3) * 2), marks = [];
+    let o = 0;
+    for (const p of list) {
+      const u = UBER[p.k] || UBER.soft, n = p.P.length / 3, tint = u[2] || (p.k === "rim" || p.k === "caliper" || p.k === "roof" ? M[p.k].color.toArray() : null);
+      marks.push([p.k, o, n]);
+      for (let i = o; i < o + n; i++) {
+        rm[i * 2] = u[0] * 255; rm[i * 2 + 1] = u[1] * 255;
+        if (tint) for (let q = 0; q < 3; q++) c[i * 3 + q] = tint[q] * (p.C ? p.C[(i - o) * 3 + q] : 1);
+      }
+      o += n;
+    }
+    g.setAttribute("rm", new De(rm, 2, !0));
+    g.userData.marks = marks;
     return g;
   }
   const TONE = { accent: [0.2, 0.012, 0.008], rim: [0.03, 0.03, 0.033], disc: [0.2, 0.2, 0.21], caliper: [0.5, 0.02, 0.01], dash: [0.01, 0.01, 0.01], plate: [0.02, 0.02, 0.02], paint2: [0.012, 0.012, 0.014], head: [0.8, 0.85, 1], stop: [0.3, 0.01, 0.01], turn: [0.3, 0.12, 0.01] };
@@ -93,7 +136,7 @@ const Hero = (() => {
         r.fragmentShader = r.fragmentShader.replace(
           "#include <color_fragment>",
           `#include <color_fragment>
-float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)*105.;vec2 c=floor(p),f=fract(p);float s=mod(c.x+c.y,4.);float warp=step(s,1.5);float a=warp>.5?f.x:f.y,sh=.45+.55*sin(a*3.1416);
+float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)*210.;vec2 c=floor(p),f=fract(p);float s=mod(c.x+c.y,4.);float warp=step(s,1.5);float a=warp>.5?f.x:f.y,sh=.45+.55*sin(a*3.1416);
  float fade=1.-smoothstep(.25,.8,max(fwidth(p.x),fwidth(p.y)));cw=(warp-.5)*fade;diffuseColor.rgb=vec3(.021,.022,.025)*mix(1.,(warp>.5?1.55:.6)*sh,fade)*vColor;}`,
         ).replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+cw*.22,.1,1.);").replace("#include <opaque_fragment>", "outgoingLight*=mix(.12,1.,smoothstep(.1,.95,vColor.g));\n#include <opaque_fragment>");
       }, "h-carbon"),
@@ -159,6 +202,11 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
       head: new ye({ color: "#dfe8f2", roughness: 0.08, metalness: 0.2, emissive: hero.lamp || "#dfeaff", emissiveIntensity: 1.6 }),
       turn: new ye({ color: "#3a1a04", roughness: 0.2, emissive: "#ff8a12", emissiveIntensity: 0 }),
       trim: Fn(new ye({ vertexColors: !0, roughness: 0.5, metalness: 0.15 })),
+      uber: Fn(new ye({ vertexColors: !0, roughness: 1, metalness: 1, side: Ge }), (r) => {
+        r.vertexShader = r.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 rm;varying vec2 vRm;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRm=rm;");
+        r.fragmentShader = r.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vRm;").replace("#include <roughnessmap_fragment>", "float roughnessFactor=vRm.x;").replace("#include <metalnessmap_fragment>", "float metalnessFactor=vRm.y;");
+      }, "h-uber"),
+      roof: Fn(new dl({ color: "#0a0a0c", roughness: 0.25, metalness: 0.2, clearcoat: 1, clearcoatRoughness: 0.03 })),
     };
   }
   // надпись на боковине шины и номер
@@ -185,9 +233,10 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
   };
   const plate = () => sign33("П 010 ВЛ", "#f4f5f1", "#111416", 512, 128);
 
-  function dress(c, n, s) {
-    const u = c.userData, h = u.body, hero = u.hero, L = data.lods[s === 2 ? 2 : garage && Ee > 0 ? 0 : 1],
-      M = mats({ ...hero, seat: new Bt("#7d1410") }), piv = data.piv, open = garage && s === 0;
+  const shadowM = new ye({ colorWrite: !1, depthWrite: !1 });
+  function dress(c, n, s, look = []) {
+    const u = c.userData, h = u.body, hero = u.hero, car = CARS[n], meta = car.meta, W0 = meta.wheel, lod = s === 2 ? 2 : garage && Ee > 0 ? 0 : 1, own = +n === BASE,
+      L = parts(n, lod, look, s === 0), M = mats({ ...hero, seat: new Bt("#7d1410") }), piv = car.piv, off = meta.off, open = garage && s === 0, race = s > 0;
     // краска в несколько слоёв: глубокий цвет, металлик, толстый лак
     u.paint.color.offsetHSL(u.paint.color.getHSL({}).h < 0.06 ? -0.008 : 0, 0.12, -u.paint.color.getHSL({}).l * (garage ? 0.42 : 0.3));
     garage || (u.paint.clearcoat = Math.min(u.paint.clearcoat, 0.5));
@@ -196,56 +245,66 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
     u.paint.clearcoatRoughness = 0.02;
     M.paint = u.paint;
     M.paint2 = M.carbon;
+    M.hoodp = look[7] === 3 ? M.carbon : u.paint;
+    look[15] === 2 && M.roof.color.set("#d9dcde");
+    if (look[15] === 0 && !own) M.roof = u.paint;
     M.stop = u.red;
+    look[11] && (M.glass.opacity = [0.36, 0.66, 0.9][look[11]]);
     // старый кузов убираем, служебные узлы (огонь, пилот, приборы) остаются
     const keep = new Set([u.flame, u.pilot, u.cab, ...u.sig, ...u.beams, ...u.glow]), old = new qe();
     for (const o of [...h.children]) keep.has(o) || u.parts.includes(o) || (h.remove(o), old.add(o));
     for (const p of u.parts) for (const q of p ? [...p.children] : []) old.add(q);
-    const junk = new Set([u.paint, u.red]);
     old.traverse((o) => o.isMesh && o.geometry.dispose());
-    junk.clear();
     const mesh = (g, m, to, cast = !0) => {
       const q = new qt(g, m);
-      q.castShadow = cast;
+      q.castShadow = cast && !race;
       q.receiveShadow = !1;
       to.add(q);
       return q;
     };
-    const groups = { body: h };
+    const groups = { body: h }, PV = (g) => (own || !INNER.test(g) ? piv[g] : CARS[BASE].piv[g].map((v, i) => v + off[i]));
     if (open) for (const g of ["doorL", "doorR", "hood", "hatch"]) {
       const q = new qe();
       q.position.set(...piv[g]);
       h.add(q);
       groups[g] = q;
     }
-    const fixed = L.filter((p) => !/^(wheel|cal|steer|ped|lever|nbtn)/.test(p.g)), by = new Map();
-    for (const p of fixed) {
-      const g = open && groups[p.g] ? p.g : "body",
-        k = s === 2 && !["paint", "glass", "stop", "head", "turn"].includes(p.k) ? "trim" : p.k,
-        key = g + "|" + k;
-      (by.get(key) || by.set(key, []).get(key)).push(p);
-    }
-    const sides = [];
-    for (const [key, list] of by) {
-      const [g, k] = key.split("|"), at = g === "body" ? [0, 0, 0] : piv[g];
-      if (k === "plate") continue;
-      if (k === "turn") {
-        for (const side of [1, -1]) {
-          const m = M.turn.clone();
-          m.emissiveIntensity = 3.2;
-          sides.push([side, geo(list, { at: [0, 0, 0], cut: side }), m]);
-        }
-        mesh(geo(list, { at }), M.turn, groups[g], !1);
-        continue;
+    const where = (p) => (p.v === "7" ? "hood" : p.v === "8" ? "hatch" : p.g),
+      moving = /^(wheel|cal|steer|ped|lever|nbtn|rim|tyre|brake)/, fixed = L.filter((p) => !moving.test(p.g)), sides = [], hull = [], inner = [];
+    const LIT = /^(paint|hoodp|roof|glass|lens|head|stop|turn)$/;
+    const build = (list, to) => {
+      const by = new Map();
+      for (const p of list) {
+        const g = open && groups[where(p)] ? where(p) : "body", key = g + "|" + p.k;
+        (by.get(key) || by.set(key, []).get(key)).push(p);
       }
-            const m = mesh(geo(list, { at, mix: k === "trim", color: k === "trim" || COL.includes(k) }), M[k], groups[g], !/glass|lens|mesh|ambient/.test(k));
-      if (k === "glass" || k === "lens") m.renderOrder = k === "lens" ? 4 : 3;
-      // повороту двери краска не мешает: вмятины и грязь считаются в координатах кузова
+      for (const [key, ps] of by) {
+        const [g, k] = key.split("|"), at = g === "body" ? [0, 0, 0] : piv[g], dst = g === "body" ? to : groups[g];
+        if (k === "plate") continue;
+        if (k === "turn") {
+          for (const side of [1, -1]) {
+            const m = M.turn.clone();
+            m.emissiveIntensity = 3.2;
+            sides.push([side, geo(ps, { at: [0, 0, 0], cut: side }), m]);
+          }
+          mesh(geo(ps, { at }), M.turn, dst, !1);
+          continue;
+        }
+        const m = mesh(geo(ps, { at, color: COL.includes(k) }), M[k] || M.soft, dst, !/glass|lens|mesh|ambient/.test(k));
+        if (k === "glass" || k === "lens") m.renderOrder = k === "lens" ? 4 : 3;
+      }
+    };
+    if (!race) build(fixed, h);
+    else {
+      // в заезде: краска, стёкла и огни отдельно, остальное одной сеткой. Подробный салон только для вида из кабины
+      const isIn = (p) => p.zone === "cab" || /^cab/.test(p.g), lit = [];
+      for (const p of fixed) (LIT.test(p.k) && !(p.k === "hoodp" && look[7] === 3) && !(p.k === "roof" && M.roof !== u.paint)) ? lit.push(p.k === "hoodp" || p.k === "roof" ? { ...p, k: "paint" } : p) : s === 1 && isIn(p) ? inner.push(p) : p.k !== "ambient" && hull.push(p);
+      build(lit, h);
     }
     // ---------- свет: настоящие места фар из самой модели
     const box = (k, side) => {
       const b = new In(), v = new D();
-      for (const p of fixed) if (p.k === k) for (let i = 0; i < p.P.length; i += 3) p.P[i] * side > 0 && b.expandByPoint(v.set(p.P[i], p.P[i + 1], p.P[i + 2]));
+      for (const p of fixed) if (p.k === k && p.v !== "19" && p.v !== "6") for (let i = 0; i < p.P.length; i += 3) p.P[i] * side > 0 && b.expandByPoint(v.set(p.P[i], p.P[i + 1], p.P[i + 2]));
       return b.getCenter(new D());
     };
     [1, -1].forEach((side, i) => {
@@ -260,104 +319,134 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
       for (const [sd, g, m] of sides) if (sd === side) mesh(g, m, sg, !1);
     });
     // ---------- колёса: шина, диск и тормозной диск крутятся, суппорт стоит
-    const gg = {};
-    for (const p of L) if (/^(wheel|cal)/.test(p.g)) ((gg[p.g] ||= {})[p.k] ||= []).push(p);
-    for (const g in gg) for (const k in gg[g]) gg[g][k] = geo(gg[g][k], { color: COL.includes(k) });
-    const ring = s < 2 && new Ru0(0.285, 0.345, 64).rotateY(Math.PI / 2), ringM = ring && new ye({ map: tyreText(), transparent: !0, roughness: 0.9, depthWrite: !1, polygonOffset: !0, polygonOffsetFactor: -2 });
+    const rimNo = own ? 0 : (RIMS[look[0] | 0] ?? W0.rim), gg = { F: [], R: [], calF: [], calR: [] };
+    for (const p of own ? L : CARS.wheels.lods[lod]) {
+      if (own) { if (/^wheel/.test(p.g)) gg[p.g[5]].push(p); else if (/^cal/.test(p.g)) gg[p.g].push(p); }
+      else if (p.g === "rim" + rimNo || p.g === "tyre" + W0.tyre || p.g === "brake") (gg.F.push(p), gg.R.push(p));
+      else if (/^cal/.test(p.g)) gg[p.g].push(p);
+    }
+    const wheelGeo = {};
+    for (const g in gg) {
+      if (race) wheelGeo[g] = { uber: uber(gg[g], M) };
+      else { const by = {}; for (const p of gg[g]) (by[p.k] ||= []).push(p); wheelGeo[g] = {}; for (const k in by) wheelGeo[g][k] = geo(by[k], { color: COL.includes(k) }); }
+    }
+    const ring = s < 2 && !(race && Ee < 1) && W0.tyre !== "M" && new Ru0(0.285, 0.345, 64).rotateY(Math.PI / 2), ringM = ring && new ye({ map: tyreText(), transparent: !0, roughness: 0.9, depthWrite: !1, polygonOffset: !0, polygonOffsetFactor: -2 });
     for (const w of u.wheels) {
       for (const o of [...w.h.children]) w.h.remove(o);
-      const e = w.z > 0 ? "F" : "R", spin = new qe(), side = new qe(), stay = new qe();
-      side.scale.x = stay.scale.x = w.s;
-      for (const k in gg["wheel" + e]) mesh(gg["wheel" + e][k], M[k] || M.metal, side);
-      for (const k in gg["cal" + e]) mesh(gg["cal" + e][k], M[k] || M.metal, stay);
+      const e = w.z > 0 ? "F" : "R", spin = new qe(), side = new qe(), stay = new qe(), k0 = own ? 1 : W0.r / 0.36, kx = own ? 1 : W0["w" + e] / 0.262;
+      side.scale.set(w.s * kx, k0, k0);
+      stay.scale.copy(side.scale);
+      for (const k in wheelGeo[e]) mesh(wheelGeo[e][k], M[k] || M.metal, side);
+      for (const k in wheelGeo["cal" + e]) mesh(wheelGeo["cal" + e][k], M[k] || M.metal, stay);
       if (ring) {
         const q = mesh(ring, ringM, side, !1);
-        q.position.x = e === "F" ? 0.1318 : 0.1658;
-        w.s < 0 && ((q.scale.z = -1));
+        q.position.x = own && e === "R" ? 0.1658 : 0.1318;
+        w.s < 0 && (q.scale.z = -1);
       }
       spin.add(side);
       w.h.add(spin, stay);
       w.w = spin;
-      w.h.position.set(w.s * DIM.w, DIM.wr, Math.sign(w.z) * DIM.wb);
-      w.z = Math.sign(w.z) * DIM.wb;
+      w.z = Math.sign(w.z) * W0.wb;
+      w.h.position.set(w.s * W0["x" + e], W0.r, w.z);
     }
     // ---------- педали, рычаг и кнопка нитро на своих осях
+    const cockpit = new qe();
+    h.add(cockpit);
     u.moving = {};
     for (const g of ["pedG", "pedB", "lever", "nbtn"]) {
-      const q = new qe(), by2 = {};
-      q.position.set(...piv[g]);
-      for (const p of L) p.g === g && (by2[p.k] ||= []).push(p);
-      for (const k in by2) mesh(geo(by2[k], { at: piv[g], color: COL.includes(k) }), M[k] || M.soft, q, !1);
-      s < 2 && h.add(q);
+      const q = new qe(), by2 = {}, at = PV(g);
+      q.position.set(...at);
+      const ps = L.filter((p) => p.g === g);
+      if (race && ps.length) { mesh(uber(ps, M, { at }), M.uber, q, !1); if (s === 2) hull.push(...ps); }
+      else { for (const p of ps) (by2[p.k] ||= []).push(p); for (const k in by2) mesh(geo(by2[k], { at, color: COL.includes(k) }), M[k] || M.soft, q, !1); }
+      s < 2 && cockpit.add(q);
       u.moving[g] = q;
+      q.userData.z = at[2];
     }
     // ---------- номер
     if (s < 2) {
-      const p = new qt(new Ke(0.36, 0.09), new ye({ map: plate(), roughness: 0.5 })), q = new qt(new Ze(0.374, 0.104, 0.008), M.soft);
-      p.position.set(0, 0.452, -2.318);
+      const [, py, pz] = meta.plate, p = new qt(new Ke(0.36, 0.09), new ye({ map: plate(), roughness: 0.5 }));
+      p.position.set(0, py, pz - 0.005);
       p.rotation.y = Math.PI;
-      q.position.set(0, 0.452, -2.313);
-      q.geometry.setAttribute("color", new se(new Array(72).fill(0.01), 3));
-      h.add(p, q);
+      h.add(p);
     }
     // ---------- место водителя слева, свой руль и приборы
-    const tl = (piv.tilt * Math.PI) / 180, ax = new D(0, Math.sin(tl), -Math.cos(tl)), hub = new D(...piv.steer), rimAt = hub,
-      eye = [hub.x, 0.925, -0.13], dx = eye[0] - u.eye[0], dy = eye[1] - u.eye[1], dz = eye[2] - u.eye[2];
-    if (Man.has(FOR)) {
+    const base0 = CARS[BASE].piv, steerAt = base0.steer.map((v, i) => v + off[i]), tl = (base0.tilt * Math.PI) / 180, ax = new D(0, Math.sin(tl), -Math.cos(tl)), hub = new D(...steerAt),
+      eye = [hub.x, 0.925 + off[1], -0.13 + off[2]], dx = eye[0] - u.eye[0], dy = eye[1] - u.eye[1], dz = eye[2] - u.eye[2];
+    if (Man.has(n)) {
       for (const o of [...u.pilot.children]) (u.pilot.remove(o), o.geometry?.dispose());
-      u.pilot.position.set(0, 0, 0);
-      garage || (u.man = Man.seat(FOR, s, u.pilot));
+      u.pilot.position.set(...off);
+      garage || (u.man = Man.seat(n, s, u.pilot));
     } else u.pilot.position.set(dx, dy - 0.02, dz - 0.04);
     u.eye = eye;
     const cab = u.cab, cd = cab.userData, screens = cab.children.filter((o) => o.isMesh && o.material.map);
     for (const o of [...cab.children]) cab.remove(o);
     const st = L.filter((p) => p.g === "steer");
-    if (st.length) {
+    if (s === 2) hull.push(...st);
+    else if (st.length) {
       const rotor = new qe(), base = new qe(), q = new wn().setFromUnitVectors(new D(0, 1, 0), ax);
       base.position.copy(hub);
       base.quaternion.copy(q);
       const inv = q.clone().invert(), sub = {};
-      for (const p of st) (sub[p.k] ||= []).push(p);
+      for (const p of st) (sub[race ? "uber" : p.k] ||= []).push(p);
       for (const k in sub) {
-        const g = geo(sub[k], { at: piv.steer, color: COL.includes(k) });
+        const g = race ? uber(sub[k], M, { at: steerAt }) : geo(sub[k], { at: steerAt, color: COL.includes(k) });
         g.applyQuaternion(inv);
         mesh(g, k === "accent" ? M.grip : M[k] || M.soft, rotor, !1);
       }
       base.add(rotor);
-      (s === 2 ? h : cab.parent === h ? h : h).add(base);
-      if (s < 2) {
-        const probe = new qe();
-        probe.position.copy(rimAt);
-        probe.add(new qe());
-        cd.st = probe;
-        cd.R = 0.165;
-        cd.tilt = Math.atan2(ax.y, -ax.z);
-        cd.tick = () => ((u.wheelT = probe.rotation.z * 1.25), (rotor.rotation.y = -(u.wheelS ?? u.wheelT)));
-        u.rotor = rotor;
-      }
+      h.add(base);
+      const probe = new qe();
+      probe.position.copy(hub);
+      probe.add(new qe());
+      cd.st = probe;
+      cd.R = 0.165;
+      cd.tilt = Math.atan2(ax.y, -ax.z);
+      cd.tick = () => ((u.wheelT = probe.rotation.z * 1.25), (rotor.rotation.y = -(u.wheelS ?? u.wheelT)));
+      u.rotor = rotor;
     }
     // экран приборов за рулём и навигация сбоку
     if (screens[0]) {
       const a = screens[0];
-      a.position.set(0.36, 0.762, 0.59);
+      a.position.set(0.36 + off[0], 0.762 + off[1], 0.59 + off[2]);
       a.scale.setScalar(0.8);
       a.rotation.x = 0.28;
       cab.add(a);
       if (screens[1]) {
-        screens[1].position.set(0, 0.796, 0.6315);
+        screens[1].position.set(off[0], 0.796 + off[1], 0.6315 + off[2]);
         screens[1].scale.setScalar(0.72);
         screens[1].rotation.set(0.244, 0, 0);
         cab.add(screens[1]);
       }
     }
-    if (open) u.doors = groups;
+    if (race) {
+      u.tints = [];
+      const far = new qe();
+      h.add(far);
+      if (s === 1) {
+        build(inner, cockpit);
+        far.add(new qt(uber(parts(n, 2, look).filter((p) => (p.zone === "cab" || /^cab/.test(p.g)) && !LIT.test(p.k) && p.k !== "ambient"), M), M.uber));
+      }
+      mesh(uber(hull, M), M.uber, h, !1);
+      // тень отбрасывает одна упрощённая сетка
+      const sh = new qt(geo(parts(n, 2, look).filter((p) => !/^(wheel|cal)/.test(p.g) && p.zone !== "cab" && !INNER.test(p.g))), shadowM);
+      sh.castShadow = !0;
+      h.add(sh);
+      for (const w of u.wheels) { const q = new qt(new Jt(W0.r, W0.r, 0.24, 20).rotateZ(Math.PI / 2), shadowM); q.castShadow = !0; w.h.add(q); }
+      cockpit.visible = !1;
+      u.inside = (on) => cockpit.visible !== on && ((cockpit.visible = on), (far.visible = !on));
+      // перекраска дисков, суппортов и кожи прямо в вершинах
+      u.tint = (kind, col, mul = 1) => h.parent.traverse((o) => {
+        const g = o.geometry;
+        if (!g?.userData?.marks) return;
+        for (const [k, from, n1] of g.userData.marks) if (k === kind) { const a = g.attributes.color; for (let i = from; i < from + n1; i++) a.setXYZ(i, col.r * mul, col.g * mul, col.b * mul); a.needsUpdate = !0; }
+      });
+    }
+    if (open) ((u.doors = groups), (u.swing = meta.swing));
     u.isHero = 1;
     u.heroM = M;
     return c;
   }
-  // ---------- в гараже двери, капот и багажник открываются на своих петлях
-  // двери поднимаются вверх и чуть наружу, капот петлями к стеклу, крышка мотора к крыше
-  const SWING = { doorL: { x: 1.02, z: -0.3 }, doorR: { x: 1.02, z: 0.3 }, hood: { x: -0.8 }, hatch: { x: 0.72 } };
   const want = { doorL: 0, doorR: 0, hood: 0, hatch: 0 };
   function tick(dt) {
     const u = Nn?.userData;
@@ -370,17 +459,19 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
         for (const b of u.beams) (b.scale.setScalar(lights ? 0.95 : 0.29), (b.material.opacity = lights ? 0.8 : 0.14));
       }
     }
+    else if (!bar.hidden) bar.hidden = !0;
     if (u?.doors && en === "menu")
-      for (const k in SWING) {
+      for (const k in u.swing) {
         const g = u.doors[k];
-        for (const a in SWING[k]) g.rotation[a] += (want[k] * SWING[k][a] - g.rotation[a]) * Math.min(1, dt * 4);
+        for (const a in u.swing[k]) g.rotation[a] += (want[k] * u.swing[k][a] - g.rotation[a]) * Math.min(1, dt * 4);
       }
     if (en === "race" && F) {
       const b = F.inp.b && F.vf > 8 ? Math.min(1, F.vf / 40) : 0;
       hot.value = Lt(hot.value + dt * (b ? 0.55 * b : -0.16), 0, 1);
+      F.mesh.userData.inside?.(!!H.view && !F.fin);
       drive(dt);
       const m = F.mesh.userData.heroM;
-      m && ((m.head.emissiveIntensity = Wt(1.6, 4.5, lampK)), (m.optic.emissiveIntensity = Wt(0.05, 4, lampK)));
+      m && (m.head.emissiveIntensity = Wt(1.6, 4.5, lampK));
     }
   }
   // ---------- водитель реагирует на настоящую физику машины
@@ -409,7 +500,7 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
     u.wheelS += Lt((u.wheelT || 0) - u.wheelS, -8 * dt, 8 * dt);
     u.rotor && (u.rotor.rotation.y = -u.wheelS);
     const i = m.step(dt, { wheel: u.wheelS, gas: F.inp.g && !F.inp.b ? 1 : 0, brake: F.inp.b && F.vf > -0.5 ? 1 : 0, long: w.a, lat: w.l, vert: w.v, speed: Math.abs(F.vf), back: F.vf < -0.8 }), q = u.moving;
-    ((q.pedG.rotation.x = -i.gas * 0.16), (q.pedB.rotation.x = -i.brake * 0.14), (q.lever.rotation.x = i.lever * 0.3), (q.nbtn.position.z = 0.46 + (i.what === "nitro" ? i.press * 0.006 : 0)));
+    ((q.pedG.rotation.x = -i.gas * 0.16), (q.pedB.rotation.x = -i.brake * 0.14), (q.lever.rotation.x = i.lever * 0.3), (q.nbtn.position.z = q.nbtn.userData.z + (i.what === "nitro" ? i.press * 0.006 : 0)));
   }
   // кнопки под машиной в гараже
   let lights = 0;
@@ -433,6 +524,6 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
     };
   const shut = () => (Object.keys(want).forEach((k) => (want[k] = 0)), (lights = 0));
   let was = null;
-  return { load, dress, tick, sync, shut, want, get ready() { return !!data; }, FOR, set garage(v) { garage = v; } };
+  return { load, dress, tick, sync, shut, want, ready, has: (id) => id in BIN, set garage(v) { garage = v; } };
 })();
 window.__hero = Hero;

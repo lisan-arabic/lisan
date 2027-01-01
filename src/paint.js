@@ -25,6 +25,7 @@ const Spray = (() => {
     p.b && u.paint && (coat(u.paint, p.b, p.bk ?? 0, 1), u.own && (u.own.mk = p.bk === 3 ? 0.12 : 1));
     const M = u.heroM;
     if (!M) return;
+    if (u.tint) { const c = new Bt(); p.r && u.tint('rim', c.set(p.r)); p.c && u.tint('caliper', c.set(p.c)); p.s && u.tint('leather', c.set(p.s), 0.5); }
     p.r && coat(M.rim, p.r, p.rk ?? 1);
     p.c && coat(M.caliper, p.c, p.ck ?? 0);
     p.s && (M.leather.color.set(p.s).multiplyScalar(17), M.leather && M.soft);

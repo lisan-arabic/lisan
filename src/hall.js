@@ -49,22 +49,35 @@ void main(){vec3 d=normalize(v);float a=atan(d.x,d.z)*3.2,y=d.y/max(length(d.xz)
   );
   view.renderOrder = -2;
   showroom.add(view);
+  const still = [];
+  // дорогой рисунок считается один раз в развёртке сетки, на экран идёт готовая картинка
+  const freeze = (m, w, h) => {
+    const rt = new ai(w, h, { generateMipmaps: !0, minFilter: 1008, depthBuffer: !1 }), slow = m.material, frag = slow.fragmentShader.replace(/gl_FragColor=vec4\(([\s\S]*?),1\.\);\s*#include <tonemapping_fragment>\s*#include <colorspace_fragment>/, "gl_FragColor=vec4(sqrt(clamp(($1)*.25,0.,1.)),1.);"),
+      draw = new hn({ side: Ge, depthTest: !1, depthWrite: !1, uniforms: slow.uniforms, vertexShader: slow.vertexShader.replace(/gl_Position=[^;]*;/, "gl_Position=vec4(uv*2.-1.,0.,1.);"), fragmentShader: frag }), sc = new Br(), q = new qt(m.geometry, draw);
+    q.frustumCulled = !1;
+    sc.add(q);
+    rt.texture.anisotropy = 4;
+    m.material = new hn({ side: slow.side, depthWrite: slow.depthWrite, uniforms: { m: { value: rt.texture } }, vertexShader: "varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "varying vec2 u;uniform sampler2D m;void main(){vec3 c=texture2D(m,u).rgb;gl_FragColor=vec4(c*c*4.,1.);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}" });
+    still.push(() => { const o = he.getRenderTarget(); he.setRenderTarget(rt); he.render(sc, Xt); he.setRenderTarget(o); });
+  };
+  freeze(view, 2048, 1024);
   // ---- хребет за окном: настоящий рельеф, снег по высоте и крутизне, дымка
   {
     const hs2 = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); },
       n2 = (x, y) => { const i = Math.floor(x), j = Math.floor(y); let f = x - i, g = y - j; (f = f * f * f * (f * (f * 6 - 15) + 10)), (g = g * g * g * (g * (g * 6 - 15) + 10)); const a = hs2(i, j), b = hs2(i + 1, j), c = hs2(i, j + 1), d = hs2(i + 1, j + 1); return a + (b - a) * f + (c - a + (a - b - c + d) * f) * g; },
       ridge = (x, y) => { let s = 0, a = 0.5, w = 1; for (let i = 0; i < 7; i++) { let q = 1 - Math.abs(2 * n2(x, y) - 1); ((q *= q * w), (w = Math.min(1, q * 1.9)), (s += q * a), (a *= 0.52)); const X1 = x * 1.62 - y * 1.21 + 5.3; ((y = x * 1.21 + y * 1.62 + 1.7), (x = X1)); } return s; },
       hgt = (x, z) => { const r = Math.hypot(x, z), m = un(24, 62, r), wx = n2(x * 0.06 + 3, z * 0.06) * 9, wz = n2(x * 0.06, z * 0.06 + 8) * 9; return -3.4 + 2.2 * n2(x * 0.09, z * 0.09) * m + Math.pow(m, 1.9) * (0.35 + 0.9 * n2(x * 0.035 + 9, z * 0.035)) * ridge((x + wx * 0.5) * 0.052 + 11, (z + wz * 0.5) * 0.052 + 4) * 20; },
-      A = Ee > 1 ? 560 : Ee ? 400 : 260, B = Ee > 1 ? 84 : Ee ? 60 : 40, p = [], nn = [], ix = [], R0 = 22, R1 = 69;
+      A = Ee > 1 ? 560 : Ee ? 400 : 260, B = Ee > 1 ? 84 : Ee ? 60 : 40, p = [], nn = [], uv = [], ix = [], R0 = 22, R1 = 69;
     for (let i = 0; i <= A; i++) for (let j = 0; j <= B; j++) {
       const a = Math.PI * 0.42 + (i / A) * Math.PI * 1.66, r = R0 + (R1 - R0) * Math.pow(j / B, 0.85), x = Math.sin(a) * r, z = Math.cos(a) * r, h = hgt(x, z), e = 0.16;
       p.push(x, h, z);
+      uv.push(i / A, j / B);
       const q = new D(h - hgt(x + e, z), e, h - hgt(x, z + e)).normalize();
       nn.push(q.x, q.y, q.z);
       if (i && j) { const o = i * (B + 1) + j; ix.push(o, o - 1, o - B - 2, o, o - B - 2, o - B - 1); }
     }
     const g = new Ce();
-    (g.setAttribute("position", new se(p, 3)), g.setAttribute("normal", new se(nn, 3)), g.setIndex(ix));
+    (g.setAttribute("position", new se(p, 3)), g.setAttribute("normal", new se(nn, 3)), g.setAttribute("uv", new se(uv, 2)), g.setIndex(ix));
     const m = new qt(g, new hn({
       side: Ge,
       uniforms: { n: night },
@@ -87,6 +100,7 @@ void main(){vec2 u=p.xz*1.9+p.y*vec2(3.7,4.3);float d0=fb(u),e=.1;vec3 g=vec3(fb
  #include <colorspace_fragment>
 }`,
     }));
+    freeze(m, Math.min(he.capabilities.maxTextureSize, Ee ? 8192 : 6144), Ee ? 1024 : 768);
     showroom.add(m);
   }
   // ---- стены, потолок, балки
@@ -232,6 +246,7 @@ void main(){vec2 q=p.xz;float a=ns(q*.55)*.5+ns(q*1.7+3.)*.3+ns(q*6.)*.2,g=ns(q*
     const h = new Date().getHours() + new Date().getMinutes() / 60, f = window.__hour ?? h;
     night.value = Math.max(1 - un(5.5, 7.5, f), un(18.5, 20.5, f));
     sunL.intensity = 1.5 * (1 - night.value);
+    for (const f2 of still) f2();
     showroom.environment?.dispose?.();
     showroom.environment = null;
     const c = Nn, v = c?.visible;

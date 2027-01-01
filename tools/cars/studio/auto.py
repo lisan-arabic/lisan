@@ -82,6 +82,11 @@ class Body:
             g_ = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]]); fl = np.einsum('ij,ij->i', g_, c+vec*.5-V[F[:, 0]]) < 0; F[fl] = F[fl][:, ::-1]; solid(M, V, F, wall, g, col, 40, name='pocket'); t = tr.triangulate(dict(vertices=r, segments=np.c_[np.arange(n), (np.arange(n)+1) % n]), 'pYY')['triangles']
             for tt, kk, cc in ([(grille, mk, (1, 1, 1))] if grille else [])+[(1, 'soft', back)]:
                 R = ring(tt); f = t.copy(); nn = np.cross(R[f[:, 1]]-R[f[:, 0]], R[f[:, 2]]-R[f[:, 0]]); k = (nn@vec) > 0; f[k] = f[k][:, ::-1]; M.add(R, np.broadcast_to(unit(-vec), R.shape), f, kk, g, cc, name='pocket')
+    def hug(s, poly, nd, k='piano', dom=None, wall='soft', g='body', col=(.01, .01, .011)):
+        M, S = s.M, s.WALL; q = poly if dom is None else poly.intersection(dom)
+        for pg in polys(q):
+            r = np.asarray(pg.exterior.segmentize(.02).coords)[:-1]; n = len(r); P, N = S.p(r), S.n(r); ax = P[:, 0] < 1e-3; keep = ~(ax & np.roll(ax, -1)) if dom is not None else np.ones(n, bool); V = np.vstack([P-N*.003, P-N*(nd+.002)]); F = np.array([f for i in range(n) if keep[i] for f in ([i, (i+1) % n, (i+1) % n+n], [i, (i+1) % n+n, i+n])]); c = P.mean(0)*([0, 1, 1] if dom is not None else 1); solid(M, V, fixn(V, F, toward=c), wall, g, col, 40, name='pocket')
+            panel(M, S, pg.buffer(.001) if dom is None else pg.buffer(.001).intersection(dom), k, g, .04, None, lift=-nd, depth=.002, bevel=.0005)
     def w3(s, a, y, h=.01): return (s.WALL.p([[a, y]])-s.WALL.n([[a, y]])*h)[0]
     def t3(s, z, x, h=.01): return (s.TOP.p([[z, x]])-s.TOP.n([[z, x]])*h)[0]
     def strip(s, pts, r, kind, g='body', col=(1, 1, 1), flat=1., n=8, up=(0, 1, 0), one=False): V, F = sweep(curve(pts, .02), circle(r, n, r*flat), up); solid(s.M, V, F, kind, g, col, 60, one=one)
@@ -97,7 +102,7 @@ class Body:
 
     def finish(s, c):
         """c: словарь раскроя, все контуры борта в (место, y), верха в (z, x), фонаря в (z, доля 0 пояс .. 1 рейка .. 2 центр)"""
-        s.prep(); M, G = s.M, .0019; s.c = c; half = sbox(-1, -1, s.AL, 3); AL = s.AL
+        s.prep(); M, G = s.M, .0019; s.c = c; half = sbox(0, -1, s.AL, 3); AL = s.AL
         arches = []
         for z0, y0, r in c['arches']: t = np.radians(np.arange(-65, 246, 4)); arches.append(Polygon([(s.K(z0+r*np.cos(a)), y0+r*np.sin(a)) for a in t]))
         wd = s.wd.difference(unary_union(arches)); ops = []
@@ -140,7 +145,8 @@ class Body:
         lin = cd.difference(unary_union([q.buffer(.006) for q, _, _ in glass])).intersection(sbox(-4, 0, 4, s.SC)); n0 = len(M.parts); panel(M, s.CAN, lin, 'alc', 'body', .07, None, col=(.030, .030, .032), lift=-.028, depth=.001, bevel=.001, zone='cab')
         for p in M.parts[n0:]: p['N'] = -p['N']; p['T'] = p['T'][:, ::-1]
         # карманы
-        for o in c.get('open', []): s.pocket(s.WALL, o['pg'], o['v'], o.get('sh', .85), o.get('wall', 'paint2'), o.get('gr', .45), dom=half if o.get('mid') else None, mk=o.get('mk', 'mesh'))
+        for o in [q for q in c.get('open', []) if q.get('nd')]: s.hug(o['pg'], o['nd'], o.get('mk', 'piano'), half if o.get('mid') else None, o.get('wall', 'soft'))
+        for o in [q for q in c.get('open', []) if not q.get('nd')]: s.pocket(s.WALL, o['pg'], o['v'], o.get('sh', .85), o.get('wall', 'soft'), o.get('gr', .45), dom=half if o.get('mid') else None, mk=o.get('mk', 'mesh'))
         for o in c.get('topen', []): s.pocket(s.TOP, o['pg'], o['v'], .85, 'paint2', .8)
         for z0, y0, r in c['arches']: # ниши
             x0 = c.get('linx', .58); xo = float(s.bx(s.K(z0)))-.06; V, F = revolve([(x0+.06, .05), (x0+.06, r-.03), (x0+.11, r+.004), (xo, r+.004)], 30, a0=np.radians(-25), a1=np.radians(205)); V = np.c_[V[:, 0], V[:, 2]+y0, V[:, 1]+z0]; V[:, 1] = np.minimum(V[:, 1], s.T(V[:, 2], V[:, 0])-.022); solid(M, V, fixn(V, F, toward=[(x0+xo)/2, y0, z0]), 'soft', col=(.008, .008, .009), zone='deep')

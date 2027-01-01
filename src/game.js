@@ -5317,7 +5317,7 @@ function cockpit29(n,dt,xt,s,beam,hub,base,metal,dark,seat,addBox,pad){
 
 function Cu(n, t, e = 0, i, s = 0) {
   const c = Cu0(n, t, e, i, s);
-  return n === Hero.FOR && Hero.ready && !Go(i)[5] ? Hero.dress(c, n, s) : c;
+  return Hero.ready(n) ? Hero.dress(c, n, s, Go(i)) : c;
 }
 function Cu0(n, t, e = 0, i, s = 0) {
   const outlets28=[];
@@ -13354,11 +13354,11 @@ const wantPx = () => H.pvscale && en!=="menu" ? pvRatio() :
   en !== "menu"
     ? ui
     : Math.max(
-        Math.min(devicePixelRatio || 1, 1.5),
+        Math.min(devicePixelRatio || 1, 1.3),
         Math.min(
           devicePixelRatio || 1,
           3,
-          Math.sqrt(4200000 / Math.max(1, innerWidth * innerHeight)),
+          Math.sqrt((Ee ? 4200000 : 1900000) / Math.max(1, innerWidth * innerHeight)),
         ) * menuCut,
       );
 function yi() {
@@ -13429,9 +13429,8 @@ function IM(n) {
       en !== "menu" ||
         document.hidden ||
         window.__noadapt ||
-        !rotationEnabled ||
-        (Yr < 19
-          ? ++menuSlow > 4 && menuCut > 0.6 && ((menuCut -= 0.15), (menuSlow = 0))
+        (Yr < 26
+          ? ++menuSlow > 3 && menuCut > 0.6 && ((menuCut -= 0.1), (menuSlow = 0))
           : (menuSlow = 0)),
       W("#ctl").hidden || df(),
       en == "menu" || fs || document.hidden || window.__noadapt || (I ? I.t < 0.5 : D9?.pause || D9?.t < 0.5))
@@ -13496,7 +13495,7 @@ function Fm(n) {
   if (
     Wp &&
     en === "menu" &&
-    n - Wp < (orbitDrag ? 14 : rotationEnabled ? 31 : 85)
+    n - Wp < (orbitDrag ? 14 : 31)
   )
     return;
   if (Wp && fs && n - Wp < 64) return;

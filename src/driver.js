@@ -57,7 +57,7 @@ const Man = (() => {
     10: () => { const t = (20 * Math.PI) / 180; return { hip: [0.36, 0.232, -0.09], back: 0.55, curl: [-0.03, 0.05, 0.08, 0.08, 0.05], hub: [0.36, 0.64, 0.28], axis: [0, Math.sin(t), -Math.cos(t)], rim: (a) => { const r = 0.168 * (1 + 0.054 * Math.cos(4 * a + Math.PI)), x = Math.cos(a) * r * 1.04, y = Math.sin(a) * r * 0.98; return Math.hypot(x, Math.max(y, -0.142)); }, tube: 0.0155, grip: 0.05, up: 1.12, down: 1.3,
       gas: { c: [0.28, 0.32, 0.752], tilt: 0.49 }, brake: { c: [0.4, 0.32, 0.752], tilt: 0.49 }, rest: { c: [0.5, 0.3, 0.748], tilt: 0.6 }, gear: { p: [0.03, 0.566, 0.27] }, start: { p: [0, 0.452, 0.183], n: [0, 0.96, -0.28] }, nitro: { p: [0.165, 0.691, 0.4545], n: [0, 0.06, -1] } }; },
   };
-  const has = (id) => !!SEAT[id] && !!data;
+  const has = (id) => Hero.ready(id) && !!data;
   // s: 0/1 живой водитель, 2 неподвижная посадка для соперников
   function seat(id, s, body) {
     if (!has(id)) return null;
@@ -65,7 +65,7 @@ const Man = (() => {
     body.add(g);
     if (s === 2) {
       if (!rest2) {
-        const C = DriverController(T, R, SEAT[id]()), v = new D(), w = new D(), n = new D(), m = new D();
+        const C = DriverController(T, R, SEAT[10]()), v = new D(), w = new D(), n = new D(), m = new D();
         C.update(0.016, { wheel: 0 });
         rest2 = data.lods[2].map(({ g: q }) => { const o = q.clone(), P = o.attributes.position, N = new Float32Array(P.count * 3), B = o.attributes.skinIndex.array, K = o.attributes.skinWeight.array, n0 = o.attributes.normal.array; for (let i = 0; i < P.count; i++) { w.set(0, 0, 0); n.set(0, 0, 0); for (let k = 0; k < 4; k++) { const b = B[i * 4 + k], x = K[i * 4 + k] / 255; if (!x) continue; v.fromBufferAttribute(P, i).sub(R.rest[b]).applyQuaternion(C.P.q[b]).add(C.P.p[b]); w.addScaledVector(v, x); m.set(n0[i * 3], n0[i * 3 + 1], n0[i * 3 + 2]).applyQuaternion(C.P.q[b]); n.addScaledVector(m, x); } P.setXYZ(i, w.x, w.y, w.z); n.normalize(); n.toArray(N, i * 3); } o.setAttribute("normal", new De(N, 3)); (o.deleteAttribute("skinIndex"), o.deleteAttribute("skinWeight")); return o; });
       }
@@ -73,7 +73,7 @@ const Man = (() => {
       for (const q of rest2) g.add(new qt(q, m));
       return { g, still: 1, step() {}, event() {}, hit() {}, head() {} };
     }
-    const C = DriverController(T, R, SEAT[id]()), P = C.P, tex = new Tex({ data: P.a, width: P.W, height: P.W }, void 0, 1001, 1001, 1003, 1003, 1023, 1015, 1, "");
+    const C = DriverController(T, R, SEAT[10]()), P = C.P, tex = new Tex({ data: P.a, width: P.W, height: P.W }, void 0, 1001, 1001, 1003, 1003, 1023, 1015, 1, "");
     (tex.isDataTexture = !0), (tex.generateMipmaps = !1), (tex.flipY = !1), (tex.unpackAlignment = 1), (tex.needsUpdate = !0);
     P.tex = tex;
     const m = mat(""), hm = [];

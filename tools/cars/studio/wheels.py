@@ -22,6 +22,7 @@ def rim(M, g, kind):
         [spoke(i*P/6, 0, .034, .038, x0-.01, xe-.008, .0, dp=.040, edge=False) for i in range(6)]; RV([(h-.016, rr-.030), (h+.004, rr-.030), (h+.006, rr-.006), (h-.006, rr+.004)], 'alu', (.30, .31, .33), 64, -1)
         for i in range(18): a = i*P/18; V, F = revolve([(h+.002, .0065), (h+.010, .0065), (h+.011, 1e-4)], 6); V, F = flip(V, F); solid(M, V+[0, (rr-.018)*np.cos(a), (rr-.018)*np.sin(a)], F, 'chrome', g, (.4, .4, .42), 20)
     if kind == 5: RV([(h-.05, .05), (h-.030, .12), (h-.022, .19), (h-.014, rr-.018), (h-.022, rr-.018), (h-.034, .19), (h-.046, .10)], 'rim', n=72); [spoke(i*P/12, .05, .010, .012, x0+.014, xe+.003, -.008, r0=.07) for i in range(12)] # аэродиск
+    if kind == 6: [spoke(i*P/14, 0, .011, .008, x0, xe, .020, dp=.026) for i in range(14)] # частые
 def tyre(M, g, mud=False):
     h, rr, R = W_/2, RR, R_; k = .022 if mud else 0; V, F = revolve([(-h+.030, rr-.004), (-h+.004, rr+.012), (-h, rr+.03), (-h+.002, R-.045), (-h+.016, R-.012-k), (-h+.036, R-.002-k), (0, R-k), (h-.036, R-.002-k), (h-.016, R-.012-k), (h-.002, R-.045), (h, rr+.03), (h-.004, rr+.012), (h-.03, rr-.004)], 72); V, F = flip(V, F); solid(M, V, F, 'tyre', g, (.016, .016, .017), 50)
     if mud: # настоящие грунтозацепы
@@ -41,4 +42,4 @@ def caliper(M, g, sg):
     solid(M, *loft(S), 'caliper', g, ang=28)
     for a in (an[3], an[7], an[11]): V, F = flip(*revolve([(dx+.040, .0135), (dx+.0525, .0135), (dx+.054, .011), (dx+.054, 1e-4)], 14)); solid(M, V+[0, .168*np.sin(a), .168*np.cos(a)], F, 'caliper', g, ang=25)
 def build():
-    M = Mesh(); [rim(M, f'rim{i}', i) for i in range(6)]; tyre(M, 'tyreS'); tyre(M, 'tyreM', True); brake(M, 'brake'); caliper(M, 'calF', -1); caliper(M, 'calR', 1); return M
+    M = Mesh(); [rim(M, f'rim{i}', i) for i in range(7)]; tyre(M, 'tyreS'); tyre(M, 'tyreM', True); brake(M, 'brake'); caliper(M, 'calF', -1); caliper(M, 'calR', 1); return M

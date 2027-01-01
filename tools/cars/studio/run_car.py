@@ -16,5 +16,6 @@ for p in lib:
             if g[:3] == 'cal' and g[3] != e: continue
             s = w['r']/.36
             for sd in (1, -1): q = dict(p); q['P'] = p['P']*[sd*wd/.262, s, s]+[sd*x, w['r']+E.get('wy', 0), z]; q['N'] = p['N']*[sd, 1, 1]; q['T'] = p['T'] if sd > 0 else p['T'][:, ::-1]; out.parts.append(q)
+    elif p['lib'] == 'engine' and E.get('eng'): q = dict(p); q['P'] = p['P']*[-1, 1, -1]+np.array(E['eng']); q['N'] = p['N']*[-1, 1, -1]; out.parts.append(q)
     elif p['lib'] in cab: d = cab[p['lib']]; q = dict(p); q['P'] = p['P']+np.array(d[:3]); out.parts.append(q)
 pickle.dump(out.parts, open('/tmp/car.pkl', 'wb'))
