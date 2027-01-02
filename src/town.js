@@ -845,7 +845,24 @@ class Walkers {
   step(dt, p) {
     const w = this.w, c = w.c, o = this.o, city = c.info.city.some((t) => Math.abs(p.x - t.x) < t.w + 200 && Math.abs(p.z - t.z) < t.h + 200);
     this.mesh.visible = city;
+    if (this.patrol) this.patrol.mesh.visible=false;
+    if (city && !this.requested && typeof DecompressionStream!=="undefined") {
+      this.requested=true;
+      patrol50().then(obj=>{
+        const m=obj.mesh;
+        if(this.closed){m.geometry.dispose();m.material.dispose();return;}
+        m.visible=false; w.group.add(m); this.patrol=obj;
+      }).catch(err=>console.warn("Патруль",err));
+    }
     if (!city) return;
+    if(this.patrol && (!this.officer?.on || Math.hypot(this.officer.x-p.x,this.officer.z-p.z)>55)){
+      this.officer=null;
+      let best=45;
+      for(const q of this.list)if(q.on&&!q.still){
+        const d=Math.hypot(q.x-p.x,q.z-p.z);
+        if(d<best){best=d;this.officer=q;}
+      }
+    }
     const act = this.n * (1 - 0.45 * Lt(lampK, 0, 1)) * (1 - 0.4 * be.wet.value);
     for (const a of this.list) {
       if (a.k >= act) a.on = 0;
@@ -867,10 +884,21 @@ class Walkers {
       this.pa.setXYZ(a.k, a.ph % 628.32, sp ? 1 : 0, a.seed);
       if (!a.y || (w.frame + a.k) % 3 === 0) a.y = w.h(a.x, a.z);
       o.position.set(a.x, a.y, a.z); o.rotation.set(0, yaw, 0); o.scale.setScalar(a.h); o.updateMatrix();
+      if(a===this.officer && !a.still && near<=55){
+        const m=this.patrol.mesh;
+        m.visible=true; m.position.copy(o.position); m.rotation.y=yaw;
+        this.distance=(this.distance||0)+sp*dt;
+        this.patrol.step(this.distance);
+        o.position.y=-500; o.updateMatrix();
+      }
       this.mesh.setMatrixAt(a.k, o.matrix);
     }
     this.warm = (this.warm || 0) + 1;
     this.mesh.instanceMatrix.needsUpdate = this.pa.needsUpdate = !0;
   }
-  dispose() { this.w.group.remove(this.mesh); this.mesh.dispose(); this.geo.dispose(); this.mat.dispose(); }
+  dispose() {
+    this.closed=true;
+    if(this.patrol){const m=this.patrol.mesh;this.w.group.remove(m);m.geometry.dispose();m.material.dispose();}
+    this.w.group.remove(this.mesh); this.mesh.dispose(); this.geo.dispose(); this.mat.dispose();
+  }
 }
