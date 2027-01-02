@@ -326,7 +326,7 @@ function engineRows(box) {
       ee("b", 0, no ? e.n : "Родной мотор"),
       ee("small", 0, no ? e.d : "С ним машина и приехала"),
       ee("em", 0, We(horses(H.car, no)) + " л. с."),
-      ee("span", paid ? "have" : H.pts < e.c ? "poor" : "cost", no === now ? "Стоит" : paid ? "Поставить" : We(e.c)),
+      ee("span", paid ? "have" : H.pts < e.c ? "poor" : "cost", no === now ? "Стоит" : paid ? "Поставить" : rub51(e.c)),
     );
     b.disabled = !own;
     b.onclick = () => {
@@ -338,7 +338,7 @@ function engineRows(box) {
         if (b.dataset.sure !== "1") {
           for (const q of grid.children) q.dataset.sure = "";
           b.dataset.sure = "1";
-          b.lastChild.textContent = H.pts < e.c ? "Не хватает " + We(e.c - H.pts) : "Купить за " + We(e.c);
+          b.lastChild.textContent = H.pts < e.c ? "Не хватает " + rub51(e.c - H.pts) : "Купить за " + rub51(e.c);
           return;
         }
         if (H.pts < e.c) return;

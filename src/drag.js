@@ -963,7 +963,7 @@ function finish() {
     row("Скорость на финише", Math.round(m.trap * 3.6) + " км/ч"),
     row("Старт", m.start ? (m.start > 0 ? "пробуксовка" : "мало оборотов") : "идеальный"),
     row("Идеальных переключений", String(Math.max(0, m.perf - (m.start ? 0 : 1)))),
-    row("Очки", "+" + We(pts + perf)),
+    row("Заработано", "+" + rub51(pts + perf)),
   );
   W("#dres").hidden = !1;
   W("#drg").classList.add("done");

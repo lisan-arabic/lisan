@@ -51,7 +51,7 @@ const Tune = (() => {
   };
   function draw() {
     pe("#tune51 .h b", Qe[F.id].name);
-    pts.textContent = We(H.pts) + " очков";
+    pts.textContent = rub51(H.pts);
     [...nav.children].forEach((b, i) => b.setAttribute("aria-pressed", String(i === tab)));
     const y = box.scrollTop;
     TABS[tab][1](box);

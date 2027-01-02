@@ -4087,7 +4087,7 @@ var Qe = [
       id: 0,
       k: 0,
       name: "\u0411\u0430\u0440\u0441",
-      perk: "\u0423\u0434\u0430\u0447\u0430: \u043E\u0447\u043A\u043E\u0432 \u0437\u0430 \u0437\u0430\u0435\u0437\u0434 \u043D\u0430 15% \u0431\u043E\u043B\u044C\u0448\u0435",
+      perk: "Удача: доход за заезд на 15% выше",
       note: "\u0420\u043E\u0432\u043D\u044B\u0439 \u0445\u0430\u0440\u0430\u043A\u0442\u0435\u0440",
       cost: 0,
       top: 37,
@@ -8335,6 +8335,7 @@ var to = (n) => {
       Array.isArray(t) ? Lt(t[k] | 0, 0, 5) : 0,
     ),
   We = (n) => Math.round(n).toLocaleString("ru-RU"),
+  rub51 = (n) => We(n) + " ₽",
   Yl = (n, t) => ((!H[n] || typeof H[n] != "object") && (H[n] = t), H[n]);
 Yl("lk", {});
 Yl("hpc", {});
@@ -11821,8 +11822,8 @@ function UM() {
       ? r.end
         ? r.pl < 4
           ? "\u041F\u0440\u0438\u0437: " +
-            We(r.prize) +
-            " \u043E\u0447\u043A\u043E\u0432." +
+            rub51(r.prize) +
+            "." +
             (r.map
               ? " \u041E\u0442\u043A\u0440\u044B\u0442\u0430 \u043A\u0430\u0440\u0442\u0430 \xAB" +
                 r.map +
@@ -11869,7 +11870,7 @@ function UM() {
     let d = ee("div", u);
     (d.append(ee("span", 0, c), ee("em", 0, h)), o.append(d));
   };
-  for (let [c, h] of s.r) a(c, "+" + We(h));
+  for (let [c, h] of s.r) a(c, "+" + rub51(h));
   for (let c of I.tasks)
     a(
       "\u0417\u0430\u0434\u0430\u043D\u0438\u0435: " + c,
@@ -11881,9 +11882,9 @@ function UM() {
       Math.round(F.hp) + "%",
     ),
     a(
-      "\u0412\u0441\u0435\u0433\u043E \u043E\u0447\u043A\u043E\u0432: " +
-        We(H.pts),
-      "+" + We(s.sum),
+      "Баланс: " +
+        rub51(H.pts),
+      "+" + rub51(s.sum),
       "tot",
     ));
   let l = W("#med");
@@ -12041,7 +12042,7 @@ function Em() {
             : "\u042D\u0442\u0430\u043F\u043E\u0432: " +
               i.e.length +
               ". \u041F\u0440\u0438\u0437 " +
-              We(i.p) +
+              rub51(i.p) +
               (o
                 ? ". \u0412\u0437\u044F\u0442"
                 : qp(s + 2) && Fe[s + 2]
@@ -12216,8 +12217,8 @@ function ln() {
     ((s.textContent = i
       ? "Начать заезд"
       : H.pts >= r
-        ? "\u041A\u0443\u043F\u0438\u0442\u044C \u0437\u0430 " + We(r)
-        : "\u041D\u0443\u0436\u043D\u043E " + We(r)),
+        ? "\u041A\u0443\u043F\u0438\u0442\u044C \u0437\u0430 " + rub51(r)
+        : "\u041D\u0443\u0436\u043D\u043E " + rub51(r)),
       (s.disabled = !i && H.pts < r),
       pe(
         "#cc",
@@ -12227,8 +12228,8 @@ function ln() {
           Qe.length +
           (i || H.pts >= r
             ? ""
-            : ". \u041D\u0435 \u0445\u0432\u0430\u0442\u0430\u0435\u0442 \u043E\u0447\u043A\u043E\u0432: " +
-              We(r - H.pts)),
+            : ". Не хватает: " +
+              rub51(r - H.pts)),
       ));
   }
   let t = [
@@ -12237,7 +12238,7 @@ function ln() {
     (n.grip - 6) / 5.4,
     (n.off - 0.5) / 0.5,
   ];
-  (Ae(".pts").forEach((i) => (i.textContent = We(H.pts))),
+  (Ae(".pts").forEach((i) => (i.textContent = rub51(H.pts))),
     Ae("#mds button").forEach((i, s) =>
       i.setAttribute("aria-pressed", s == H.gm),
     ),
@@ -12361,7 +12362,7 @@ function PM(into) {
       pips,
     );
     for (let c = 0; c < 5; c++) pips.append(ee("i", c < lv ? "f" : ""));
-    const b = ee("button", "buy", full ? "Макс" : locked ? "Мотор 2" : We(cost));
+    const b = ee("button", "buy", full ? "Макс" : locked ? "Мотор 2" : rub51(cost));
     b.disabled = !own || full || locked || H.pts < cost;
     b.setAttribute(
       "aria-label",
@@ -12411,8 +12412,8 @@ function shopRows(box, tab) {
       if (studio && h === 5 && !Hero.sty(H.car).includes(f)) return;
       const has = !f || bought[h + "_" + f],
         b = ee("button", cards ? "eng" : 0, cards ? "" : label);
-      if (cards) b.append(lookPic(h, f, v), ee("b", 0, label), ee("span", has ? "have" : H.pts < cost ? "poor" : "cost", v[h] === f ? "Стоит" : has ? "Поставить" : We(cost)));
-      else has || b.append(ee("small", 0, We(cost)));
+      if (cards) b.append(lookPic(h, f, v), ee("b", 0, label), ee("span", has ? "have" : H.pts < cost ? "poor" : "cost", v[h] === f ? "Стоит" : has ? "Поставить" : rub51(cost)));
+      else has || b.append(ee("small", 0, rub51(cost)));
       const dye = { 3: Ru, 16: STICK, 20: CALIP, 21: FLAMES, 22: SMOKE, 25: RIMGLOW }[h]?.[f];
       dye && (f || h > 16) && (b.style.boxShadow = "inset 0 -5px " + dye);
       const shown = trying?.h === h ? trying.f === f : v[h] === f;
@@ -12437,8 +12438,8 @@ function shopRows(box, tab) {
         "button",
         "big y",
         H.pts >= cost
-          ? "Купить «" + items[trying.f] + "» за " + We(cost)
-          : "Не хватает очков: " + We(cost - H.pts),
+          ? "Купить «" + items[trying.f] + "» за " + rub51(cost)
+          : "Не хватает: " + rub51(cost - H.pts),
       );
       b.style.flex = "none";
       b.disabled = H.pts < cost;
@@ -12516,7 +12517,7 @@ function Tm() {
   ((i.hidden = t > 95 || !n),
     (i.textContent =
       "\u041F\u043E\u0447\u0438\u043D\u0438\u0442\u044C \u0437\u0430 " +
-      We(e) +
+      rub51(e) +
       " (\u043A\u0443\u0437\u043E\u0432 " +
       Math.round(t) +
       "%)"),

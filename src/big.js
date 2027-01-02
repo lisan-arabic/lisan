@@ -684,7 +684,7 @@ var Big = class {
     const on = H.traffic44 !== !1 && !I.online, N = on ? [4, 6, 8][be.tier] : 0, c = this.c;
     if (!this.cars) { this.cars = []; this.auto = []; this.joint = new Map(); c.roads.forEach((r, i) => { for (const [id, e] of [[r.ja, 0], [r.jb, 1]]) id >= 0 && (this.joint.get(id) || this.joint.set(id, []).get(id)).push([i, e]); }); }
     while (this.auto.length < N) {
-      const k = this.auto.length, kinds = [0, 2, 4, 7, 1, 3, 5, 8], car = new Os(this, kinds[k % 8] % Qe.length, ["#d8dcde", "#2f4a63", "#7c8288", "#8a2f2b", "#e7e1d2", "#31463a", "#23272b", "#b28a4a"][k % 8], "", 0, 0, 2);
+      const k = this.auto.length, kinds = [0, 2, 4, 7, 1, 3, 5, 8], car = new Os(this, kinds[k % 8] % Qe.length, ["#df9535", "#2f4a63", "#7c8288", "#8a2f2b", "#e7e1d2", "#31463a", "#23272b", "#b28a4a"][k % 8], "", 0, 0, 2);
       car.mesh.traverse((o) => o.isSprite && (o.visible = !1));
       this.group.add(car.mesh);
       car.mesh.visible = !1;
@@ -695,11 +695,25 @@ var Big = class {
     }
     for (const [k, a] of this.auto.entries()) {
       const { car, o } = a, away = Math.hypot(car.x - p.x, car.z - p.z);
-      if (k >= N) { o.on = 0; car.mesh.visible = !1; continue; }
-      if (a.r < 0 || away > 560) { this.born(a, p); if (a.r < 0) { o.on = 0; car.mesh.visible = !1; continue; } }
+      const cab=k===0?(this.cab51 ||= new CityCab51(this,a)):null;
+      if (k >= N) { cab?.reset(); o.on = 0; car.mesh.visible = !1; continue; }
+      if (a.r < 0 || away > 560) { cab?.reset(); this.born(a, p);
+        if(cab){
+          const j=c.road(p.x,p.z).i,r=c.roads[c.pr[j]];
+          if(r&&this.isTown[c.pr[j]]){
+            const d=c.ps[j]<r.len/2?1:-1,i=j+3*d;
+            if(c.pr[i]===c.pr[j]&&this.jz[i]>15){
+              const h=c.HW[r.k],u=d*(r.k===1?h-2.7:h*.52);
+              Object.assign(a,{r:c.pr[i],d,s:c.ps[i],v:5});
+              Object.assign(car,{x:c.px[i]-c.tz[i]*u,z:c.pz[i]+c.tx[i]*u,y:c.py[i],yaw:Math.atan2(c.tx[i]*d,c.tz[i]*d)});
+            }
+          }
+        }
+         if (a.r < 0) { o.on = 0; car.mesh.visible = !1; continue; } }
       const road = c.roads[a.r], hw = c.HW[road.k], lane = road.k < 2 ? hw - 2.7 : hw * 0.52;
+      const limit=cab?cab.prepare(dt):Infinity;
       // точка полосы впереди
-      const spot = (s) => { const q = Lt(s, 0, road.len), g = road.i0, n = road.n; let i = Lt(Math.floor((q / road.len) * (n - 1)), 0, n - 2); while (i < n - 2 && c.ps[g + i + 1] < q) i++; while (i > 0 && c.ps[g + i] > q) i--; const e = g + i, f = Lt((q - c.ps[e]) / (c.ps[e + 1] - c.ps[e] || 1), 0, 1), x = Wt(c.px[e], c.px[e + 1], f), z = Wt(c.pz[e], c.pz[e + 1], f), tx = c.tx[e] * a.d, tz = c.tz[e] * a.d; return [x - tz * lane, z + tx * lane, tx, tz]; };
+      const spot = (s) => { const q = Lt(s, 0, road.len), g = road.i0, n = road.n; let i = Lt(Math.floor((q / road.len) * (n - 1)), 0, n - 2); while (i < n - 2 && c.ps[g + i + 1] < q) i++; while (i > 0 && c.ps[g + i] > q) i--; const e = g + i, f = Lt((q - c.ps[e]) / (c.ps[e + 1] - c.ps[e] || 1), 0, 1), x = Wt(c.px[e], c.px[e + 1], f), z = Wt(c.pz[e], c.pz[e + 1], f), tx = c.tx[e] * a.d, tz = c.tz[e] * a.d; const shift=cab?.stop?.road===a.r&&cab.stop.dir===a.d?Lt(1-Math.abs(cab.stop.s-a.s)/21,0,1):0, offset=Wt(lane,hw-1.25,shift);return [x - tz * offset, z + tx * offset, tx, tz]; };
       const look = 5 + a.v * 0.35, t = spot(a.s + a.d * look), f = spot(a.s + a.d * (12 + a.v * 1.3)), left = a.d > 0 ? road.len - a.s : a.s;
       let want = [25, 14, 15, 14, 9][road.k], bend = 1 - (Math.sin(car.yaw) * f[2] + Math.cos(car.yaw) * f[3]);
       want = Math.min(want, 4.5 + 22 / (1 + 26 * bend));
@@ -714,6 +728,7 @@ var Big = class {
         const X = q.x - car.x, Z = q.z - car.z, l = X * fs + Z * fc, w = Math.abs(X * fc - Z * fs);
         if (l > 0 && w < 2.3 && l < 9 + a.v * 1.6) { const qv = Math.max(0, (q.vx || 0) * fs + (q.vz || 0) * fc); want = Math.min(want, qv + Math.max(0, l - 8) * 0.55); brake = 1; }
       }
+      want=Math.min(want,limit);
       a.v += Lt(want - a.v, -9 * dt, 3.2 * dt);
       a.v < 0.05 && want < 0.1 && (a.v = 0);
       const turn = Math.atan2(t[0] - car.x, t[1] - car.z) - car.yaw, dy = Math.atan2(Math.sin(turn), Math.cos(turn)), step = a.v * dt;
@@ -724,7 +739,9 @@ var Big = class {
       a.s += a.d * step * Lt(Math.sin(car.yaw) * spot(a.s)[2] + Math.cos(car.yaw) * spot(a.s)[3], 0.3, 1);
       if (a.d > 0 ? a.s >= road.len - 3 : a.s <= 3) {
         const id = a.d > 0 ? road.jb : road.ja, opts = (this.joint.get(id) || []).filter(([r]) => r !== a.r && c.roads[r].k !== 4);
-        if (opts.length) { const [r, e] = opts[Math.floor(Math.random() * opts.length)]; a.r = r; a.d = e ? -1 : 1; a.s = e ? c.roads[r].len - 2 : 2; }
+        if (opts.length) { const planned=cab?.stop?.path, best=opts.find(pair=>pair[0]===planned?.[0]);
+          if(best)planned.shift();else if(cab)cab.stop=null;
+          const [r,e]=best||opts[Math.floor(Math.random()*opts.length)]; a.r = r; a.d = e ? -1 : 1; a.s = e ? c.roads[r].len - 2 : 2; }
         else { a.d = -a.d; }
       }
       const h = this.h(car.x, car.z, car.y + 0.5), e = 1.4, mx = (this.h(car.x + e, car.z, h + 0.5) - this.h(car.x - e, car.z, h + 0.5)) / (2 * e), mz = (this.h(car.x, car.z + e, h + 0.5) - this.h(car.x, car.z - e, h + 0.5)) / (2 * e), l = Math.hypot(mx, 1, mz);
@@ -732,6 +749,7 @@ var Big = class {
       car.inp.b = brake || want < a.v - 1 ? 1 : 0;
       car.mesh.visible = !0;
       dt && car.pose(dt);
+      cab?.draw(dt,p);
       Object.assign(o, { on: 1, x: car.x, z: car.z, s: Math.sin(car.yaw), c: Math.cos(car.yaw), vx: car.vx, vz: car.vz, y0: h - 1, y1: h + 1.5 });
     }
   }
@@ -767,7 +785,7 @@ var Big = class {
     }
   }
   dispose() {
-    this.town?.clear(1); this.folk?.dispose();
+    this.town?.clear(1); this.folk?.dispose(); this.cab51?.dispose();
     for (const a of this.auto || []) (this.group.remove(a.car.mesh), releaseVehicle(a.car.mesh));
     for (const s of this.sectors.values()) this.freeSector(s);
     for (const n of [...this.nodes.values()]) n.g && this.drop(n);

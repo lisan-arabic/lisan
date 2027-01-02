@@ -551,7 +551,7 @@ class Town {
     for (const u of [51, 129]) { this.asph(X + u - 3.6, zf - 6, X + u + 3.6, zf + 2.5, 0.5); this.entry(X + u, zf); }
     this.park(X + 60, zf - 16.6, 7, "x", 1, 0.55); this.park(X + 84, zf - 16.6, 7, "x", 1, 0.7);
     this.pave(X + 55, zf - 20.4, X + 105, zf - 19); this.wash(X + 129, zf - 29);
-    this.serves.push({ kind: "s", x: X + 80.5, z: zf - 9, r: 7, code: "shop", label: "Автомагазин", n: "Автомагазин" }, { kind: "w", x: X + 129, z: zf - 29, r: 5, code: "wash", label: "Мойка · 50 очков", price: 50, n: "Мойка" });
+    this.serves.push({ kind: "s", x: X + 80.5, z: zf - 9, r: 7, code: "shop", label: "Автомагазин", n: "Автомагазин" }, { kind: "w", x: X + 129, z: zf - 29, r: 5, code: "wash", label: "Мойка · 50 ₽", price: 50, n: "Мойка" });
     if (!this.dry) for (let q = 0; q < 6; q++) { const f = this.frame(X + 62 + q * 7.4, zf - 5.2, 0); f.pole(0, 0, 0, 0.5, 0.58, 0.5, "#b5ada0", 8, 0); this.cell.bush.push([X + 62 + q * 7.4, f.y + 0.35, zf - 5.2, 0.3, 0.3 + q * 0.1]); }
     this.house({ x: X + 172, z: zf - 11, a: 0, w: 58, d: 14, n: 5, st: 4, tone: "#d4d1c9", shop: 1, balc: [2, 1], back: 1 });
     yield;
@@ -892,6 +892,12 @@ class Walkers {
         o.position.y=-500; o.updateMatrix();
       }
       this.mesh.setMatrixAt(a.k, o.matrix);
+    }
+    const actor=w.cab51?.walk;
+    if(actor){
+      const k=this.officer?.k===this.n-1?this.n-2:this.n-1;
+      o.position.set(actor.x,actor.y,actor.z);o.rotation.set(0,actor.yaw,0);o.scale.setScalar(1);o.updateMatrix();
+      this.mesh.setMatrixAt(k,o.matrix);this.pa.setXYZ(k,actor.ph,+actor.move,.49);
     }
     this.warm = (this.warm || 0) + 1;
     this.mesh.instanceMatrix.needsUpdate = this.pa.needsUpdate = !0;

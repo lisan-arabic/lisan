@@ -211,12 +211,12 @@ float d=step(.5,fract(a*12.+t*.08));float f=(1.-smoothstep(.0,1.,r))*.1;gl_FragC
     list.replaceChildren();
     const row = (a, b) => { const li = ee("li"); li.append(ee("span", "", a), ee("b", "", b)); list.append(li); };
     if (r.first) {
-      row("Доставка", "+" + We(o.pay));
-      r.big && row("Большой кузов", "+" + We(r.big));
-      o.care && row("Сохранность груза " + Math.round(j.c) + "%", "+" + We(r.care));
-      o.fast && row("Премия за время", "+" + We(r.fast));
-      r.team && row("Ехали вместе", "+" + We(r.team));
-      row("Итого очков", "+" + We(r.sum));
+      row("Доставка", "+" + rub51(o.pay));
+      r.big && row("Большой кузов", "+" + rub51(r.big));
+      o.care && row("Сохранность груза " + Math.round(j.c) + "%", "+" + rub51(r.care));
+      o.fast && row("Премия за время", "+" + rub51(r.fast));
+      r.team && row("Ехали вместе", "+" + rub51(r.team));
+      row("Заработано", "+" + rub51(r.sum));
     } else row("Награда за этот заказ уже получена", "");
     row("Время", clock(j.t) + (r.rec ? (r.best ? " · новый рекорд" : "") : " · рекорд " + clock(r.best)));
     r.fresh && row("Открыта краска «Перевал»", "Гараж → Покраска");
@@ -265,7 +265,7 @@ float d=step(.5,fract(a*12.+t*.08));float f=(1.-smoothstep(.0,1.,r))*.1;gl_FragC
     for (const p of o.st) { const li = ee("li", p.a, p.n); p.t !== t && li.append(ee("small", "", Fe[p.t].name)); t = p.t; ol.append(li); }
     c.append(ol, ee("p", "or", o.rule));
     const f = ee("div", "of"), pay = ee("span"), b = ee("button", lock ? "" : "go", "");
-    pay.append(ee("b", "", paid ? "Награда получена" : "до " + We(o.pay + (o.care || 0) + (o.fast || 0)) + " очков"), ee("small", "", S.best[o.id] ? "рекорд " + clock(S.best[o.id]) : paid ? "" : o.fast ? "норма " + clock(par(o)) : ""));
+    pay.append(ee("b", "", paid ? "Награда получена" : "до " + rub51(o.pay + (o.care || 0) + (o.fast || 0))), ee("small", "", S.best[o.id] ? "рекорд " + clock(S.best[o.id]) : paid ? "" : o.fast ? "норма " + clock(par(o)) : ""));
     b.type = "button";
     b.textContent = lock ? (o.need && firstDone() >= 3 ? `После ${o.need} доставок (${S.n})` : "После трёх первых заказов") : on ? "Продолжить" : I?.online ? "Предложить друзьям" : paid ? "На рекорд" : "Взять заказ";
     b.disabled = !!lock;
@@ -303,7 +303,7 @@ float d=step(.5,fract(a*12.+t*.08));float f=(1.-smoothstep(.0,1.,r))*.1;gl_FragC
         } else if (m.k === "st" && Number.isInteger(m.s) && m.s >= 0 && m.s < 12) {
           if (m.run === run() || wait?.run === m.run) mates.set(from, { s: m.s, c: Lt(+m.c || 0, 0, 100) | 0, end: !!m.end });
           // друг доехал позже: доплата за совместную поездку один раз
-          if (m.end && wait?.run === m.run) { H.pts += wait.sum; fe(); jn(name(from) + " доехал · +" + We(wait.sum) + " за колонну", 2.6); wait = null; }
+          if (m.end && wait?.run === m.run) { H.pts += wait.sum; fe(); jn(name(from) + " доехал · +" + rub51(wait.sum) + " за колонну", 2.6); wait = null; }
           if (m.hey && m.run === run()) this.say();
         } else if (m.k === "no") mates.delete(from);
       },

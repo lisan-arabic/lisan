@@ -1,0 +1,33 @@
+name: Перевал 52
+on:
+  push:
+    branches: [pereval-src]
+    paths: [.github/workflows/pereval-52.yml]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Сборка и проверка версии 52
+        run: |
+          set -eu
+          python3 build.py
+          sha256sum -c <<'SUM'
+          0e7b2aa9d81172fa04108cf45e1f02bf67957cbf6c798385fa12114ec0c12d62  dist/site/Pereval.html
+          be7cce0cf56c5b469fa0034ea08b473714ec6b870aaccc88fa7cf98070930837  dist/site/index.html
+          SUM
+          git fetch --depth=1 origin refs/heads/main:refs/remotes/origin/main refs/heads/pereval:refs/remotes/origin/pereval
+          test "$(git rev-parse origin/pereval)" = be1c90f503842cfc7f45a536fb61d0732faa2718
+          test "$(git rev-parse origin/main:pereval/play/index.html)" = 70431d6a0c46ddc11694f786f1e3984eb85720bd
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git worktree add --detach ../android52 origin/pereval
+          git worktree add --detach ../web52 origin/main
+          cp dist/site/{Pereval.html,index.html,sw.js,version.json} ../android52/
+          cp dist/site/{index.html,sw.js,version.json} ../web52/pereval/play/
+          git -C ../android52 commit -m "Перевал 52 — рубли и такси" -- Pereval.html index.html sw.js version.json
+          git -C ../web52 commit -m "Перевал 52 — рубли и такси" -- pereval/play/{index.html,sw.js,version.json}
+          git push --atomic origin "$(git -C ../android52 rev-parse HEAD):refs/heads/pereval" "$(git -C ../web52 rev-parse HEAD):refs/heads/main"
