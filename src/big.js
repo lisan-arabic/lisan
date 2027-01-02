@@ -678,6 +678,7 @@ var Big = class {
     this.tT = t;
     this.flow(dt, p);
     (this.folk ||= new Folk53(this)).step(dt, p);
+    President58.step(this, p, dt);
   }
   // ---------- машины на дорогах: едут по своей полосе, притормаживают в поворотах и перед машиной впереди
   flow(dt, p) {
@@ -690,14 +691,17 @@ var Big = class {
       car.mesh.visible = !1;
       const o = { on: 0, x: 0, z: 0, hx: 1, hz: 2.3, s: 0, c: 1, m: Solid.MAT.wall, y0: -1e9, y1: 1e9, vx: 0, vz: 0 };
       this.cars.push(o);
-      this.auto.push({ car, o, r: -1, d: 1, s: 0, v: 0 });
+      this.auto.push({ car, o, r: -1, d: 1, s: 0, v: 0, idx58:k });
       this.movers = (this.city ? this.city.movers : []).concat(this.cars);
     }
-    for (const [k, a] of this.auto.entries()) {
+    const police=Police58.ensure(this,p);
+    Police58.before(this,p,dt);
+    const drivers=police?[...this.auto,police]:this.auto;
+    for (const [k, a] of drivers.entries()) {
       const { car, o } = a, away = Math.hypot(car.x - p.x, car.z - p.z);
-      const cab=k===0?(this.cab51 ||= new CityCab51(this,a)):null;
-      if (k >= N) { cab?.reset(); o.on = 0; car.mesh.visible = !1; continue; }
-      if (a.r < 0 || away > 560) { cab?.reset(); this.born(a, p);
+      const cab=k===0&&!a.police58?(this.cab51 ||= new CityCab51(this,a)):null;
+      if (k >= N && !a.police58) { cab?.reset(); o.on = 0; car.mesh.visible = !1; continue; }
+      if (a.r < 0 || away > 560) { cab?.reset(); if(!a.police58)Police58.recycle(this,a); a.police58?Police58.spawn(this,a,p):this.born(a, p);
         if(cab){
           const j=c.road(p.x,p.z).i,r=c.roads[c.pr[j]];
           if(r&&this.isTown[c.pr[j]]){
@@ -711,11 +715,11 @@ var Big = class {
         }
          if (a.r < 0) { o.on = 0; car.mesh.visible = !1; continue; } }
       const road = c.roads[a.r], hw = c.HW[road.k], lane = road.k < 2 ? hw - 2.7 : hw * 0.52;
-      const limit=cab?cab.prepare(dt):Infinity;
+      const limit=Math.min(cab?cab.prepare(dt):Infinity,Police58.limit(this,a,p));
       // точка полосы впереди
       const spot = (s) => { const q = Lt(s, 0, road.len), g = road.i0, n = road.n; let i = Lt(Math.floor((q / road.len) * (n - 1)), 0, n - 2); while (i < n - 2 && c.ps[g + i + 1] < q) i++; while (i > 0 && c.ps[g + i] > q) i--; const e = g + i, f = Lt((q - c.ps[e]) / (c.ps[e + 1] - c.ps[e] || 1), 0, 1), x = Wt(c.px[e], c.px[e + 1], f), z = Wt(c.pz[e], c.pz[e + 1], f), tx = c.tx[e] * a.d, tz = c.tz[e] * a.d; const shift=cab?.stop?.road===a.r&&cab.stop.dir===a.d?Lt(1-Math.abs(cab.stop.s-a.s)/21,0,1):0, offset=Wt(lane,hw-1.25,shift);return [x - tz * offset, z + tx * offset, tx, tz]; };
       const look = 5 + a.v * 0.35, t = spot(a.s + a.d * look), f = spot(a.s + a.d * (12 + a.v * 1.3)), left = a.d > 0 ? road.len - a.s : a.s;
-      let want = [25, 14, 15, 14, 9][road.k], bend = 1 - (Math.sin(car.yaw) * f[2] + Math.cos(car.yaw) * f[3]);
+      let want = [25, 14, 15, 14, 9][road.k]*Police58.speed(this,a,dt), bend = 1 - (Math.sin(car.yaw) * f[2] + Math.cos(car.yaw) * f[3]);
       want = Math.min(want, 4.5 + 22 / (1 + 26 * bend));
       if (left < 30 && (a.d > 0 ? road.jb : road.ja) >= 0) want = Math.min(want, 7 + left * 0.35);
       // красный свет: плавно до линии «стоп»
@@ -723,7 +727,7 @@ var Big = class {
       if (halt) want = Math.min(want, red < 1 ? 0 : Math.sqrt(5.6 * (red - 0.8)));
       const fs = Math.sin(car.yaw), fc = Math.cos(car.yaw);
       let brake = halt ? 1 : 0;
-      for (const q of [p, ...(p.foot ? [F] : []), ...Array.from(Qn.values(), (r) => r.car), ...this.auto.map((b) => b.car), ...(this.folk?.crossers || [])]) {
+      for (const q of [p, ...(p.foot ? [F] : []), ...Array.from(Qn.values(), (r) => r.car), ...drivers.map((b) => b.car), ...(this.folk?.crossers || [])]) {
         if (q === car || !Number.isFinite(q.x)) continue;
         const X = q.x - car.x, Z = q.z - car.z, l = X * fs + Z * fc, w = Math.abs(X * fc - Z * fs);
         if (l > 0 && w < 2.3 && l < 9 + a.v * 1.6) { const qv = Math.max(0, (q.vx || 0) * fs + (q.vz || 0) * fc); want = Math.min(want, qv + Math.max(0, l - 8) * 0.55); brake = 1; }
@@ -731,17 +735,22 @@ var Big = class {
       want=Math.min(want,limit);
       a.v += Lt(want - a.v, -9 * dt, 3.2 * dt);
       a.v < 0.05 && want < 0.1 && (a.v = 0);
-      const turn = Math.atan2(t[0] - car.x, t[1] - car.z) - car.yaw, dy = Math.atan2(Math.sin(turn), Math.cos(turn)), step = a.v * dt;
+      const turn = Math.atan2(t[0] - car.x, t[1] - car.z) - car.yaw, dy = Math.atan2(Math.sin(turn), Math.cos(turn));let step = a.v * dt;
       car.yaw += Lt(dy * 3.2, -1.5, 1.5) * dt * Math.min(1, a.v / 3);
       car.st = Lt(dy * 1.6, -1, 1);
       const x0 = car.x, z0 = car.z;
+      if(a.police58&&step>0){
+         const x=car.x+Math.sin(car.yaw)*step,z=car.z+Math.cos(car.yaw)*step;
+         const prior=o.on;o.on=0;const block=Solid.blocked(this,x,z,car.yaw,car.id);o.on=prior;
+         if(block.length){a.v=0;step=0;brake=1;}
+      }
       car.x += Math.sin(car.yaw) * step; car.z += Math.cos(car.yaw) * step;
       a.s += a.d * step * Lt(Math.sin(car.yaw) * spot(a.s)[2] + Math.cos(car.yaw) * spot(a.s)[3], 0.3, 1);
       if (a.d > 0 ? a.s >= road.len - 3 : a.s <= 3) {
         const id = a.d > 0 ? road.jb : road.ja, opts = (this.joint.get(id) || []).filter(([r]) => r !== a.r && c.roads[r].k !== 4);
         if (opts.length) { const planned=cab?.stop?.path, best=opts.find(pair=>pair[0]===planned?.[0]);
           if(best)planned.shift();else if(cab)cab.stop=null;
-          const [r,e]=best||opts[Math.floor(Math.random()*opts.length)]; a.r = r; a.d = e ? -1 : 1; a.s = e ? c.roads[r].len - 2 : 2; }
+          const [r,e]=Police58.route(this,a,opts)||best||opts[Math.floor(Math.random()*opts.length)]; a.r = r; a.d = e ? -1 : 1; a.s = e ? c.roads[r].len - 2 : 2; }
         else { a.d = -a.d; }
       }
       const h = this.h(car.x, car.z, car.y + 0.5), e = 1.4, mx = (this.h(car.x + e, car.z, h + 0.5) - this.h(car.x - e, car.z, h + 0.5)) / (2 * e), mz = (this.h(car.x, car.z + e, h + 0.5) - this.h(car.x, car.z - e, h + 0.5)) / (2 * e), l = Math.hypot(mx, 1, mz);
@@ -752,6 +761,7 @@ var Big = class {
       cab?.draw(dt,p);
       Object.assign(o, { on: 1, x: car.x, z: car.z, s: Math.sin(car.yaw), c: Math.cos(car.yaw), vx: car.vx, vz: car.vz, y0: h - 1, y1: h + 1.5 });
     }
+    Police58.after(this,p,dt);
   }
   // новая машина появляется на дороге поодаль от игрока
   born(a, p) {
@@ -785,6 +795,7 @@ var Big = class {
     }
   }
   dispose() {
+    President58.dispose(this); Police58.dispose(this);
     this.town?.clear(1); this.folk?.dispose(); this.cab51?.dispose();
     for (const a of this.auto || []) (this.group.remove(a.car.mesh), releaseVehicle(a.car.mesh));
     for (const s of this.sectors.values()) this.freeSector(s);

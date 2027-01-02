@@ -24,22 +24,36 @@ const City53 = (() => {
   // ---------- сохранение: H.eco53
   const old = H.eco53 && typeof H.eco53 === "object" ? H.eco53 : {}, eco = (H.eco53 = { v: 1, b: {}, r: [], d: num(old.d, 6000), c: num(old.c, 4000), g: num(old.g, 0, -1e7) });
   for (const id of [...SHOP.keys(), "s", "w", "f", "g"]) { const q = old.b?.[id]; eco.b[id] = Array.isArray(q) ? [num(q[0], 1500), num(q[1], 20, 0, 40), num(q[2], 0)] : [1500, 14 + Math.floor(rnd(String(id).charCodeAt(0), 3) * 22), 0]; }
+  // Сохраняем только данные расписания, не объекты сетки и скелета.
+  const loc = q => q && Number.isFinite(q.x) && Number.isFinite(q.z) && Math.abs(q.x)<16000 && Math.abs(q.z)<16000 ? {x:q.x,z:q.z} : null;
+  const unit = (v,d) => typeof v === "number" && Number.isFinite(v) ? Lt(v,0,1) : d;
   const res = NAMES.map((name, i) => {
     const cop = !i, shop = !cop && i <= 24 ? (i - 1) % 12 : -1, free = FREE[(i * 4) % FREE.length], svc = i > 24 && i < 29 ? "swfg"[i - 25] : "";
-    return { id: i, name, cop, seed: +(0.03 + rnd(i, 1) * 0.94).toFixed(4), job: cop ? "Патрульный" : svc ? WORK[svc][0] : shop < 0 ? free[0] : SHOP[shop][6], biz: cop ? "c" : svc || (shop < 0 ? free[1] : shop), cash: num(old.r?.[i], 300 + Math.floor(rnd(i, 2) * 700)), talk: rnd(i, 5), joke: rnd(i, 6) > 0.6, hunger: rnd(i, 7) * 0.7, tired: rnd(i, 8) * 0.6, duty: rnd(i, 9), alone: rnd(i, 10), at: "away", until: 1 + rnd(i, 11) * 40, errand: null, debt: 0 };
+    const state=old.people?.[i]||{},biz=cop ? "c" : svc || (shop < 0 ? free[1] : shop),raw=state.errand;
+    const e=raw&&["work","eat","buy","service","rest","walk"].includes(raw.kind)&&(
+      raw.kind==="work"?raw.id===biz:raw.kind==="eat"||raw.kind==="buy"?!!SHOP[raw.id]:raw.kind==="service"?["s","w","f","g"].includes(raw.id):raw.id===null)
+      ? {kind:raw.kind,id:raw.id,sec:num(raw.sec,0,0,120),paid:num(raw.paid,0,0,1000)} : null;
+    return { id: i, name, cop, seed: +(0.03 + rnd(i, 1) * 0.94).toFixed(4), job: cop ? "Патрульный" : svc ? WORK[svc][0] : shop < 0 ? free[0] : SHOP[shop][6], biz, cash: num(old.r?.[i], 300 + Math.floor(rnd(i, 2) * 700)), talk: rnd(i, 5), joke: rnd(i, 6) > 0.6, hunger: unit(state.hunger,rnd(i, 7)*.7), tired: unit(state.tired,rnd(i, 8)*.6), duty: unit(state.duty,rnd(i, 9)), alone: unit(state.alone,rnd(i, 10)), at: state.at==="in"&&e?"in":state.at==="free"?"free":"away", until: num(state.remaining,1+rnd(i,11)*40,0,600), errand:e, debt:num(state.debt,0,0,400), pos:loc(state.pos), exit:loc(state.exit), home:loc(state.home), workplace:loc(state.workplace), last:typeof state.last==="string"?state.last.slice(0,60):"" };
   });
   eco.r = res.map((r) => r.cash);
   const memo = (H.folk53 = H.folk53 && typeof H.folk53 === "object" && !Array.isArray(H.folk53) ? H.folk53 : {}); // память о разговорах: ключ жителя -> {t разговоров, r отношение, n имя игрока, l тема}
   const news = [], orders = new Map(), busyAt = new Map();
   let clock = 0, tick = 0, level = 60;
+  for(const r of res)if(r.at==="in"&&r.errand?.kind==="work")busyAt.set(r.biz,(busyAt.get(r.biz)||0)+1);
+  for(const id in eco.b){const o=old.orders?.[id];if(o&&num(o.n,0,0,40)>0)orders.set(id,{n:num(o.n,0,0,40),t:num(o.t,0,0,300)});}
+  function snapshot(){
+    eco.r=res.map(r=>r.cash);eco.orders=Object.fromEntries([...orders].map(([k,o])=>[k,{n:o.n,t:Math.max(0,o.t)}]));
+    eco.people=res.map(r=>({at:r.at,remaining:Math.max(0,r.until-clock),errand:r.errand?{kind:r.errand.kind,id:r.errand.id,sec:r.errand.sec||0,paid:r.errand.paid||0}:null,
+      hunger:r.hunger,tired:r.tired,duty:r.duty,alone:r.alone,debt:r.debt,last:r.last,pos:loc(r.body||r.pos),exit:loc(r.exit),home:loc(r.home),workplace:loc(r.workplace)}));
+  }
   const biz = (id) => eco.b[id], known = (id) => id in eco.b;
   const label = (id, k = 1) => (SHOP[id] ? SHOP[id][k] : { s: ["", "автомагазин", "в автомагазин", "в автомагазине"], w: ["", "мойка", "на мойку", "на мойке"], f: ["", "заправка", "на заправку", "на заправке"], g: ["", "мастерская", "в мастерскую", "в мастерской"], d: ["", "склад", "на склад", "на складе"], c: ["", "город", "по городу", "в городе"] }[id][k]);
   const tell = (text, id) => { news.unshift({ text, id, at: clock }); news.length > 12 && news.pop(); };
   // цена зависит от запаса: мало товара, дороже до четверти, полный склад, дешевле
   const price = (id) => Math.max(1, Math.round(SHOP[id][5] * (1.25 - 0.4 * (biz(id)[1] / 40))));
   const need = (id) => known(id) && biz(id)[1] < 9;
-  function buy(r, id) {
-    const b = biz(id), p = price(id);
+  function buy(r, id, quoted) {
+    const b = biz(id), p = Number.isSafeInteger(quoted)&&quoted>0 ? quoted : price(id);
     if (b[1] < 1 || r.cash < p) return 0;
     const tax = Math.round(p * 0.1);
     r.cash -= p; b[0] += p - tax; eco.c += tax; b[1]--; b[2]++;
@@ -117,24 +131,31 @@ const City53 = (() => {
     r.errand = null; r.at = "free"; r.from = e?.id ?? null;
   }
   // раз в секунду, для всех, кого нет на улице рядом с игроком
-  function step(dt) {
+  function step(dt, observer) {
     clock += dt; if ((tick += dt) < 1) return;
     const t = tick; tick = 0;
     for (const r of res) {
       r.hunger = Math.min(1, r.hunger + t / 190); r.duty = Math.min(1, r.duty + t / 150); r.tired = Math.min(1, r.tired + t / 420); r.alone = Math.min(1, r.alone + t / 160);
       if (r.body || clock < r.until) continue;
-      if (r.at === "in") finish(r);
-      else if (r.at === "away") arrive(r, r.errand || choose(r));
+      if (r.at === "in") { finish(r); if(r.exit)r.pos={...r.exit}; }
+      else if (r.pos && observer && Math.hypot(r.pos.x-observer.x,r.pos.z-observer.z)<130) continue; // участок видим: пусть дойдёт сам
+      else if (r.at === "away") { arrive(r, r.errand || choose(r)); if(r.errand?.kind==="work"&&r.workplace)r.pos={...r.workplace}; if(r.errand?.kind==="rest"&&r.home)r.pos={...r.home}; }
       else { r.errand = choose(r); r.at = "away"; r.until = clock + 20 + Math.random() * 50; }
     }
     restock(t);
     if ((level -= t) < 0) { level = 60; share(); }
-    eco.r = res.map((r) => r.cash);
+    snapshot();
   }
   const total = () => res.reduce((a, r) => a + r.cash, 0) + Object.values(eco.b).reduce((a, b) => a + b[0], 0) + eco.d + eco.c;
   // ---------- игрок: покупки идут лавке, зарплата из кассы, нехватку закрывает склад (eco.g считает деньги игрока)
   function sale(id, sum) { if (known(id)) { biz(id)[0] += sum; biz(id)[1] = Math.max(0, biz(id)[1] - 1); eco.g += sum; } }
-  function pay(id, sum) { const b = biz(id), a = b ? Math.min(sum, Math.max(0, b[0] - 100)) : 0, d = Math.min(sum - a, Math.max(0, eco.d - 500)); b && (b[0] -= a); eco.d -= d; eco.g -= a + d; }
+  function payroll(id){const b=biz(id);return Math.max(0,b?b[0]-100:0)+Math.max(0,eco.d-500)+Math.max(0,eco.c-300);}
+  function pay(id, sum) {
+    if(!Number.isSafeInteger(sum)||sum<0||payroll(id)<sum)return 0;
+    const b=biz(id),a=b?Math.min(sum,Math.max(0,b[0]-100)):0;
+    const c=id==="c"?Math.min(sum-a,Math.max(0,eco.c-300)):Math.max(0,sum-a-Math.max(0,eco.d-500)),d=sum-a-c;
+    if(b)b[0]-=a;eco.d-=d;eco.c-=c;eco.g-=sum;return sum;
+  }
   const bonus = (id) => (known(id) && !(busyAt.get(id) > 0) ? 1.15 : 1);
   // ---------- память о разговорах
   const ok = (m) => m && typeof m === "object" && !Array.isArray(m);
@@ -144,7 +165,7 @@ const City53 = (() => {
   const staff = (q) => { const key = q.kind + Math.round(q.x) + "_" + Math.round(q.z); if (!crew.has(key)) { const h = Math.abs(Math.round(q.x * 7 + q.z * 13)); crew.set(key, { id: key, name: NAMES[1 + (h % 39)], job: WORK[q.kind]?.[0] || "Сотрудник", biz: q.kind, staff: 1, seed: +(0.03 + rnd(h % 997, 4) * 0.94).toFixed(4), joke: h % 3 === 0, cash: 500, hunger: 0.3, tired: 0.3, duty: 0, debt: 0, stop: q }); } return crew.get(key); };
   const guest = (name, job) => { const key = "g" + name + job; if (!crew.has(key)) crew.set(key, { id: key, name, job, biz: "c", staff: 1, seed: 0.5, cash: 200, hunger: 0.4, tired: 0.3, duty: 0, debt: 0 }); return crew.get(key); };
   const phase = () => { const d = Zn == 6 && I ? dayCycle(Math.max(0, I.t)) : null; return lampK > 0.5 ? "ночь" : d && d.n > 0.3 ? "вечер" : "день"; };
-  return { SHOP, WORK, SERVE, res, eco, news, step, choose, arrive, finish, total, price, buy, wage, label, need, known, biz, sale, pay, bonus, mem, staff, guest, phase, busyAt, orders, share, get clock() { return clock; } };
+  return { SHOP, WORK, SERVE, res, eco, news, step, choose, arrive, finish, total, price, buy, wage, label, need, known, biz, sale, pay, payroll, snapshot, bonus, mem, staff, guest, phase, busyAt, orders, share, get clock() { return clock; } };
 })();
 
 // ---------- Дорожки для пешеходов: тротуары, углы перекрёстков и зебры городских улиц
@@ -200,7 +221,7 @@ class Folk53 extends Walkers {
   constructor(w) {
     super(w, 5); // места сверх прохожих: пассажир такси и до четырёх сотрудников
     this.ways = new Paths53(w); this.doors = []; this.staff = []; this.crossers = []; this.tags = []; this.pairs = []; this.free = this.n;
-    for (const r of City53.res) r.body && ((r.body = null), (r.at = "free"), (r.until = 0));
+    for (const r of City53.res) if(r.body){r.pos={x:r.body.x,z:r.body.z};r.body=null;r.at="away";r.until=City53.clock+15;}
     for (let i = 0; i < 3; i++) { const c = document.createElement("canvas"); c.width = 640; c.height = 132; const map = new Ln(c); map.colorSpace = Ye; const m = new Ls(new Is({ map, transparent: true, depthWrite: false, fog: false })); m.visible = false; m.renderOrder = 6; w.group.add(m); this.tags.push({ m, t: 0, who: null, text: "" }); }
   }
   // двери лавок по вывескам построенного квартала
@@ -208,7 +229,7 @@ class Folk53 extends Walkers {
     const t = this.w.town, l = t?.on ? t.signs53 : null;
     if (l === this.signRef && (l?.length || 0) === this.signN) return;
     this.signRef = l; this.signN = l?.length || 0; this.doors = [];
-    for (const [x, z, n, nx, nz] of l || []) { if (!City53.SHOP[n]) continue; const X = x + nx * 0.7, Z = z + nz * 0.7, p = this.ways.snap(X, Z, 11); p && this.doors.push({ id: n, x: X, z: Z, p }); }
+    for (const [x, z, n, nx, nz] of l || []) { if (!City53.SHOP[n]) continue; const X = x + nx * 0.7, Z = z + nz * 0.7, p = this.ways.snap(X, Z, 11); p && this.doors.push({ id: n, x: X, z: Z, p, key:`retail:${n}:${Math.round(X*10)}:${Math.round(Z*10)}` }); }
   }
   say(who, text, t = 3.4) { let q = this.tags.find((g) => g.who === who) || this.tags.find((g) => g.t <= 0) || this.tags.reduce((a, b) => (a.t < b.t ? a : b)); q.who = who; q.t = t; q.text = text; }
   drawTags(dt, p) {
@@ -230,28 +251,45 @@ class Folk53 extends Walkers {
     const w = this.w, c = w.c, R = City53.res;
     this.release(a); a.on = 0;
     let r = R[0].body || !this.crowd ? null : R[0], door = null;
-    if (!r) for (const q of R) { if (q.body || q.cop || q.at !== "in" || q.until > City53.clock + 3 || !City53.SHOP[q.errand?.id ?? -1]) continue; const d = this.doors.find((v) => v.id === q.errand.id && Math.hypot(v.x - p.x, v.z - p.z) > 9 && Math.hypot(v.x - p.x, v.z - p.z) < 95); if (d) { r = q; door = d; break; } }
-    if (!r) { const l = R.filter((q) => !q.body && !q.cop && q.at !== "in"); r = l[Math.floor(Math.random() * l.length)]; }
+    // Закончивший работу выходит именно из той двери, в которую вошёл.
+    if (!r) for (const q of R) { if(q.body||q.cop||q.at==="in"||!q.exit)continue;const d=this.doors.find(v=>Math.hypot(v.x-q.exit.x,v.z-q.exit.z)<1&&Math.hypot(v.x-p.x,v.z-p.z)>9&&Math.hypot(v.x-p.x,v.z-p.z)<120);if(d){r=q;door=d;break;} }
+    if(!r){const list=R.filter(q=>!q.body&&!q.cop&&q.at!=="in"&&q.pos&&Math.hypot(q.pos.x-p.x,q.pos.z-p.z)>=far&&Math.hypot(q.pos.x-p.x,q.pos.z-p.z)<125&&this.ways.snap(q.pos.x,q.pos.z,20));r=list[0];}
+    if (!r) { const l = R.filter((q) => !q.body && !q.cop && q.at !== "in" && (!q.pos || Math.hypot(q.pos.x-p.x,q.pos.z-p.z)>500)); r = l[Math.floor(Math.random() * l.length)]; }
     if (!r) return;
     const base = { on: 1, res: r, birth53: (a.birth53 || 0) + 1, ai53: null, wait53: 0, off: 1.45 + Math.random() * 1.15, v: (1.15 + Math.random() * 0.4) * MotionKit.persona(r.seed).pace, ph: Math.random() * 6, seed: r.seed, path: null, plan: null, goal: null, land: null, cross: 0, enter: 0, hold: 0, wt: 0, chat: null, push: 0, sp: 0, y: 0, cool: 6 + Math.random() * 20, still: 0 };
-    if (door) { City53.finish(r); Object.assign(a, base, { k0: door.p.k, s: door.p.s, sd: door.p.sd, x: door.x, z: door.z }); const q = this.ways.point(a.k0, a.s, a.sd, a.off); a.path = [[q[0], q[1]]]; a.yaw = Math.atan2(q[0] - a.x, q[1] - a.z); }
-    else {
+    if (door) { r.exit=null; Object.assign(a, base, { k0: door.p.k, s: door.p.s, sd: door.p.sd, x: door.x, z: door.z }); const q = this.ways.point(a.k0, a.s, a.sd, a.off); a.path = [[q[0], q[1]]]; a.yaw = Math.atan2(q[0] - a.x, q[1] - a.z); }
+    else if(r.pos&&Math.hypot(r.pos.x-p.x,r.pos.z-p.z)<125&&this.ways.snap(r.pos.x,r.pos.z,20)){
+      const at=this.ways.snap(r.pos.x,r.pos.z,20);Object.assign(a,base,{k0:at.k,s:at.s,sd:at.sd});const q=this.ways.point(at.k,at.s,at.sd,a.off);a.x=q[0];a.z=q[1];a.yaw=Math.random()*6.28;
+    } else {
       const runs = []; for (const s of w.sectors.values()) for (const q of s.runs || []) if (w.isTown[c.pr[q[1]]] && q[2] - q[1] > 6) runs.push(q);
       let hit = null;
       for (let n = 0; n < 16 && runs.length && !hit; n++) { const [, i0, i1] = runs[Math.floor(Math.random() * runs.length)], i = i0 + Math.floor(Math.random() * (i1 - i0)), sd = Math.random() < 0.5 ? 1 : 0, d = Math.hypot(c.px[i] - p.x, c.pz[i] - p.z); if (d > (n < 11 ? 80 : 125) || d < far || w.curb[sd][i] < 0.9) continue; hit = [i, sd]; }
       if (!hit) return;
       Object.assign(a, base, { k0: c.pr[hit[0]], s: c.ps[hit[0]], sd: hit[1] }); const q = this.ways.point(a.k0, a.s, a.sd, a.off); a.x = q[0]; a.z = q[1]; a.yaw = Math.random() * 6.28;
     }
-    r.body = a; r.at = "street"; this.errand(a, p);
+    const carry=r.errand; r.body = a; r.at = "street"; r.pos={x:a.x,z:a.z}; if(!r.home)r.home={...r.pos};this.errand(a, p, carry);
   }
-  release(a) { const r = a.res; if (r && r.body === a) { r.body = null; if (r.at === "street") { r.at = "away"; r.until = City53.clock + 15 + Math.random() * 40; } } a.res = null; a.chat && this.unpair(a.chat); a.ai53 = null; }
+  release(a) { const r = a.res; if (r && r.body === a) { r.pos={x:a.x,z:a.z};r.body = null; if (r.at === "street") { r.at = "away"; r.until = City53.clock + 15 + Math.random() * 40; } else if(r.at==="in"&&r.errand?.kind==="rest")r.exit=null; } a.res = null; a.chat && this.unpair(a.chat); a.ai53 = null;a.customer58=null;a.rest58=0; }
+  // Клиент на кассе — тот же житель, который физически проходит по сети тротуаров.
+  customer(place){
+    const door=this.doors.find(d=>d.key===place.id);if(!door)return null;
+    const price=City53.price(door.id),candidates=this.list.filter(a=>a.on&&a.res&&!a.res.cop&&!a.path&&!a.chat&&!a.ai53&&!a.rest58&&!a.customer58&&!Mind53.with(a)&&a.res.cash>=price&&Math.hypot(a.x-door.x,a.z-door.z)<150).sort((a,b)=>Math.hypot(a.x-door.x,a.z-door.z)-Math.hypot(b.x-door.x,b.z-door.z));
+    for(const a of candidates){const goal={...door.p},route=this.ways.route({k:a.k0,s:a.s,sd:a.sd},goal,250);if(!route)continue;
+      a.customer58={id:door.key,shop:door.id,arrived:false};a.goal=goal;a.plan=route;a.door=null;a.enter=0;a.hold=0;a.res.errand={kind:"buy",id:door.id};return a;}
+    return null;
+  }
+  cancelCustomer(a){if(!a?.customer58)return;a.customer58=null;if(a.on&&a.res){a.hold=2;a.goal=a.plan=null;a.door=null;}}
   errand(a, p, kind) {
     const r = a.res, near = new Map();
     for (const d of this.doors) { const l = Math.hypot(d.x - a.x, d.z - a.z); if (l < 330 && !(near.get(d.id)?.l < l)) near.set(d.id, { d, l }); }
     const e = (r.errand = kind || City53.choose(r, near)); a.goal = a.plan = null; a.door = null;
-    const door = e.id !== null && e.kind !== "service" && near.get(e.id)?.d, here = { k: a.k0, s: a.s, sd: a.sd };
-    if (door) { const way = this.ways.route(here, door.p); if (way) { a.goal = { ...door.p }; a.plan = way; a.door = door; return; } }
-    // нет двери рядом: идёт своей дорогой, дело закончит за кадром
+    const here = { k: a.k0, s: a.s, sd: a.sd };
+    if(e.kind==="rest"&&r.home){const to=this.ways.snap(r.home.x,r.home.z,20),way=to&&this.ways.route(here,to,550);if(way){a.goal=to;a.plan=way;return;}}
+    let door = e.id !== null && near.get(e.id)?.d;
+    if(e.kind==="work"&&r.workplace){const same=this.doors.find(d=>Math.hypot(d.x-r.workplace.x,d.z-r.workplace.z)<1);if(same)door=same;}
+    if(!door&&["work","service"].includes(e.kind)&&typeof e.id==="string")for(const q of this.w.stops||[]){if(q.kind!==e.id||Math.hypot(q.x-a.x,q.z-a.z)>240)continue;const post=this.post(q);if(!post)continue;const to=this.ways.snap(post.x,post.z,24);if(to){door={id:e.id,x:post.x,z:post.z,p:to};break;}}
+    if (door) { const way = this.ways.route(here, door.p); if (way) { a.goal = { ...door.p }; a.plan = way; a.door = door; if(e.kind==="work"&&!r.workplace)r.workplace={x:door.x,z:door.z};return; } }
+    // Без доступного места работы житель гуляет; видимое действие не засчитывает фиктивную смену.
     for (let n = 0; n < 5; n++) { const t = Math.random() * 6.28, l = 70 + Math.random() * 190, to = this.ways.snap(a.x + Math.cos(t) * l, a.z + Math.sin(t) * l, 40), way = to && this.ways.route(here, to); if (way) { a.goal = to; a.plan = way; return; } }
     a.hold = 4;
   }
@@ -298,6 +336,9 @@ class Folk53 extends Walkers {
     if (fast > 7 && near < 5.5 && a.cool < 20 && !a.scare) { a.scare = 1; this.say(a, Say53.scare(r), 2.4); const m = City53.mem(r.id); m.r = Math.max(-5, m.r - 1); m.s = 1; } else if (near > 25) a.scare = 0;
     if (!p.foot && near < 1.9 && fast > 1.5) { this.release(a); a.on = 0; return; }
     const talking = Mind53.with(a);
+    if(a.customer58&&a.ai53){this.cancelCustomer(a);this.errand(a,p);}
+    if(a.customer58?.arrived){a.sp=0;a.yaw+=Lt(Math.atan2(-dx,-dz)-a.yaw,-dt,dt);return;}
+    if(a.rest58){a.sp=0;if(City53.clock>=a.rest58){City53.finish(r);r.at="street";a.rest58=0;this.errand(a,p);}return;}
     if (a.ai53 === "follow") {
       if (near > 190) { a.ai53 = null; this.say(a, "Не успеваю за тобой!", 3); this.errand(a, p); }
       else if ((a.re = (a.re || 0) - dt) < 0 && !a.path) { a.re = 1.2; const to = W.snap(p.x, p.z, 30) || this.edge(p), here = { k: a.k0, s: a.s, sd: a.sd }, way = to && near > 5 ? W.route(here, to, 500) : null; a.goal = way ? to : null; a.plan = way; a.door = null; }
@@ -311,7 +352,7 @@ class Folk53 extends Walkers {
       if (a.path) {
         // угол, зебра или дорожка к двери
         const t = a.path[0], X = t[0] - a.x, Z = t[1] - a.z, l = Math.hypot(X, Z); sp = a.cross ? Math.max(want, near < 14 && fast > 3 ? 3.2 : 2.2) : want;
-        if (l <= sp * dt + 0.02) { a.x = t[0]; a.z = t[1]; a.path.shift(); if (!a.path.length) { a.path = null; a.cross = 0; if (a.land) { const q = a.land; a.land = null; a.k0 = q >> 2; a.sd = q & 1; a.s = W.stopS(a.k0, (q >> 1) & 1); } else if (a.enter) { const e = r.errand; a.enter = 0; City53.arrive(r, e); r.at = "in"; r.body = null; a.res = null; a.on = 0; return; } } }
+        if (l <= sp * dt + 0.02) { a.x = t[0]; a.z = t[1]; a.path.shift(); if (!a.path.length) { a.path = null; a.cross = 0; if (a.land) { const q = a.land; a.land = null; a.k0 = q >> 2; a.sd = q & 1; a.s = W.stopS(a.k0, (q >> 1) & 1); } else if (a.enter) { const e = r.errand; a.enter = 0; City53.arrive(r, e); r.at = "in"; r.pos={x:a.x,z:a.z};r.exit={...r.pos};r.body = null; a.res = null; a.on = 0; return; } } }
         else { a.x += (X / l) * sp * dt; a.z += (Z / l) * sp * dt; }
         face = l > 0.05 ? Math.atan2(X, Z) : a.yaw;
       } else if (a.goal) {
@@ -329,6 +370,8 @@ class Folk53 extends Walkers {
               else this.errand(a, p);
             }
           } else if (a.ai53 === "follow") a.goal = null;
+          else if(a.customer58){a.goal=null;a.customer58.arrived=true;a.sp=0;return;}
+          else if(!a.door&&r.errand?.kind==="rest"){a.goal=null;City53.arrive(r,r.errand);a.rest58=r.until;a.sp=0;return;}
           else if (a.door) { a.path = [[a.door.x, a.door.z]]; a.enter = 1; }
           else { a.goal = null; a.hold = 3 + Math.random() * 9; r.errand = null; }
         } else { sp = want; a.s += Math.sign(d) * sp * dt; }
@@ -357,7 +400,7 @@ class Folk53 extends Walkers {
   blocked(x, z) { const w = this.w; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of w.solids?.get((Math.floor(x / 12) + i) * 1e3 + Math.floor(z / 12) + j) || []) { const X = x - o.x, Z = z - o.z; if (o.r ? Math.hypot(X, Z) < o.r + 0.7 : Math.abs(X * (o.c ?? 1) - Z * (o.s ?? 0)) < (o.hx || 0) + 0.7 && Math.abs(X * (o.s ?? 0) + Z * (o.c ?? 1)) < (o.hz || 0) + 0.7) return true; } return false; }
   step(dt, p) {
     const w = this.w, c = (this.c0 = w.c), o = this.o, city = c.info.city.some((t) => Math.abs(p.x - t.x) < t.w + 200 && Math.abs(p.z - t.z) < t.h + 200);
-    City53.step(dt);
+    City53.step(dt,p);
     // сотрудники ближайших остановок есть и за городом
     if ((this.look = (this.look || 0) - dt) < 0) { this.look = 0.6; this.venues(); this.staff = (w.stops || []).filter((q) => City53.WORK[q.kind] && Math.hypot(q.x - p.x, q.z - p.z) < 130).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 4).map((q) => this.post(q)).filter(Boolean); }
     const show = city || this.staff.length > 0; this.shown = this.mesh.visible = show;

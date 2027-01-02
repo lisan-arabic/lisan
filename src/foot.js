@@ -140,6 +140,7 @@ const Foot = (() => {
     return [L(w + 0.62, ez), 0];
   }
   function walk(dt) {
+    if(Police58.locked(ne)&&S.st==="go"){S.st="walk";S.sp=0;}
     let mx = jx + (key.has("r") ? 1 : 0) - (key.has("l") ? 1 : 0), my = jy + (key.has("f") ? 1 : 0) - (key.has("b") ? 1 : 0), pad = $u();
     if (pad) { const [a, b] = pad.axes; Math.hypot(a, b) > 0.16 && ((mx += a), (my -= b)); const c = pad.axes[2] || 0, d = pad.axes[3] || 0; if (Math.hypot(c, d) > 0.16) { S.cy = ang(S.cy - c * dt * 2.6); S.cp = Lt(S.cp + d * dt * 1.6, -0.35, 0.95); S.idle = 0; } }
     let k = Math.min(1, Math.hypot(mx, my)), want = null, top = k < 0.12 ? 0 : key.size ? (key.has("s") || S.run ? 4.3 : 1.55) : S.run ? Wt(1.6, 4.3, k) : Wt(0.9, 2.9, smooth((k - 0.25) / 0.75));
@@ -151,6 +152,7 @@ const Foot = (() => {
         if (last && (d < 0.13 || S.t > 9)) { const a = F.yaw + G.O[2]; S.fix = (S.fix || 0) + dt; want = a; top = 0; man.x += (p[0] - man.x) * Math.min(1, dt * 7); man.z += (p[1] - man.z) * Math.min(1, dt * 7); if (Math.abs(ang(a - man.yaw)) < 0.12 || S.fix > 0.8) { G = measure(); S.st = "in"; S.t = 0; S.fix = 0; enter(); S.from = [man.x, man.z, man.yaw]; return; } }
       }
     } else if (top > 0) want = S.cy + Math.atan2(-mx, my);
+    if(Police58.locked(ne)){top=0;want=null;if(S.st==="go")S.st="walk";}
     S.want = want;
     if (want !== null) { const t = ang(want - man.yaw), rate = S.sp > 2.2 ? 7 : S.sp < 0.9 && Math.abs(t) > 1.2 ? 7.5 : 9, y = Lt(t * 9, -rate, rate) * dt; man.yaw = ang(man.yaw + (Math.abs(y) > Math.abs(t) ? t : y)); man.yr = y / (dt || 1); if (Math.abs(S.pivot ? ang(want - (S.vy ?? man.yaw)) : t) > (S.pivot ? 0.8 : 1.9)) { S.pivot = 1; top = 0; } else { S.pivot = 0; if (S.sp < 1.6) top *= Math.max(0.3, Math.cos(t)) ** 2; } } else man.yr = S.pivot = 0;
     S.sp += Lt(top - S.sp, -11 * dt, 6.5 * dt); if (!top && S.sp < 0.06) S.sp = 0;
@@ -192,7 +194,7 @@ const Foot = (() => {
 
   // ---------- главное
   function act() {
-    if (!ready()) return;
+    if (!ready() || Police58.locked(ne)) return;
     if (S.st === "car") { if (Math.abs(F.vf) > 0.8 || F.air > 0.1) return; G = measure(); if (blocked()) return jn("Дверь не открыть: рядом стена", 1.6); S.st = "out"; S.ri = 0; S.sh = null; S.t = SEC; S.cy = F.yaw - 0.75; S.cp = 0.2; S.cam = 0; S.blend = 1.2; S.sp = 0; S.idle = 0; F.vx = F.vz = 0; document.documentElement.classList.add("onfoot"); mark(); }
     else if (S.st === "walk" && hint === "in") { G = measure(); S.st = "go"; S.t = S.fix = 0; }
     else if (S.st === "go") S.st = "walk";

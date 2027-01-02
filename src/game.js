@@ -10394,7 +10394,7 @@ function cM(n) {
   if (
     ((t.g = r || t.n || (ti && !Pilot.pedal() && !t.b) ? 1 : 0),
     Pilot.apply(t, n, r || (ti && !Pilot.pedal() && !t.b), { g: !Ot && o ? o.buttons[7]?.value : 0, b: !Ot && o ? o.buttons[6]?.value : 0 }),
-    (I.tour&&(I.service43||I.hold46||!W("#wmap").hidden)&&(t.g=t.n=t.rv=0,t.b=t.ba=t.nr=1)),
+    (I.tour&&(I.service43||I.hold46||Police58.locked(ne)||!W("#wmap").hidden)&&(t.g=t.n=t.rv=0,t.b=t.ba=t.nr=1)),
     (t.raw = s),
     !I.tour && Zt.as && !Zt.td && F.gnd && F.vf > 7 && F.dist < 13 && !t.b && I.gm != 2)
   ) {
@@ -10432,7 +10432,7 @@ function cM(n) {
 }
 var hM = { agg: 0, def: 0, err: 0, ps: 1 };
 function of() {
-  F && I.go && !F.fin && !(F.ghost > 0) && (F.respawn(), Pilot.home(), ta());
+  F && I.go && !F.fin && !(F.ghost > 0) && !Police58.locked(ne) && (F.respawn(), Pilot.home(), ta());
 }
 W("#rsp").onclick = of;
 var af = {
