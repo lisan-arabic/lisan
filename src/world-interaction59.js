@@ -42,7 +42,7 @@ const WorldInteraction59=(()=>{
    if(e.line)w.folk.say(a,e.line,4.5);
    if(e.kind!=="road_cleared"&&!Shifts53.page){
      const c=Mind53.candidates(w,Me()).find(v=>v.obj===a&&v.birth===e.birth);
-     if(c)Mind53.open(e.kind==="road_blocked"?{...c,walk:false}:c);
+     if(c)Mind53.open(e.kind==="road_blocked"?{...c,walk:false}:c,{reply:e.line,silent:true});
    }
  }
  function dispatch(w,s){

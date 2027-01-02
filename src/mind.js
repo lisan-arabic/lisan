@@ -147,7 +147,16 @@ const Mind53=(()=>{
  const memory=new Map(),S=Shifts53,C=City53;
  let voiceSession=null;
  function closeVoice(){voiceSession?.close();voiceSession=null;}
- const ready=()=>pc||!!remote||!!engine;
+ // Mobile WebViews/Safari share RAM with the 3D renderer. The 1.1 GB weights
+ // alone are not the peak memory, and a killed renderer cannot run a timeout.
+ function mobileClient(){
+   const n=globalThis.navigator||{},ua=String(n.userAgent||"");
+   return !!globalThis.PerevalAndroid||n.userAgentData?.mobile===true||/Android|iOS/i.test(String(n.userAgentData?.platform||""))||/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||
+     (/Mac/i.test(String(n.platform||ua))&&Number(n.maxTouchPoints)>1)||
+     (Number(n.maxTouchPoints)>1&&globalThis.matchMedia?.("(pointer: coarse) and (hover: none)")?.matches===true);
+ }
+ const localAllowed=()=>!mobileClient()&&!(navigator.deviceMemory&&navigator.deviceMemory<8);
+ const ready=()=>pc||!!remote||(localAllowed()&&!!engine);
  const serverMode=()=>pc||!!remote;
  function reset(){closeVoice();request++;talking=null;worldEventContext=null;seenEvents.clear();ambient=Date.now()+30000}
  // с кем можно говорить: человек, его место и номер появления (после замены прохожего номер другой)
@@ -189,6 +198,7 @@ const Mind53=(()=>{
  // Загрузка отдельными проверяемыми блоками. Уже проверенные куски остаются при отмене;
  // старые части 53/59 используются только если совпадают по SHA-256.
  async function model(update,signal){
+   if(!localAllowed())throw Error("Локальная модель отключена для защиты памяти устройства.");
    const show=(n,verb="Загрузка")=>update(progress=verb+" · "+Math.floor(n/SIZE*100)+" % ("+Math.round(n/1e6)+" из "+Math.round(SIZE/1e6)+" МБ)");
    if(!globalThis.caches)throw Error("В этом браузере нет безопасного постоянного кэша. Откройте игру по HTTPS.");
    const cache=await caches.open(STORE);
@@ -226,15 +236,16 @@ const Mind53=(()=>{
  const pref=()=>{try{return localStorage.getItem(PREF)||""}catch{return ""}};
  const choose=v=>{try{localStorage.setItem(PREF,v)}catch{}};
  function compatibility(){
+   if(!localAllowed())return mobileClient()?"На телефоне тяжёлая локальная модель отключена во избежание вылетов. Можно общаться в ограниченном режиме или подключить свой сервер ИИ.":"Недостаточно оперативной памяти для 3D-игры вместе с локальной моделью (нужно не менее 8 ГБ по данным браузера).";
    if(!globalThis.crypto?.subtle||!globalThis.WebAssembly||!globalThis.caches)return "Нужен современный браузер с WebAssembly, SHA-256 и постоянным кэшем.";
-   if(navigator.deviceMemory&&navigator.deviceMemory<4)return "Устройство сообщает менее 4 ГБ ОЗУ. Локальный ИИ вместе с 3D-игрой может быть нестабилен.";
    return "";
  }
  async function load(update=()=>{}){
-   if(engine||serverMode())return;
-   if(loading)return loading;
+   if(serverMode())return;
    const issue=compatibility();
    if(issue)throw Error(issue);
+   if(engine)return;
+   if(loading)return loading;
    const stopper=stopLoad=new AbortController;
    loading=(async()=>{
      const urls=[];let br;
@@ -274,7 +285,7 @@ const Mind53=(()=>{
    card.append(h,desc,btn,later);document.body.append(card);
  }
  function prepare(showCard=false){
-   if(serverMode()||engine||loading)return;
+   if(serverMode()||engine||loading||!localAllowed())return;
    if(showCard)setupNotice();
    const report=t=>{if(setupStatus)setupStatus.textContent=t;if(S.page==="brain")S.view.querySelector("p").textContent=t};
    if(setupButton)setupButton.textContent="Остановить загрузку";if(setupLater)setupLater.textContent="Скрыть";
@@ -289,6 +300,9 @@ const Mind53=(()=>{
    });
  }
  function startup(){
+   // Old consent is not a reason to reload an unsafe model after an update.
+   // Keep the verified disk cache and preferences; never allocate it on mobile.
+   if(!localAllowed()){void unload();return}
    if(serverMode()||engine||loading)return;
    if(pref()==="on"){const issue=compatibility();if(issue){setupNotice();if(setupStatus)setupStatus.textContent=issue+" ИИ не запущен."}else prepare(true);}
    else if(!pref()){setupNotice();const issue=compatibility();if(issue&&setupStatus)setupStatus.textContent=issue+" Можно играть в ограниченном офлайн-режиме."}
@@ -374,6 +388,7 @@ const Mind53=(()=>{
      const r=await fetch(remote?.url||"/npc",{method:"POST",headers,credentials:"omit",body:JSON.stringify({messages,allowed}),signal});
      if(!r.ok)throw Error("Сервер нейросети недоступен");res=await r.json();
    }else{
+     if(!localAllowed()||!engine)throw Error("Локальная нейросеть недоступна на этом устройстве");
      const r=await engine.createChatCompletion({messages,temperature:.15,max_tokens:96,abortSignal:signal,chat_template_kwargs:{enable_thinking:false},response_format:{type:"json_schema",json_schema:{name:"npc",schema:schemaFor(allowed),strict:true}}});
      res=JSON.parse(r.choices[0].message.content);
    }
@@ -467,7 +482,7 @@ const Mind53=(()=>{
    if(a.walk&&a.obj.ai53!=="follow")a.obj.wait53=Date.now()+2000;
    if(opening?.reply){lines.push([1,opening.reply]);lines.splice(0,Math.max(0,lines.length-20));}
    m.t++;
-   const mode=S.el(view,"p",ready()?"ИИ · свободный разговор":loading?"ИИ загружается · офлайн ограничен":"ИИ не включён · офлайн ограничен");
+   const mode=S.el(view,"p",ready()?"ИИ · свободный разговор":!localAllowed()?"Безопасный режим · офлайн ограничен":loading?"ИИ загружается · офлайн ограничен":"ИИ не включён · офлайн ограничен");
    const log=S.el(view,"div","","log"),info=S.el(view,"p",Say53.doing(a.res)+"."),form=S.el(view,"form",""),input=S.el(form,"input","");
    input.placeholder="Скажите своими словами…";input.maxLength=MAX_TEXT;
    const send=S.btn(form,"Сказать",null,"go");send.type="submit";
@@ -492,7 +507,7 @@ const Mind53=(()=>{
      input.value="";const before=lines.slice(),serial=++turn;pending=true;send.disabled=true;lines.push([0,text]);draw();
      let r;
      let modelOn=ready();
-     mode.textContent=modelOn?"ИИ · свободный разговор":loading?"ИИ загружается · офлайн ограничен":"ИИ не включён · офлайн ограничен";
+     mode.textContent=modelOn?"ИИ · свободный разговор":!localAllowed()?"Безопасный режим · офлайн ограничен":loading?"ИИ загружается · офлайн ограничен":"ИИ не включён · офлайн ограничен";
      try{
        if(modelOn){
          info.textContent=a.name+" думает…";
@@ -529,7 +544,7 @@ const Mind53=(()=>{
    const mic=S.btn(row,"Микрофон NPC: выкл",null),audio=S.btn(row,"Голос NPC: вкл",null);
    mic.type=audio.type="button";
    const voice=voiceSession=NpcVoice53({valid,ask,info,mic,audio,busy:()=>pending,view});
-   if(opening?.reply){info.textContent="NPC обратился к вам";void speak(opening.reply)}
+   if(opening?.reply){info.textContent=opening.silent?"NPC обратился к вам · офлайн ограничен":"NPC обратился к вам";if(!opening.silent)void speak(opening.reply)}
    mic.onclick=()=>voice.toggle();audio.onclick=()=>voice.toggleAudio();
    for(const q of ["Как дела?","Что нового?",a.walk?"Пойдём со мной":"Сколько платят?","Есть работа?"])S.btn(row,q,()=>{if(!pending){voice.pause();ask(q)}});
    S.btn(row,"Отменить просьбу",cancel);
@@ -537,7 +552,7 @@ const Mind53=(()=>{
    S.btn(row,"Закончить разговор",()=>{if(a.walk&&a.obj.ai53!=="follow")a.obj.wait53=0;closeVoice();talking=null;worldEventContext=null;request++;S.hide()});
    S.btn(row,"Забыть разговор",()=>{cancel();lines.length=0;delete m.n;try{const saved=savedHistory();delete saved[String(a.res.id)];localStorage.setItem(HISTORY_KEY,JSON.stringify(saved))}catch{}draw();info.textContent="История и имя удалены."});
    if(a.res.staff&&I.offer43&&!W("#srv43").hidden)S.btn(row,W("#act43").textContent,()=>{closeVoice();S.hide();W("#act43").click()},"go");
-   S.btn(row,ready()?"Настройки ИИ":loading?"Загрузка ИИ":"Включить настоящий ИИ",brain,ready()?"":"go");
+   S.btn(row,ready()||!localAllowed()?"Настройки ИИ":loading?"Загрузка ИИ":"Включить настоящий ИИ",brain,ready()?"":"go");
    // Закрытие через обычную панель работы, выход из машины или смену собеседника.
    const close=view.querySelector("header button");if(close){const old=close.onclick;close.onclick=e=>{if(a.walk&&a.obj.ai53!=="follow")a.obj.wait53=0;closeVoice();talking=null;worldEventContext=null;request++;old?.(e)}}
  }
@@ -546,13 +561,14 @@ const Mind53=(()=>{
    closeVoice();
    const back=talking,view=S.panel("Нейросеть","brain");
    const info=S.el(view,"p",remote?"Сервер подключён · свободный разговор":pc?"Используется модель на компьютере. Текст диалога отправляется только на этот сервер.":engine?"Включена. Отвечает на свободные разговоры, на слабом телефоне думает долго.":progress||"Жители отвечают и без неё. С нейросетью разговор свободнее, но медленнее. Загрузка около 1,1 ГБ с Hugging Face и jsDelivr, лучше по Wi-Fi. Нужны свободная память и новый браузер. Переписка остаётся на устройстве. Это проба.");
-   if(navigator.deviceMemory&&navigator.deviceMemory<4)S.el(view,"p","На этом устройстве мало памяти, игра может закрыться.");
+   if(!serverMode()&&!localAllowed())info.textContent=compatibility();
    if(pc){S.el(view,"p","Модель запускается на компьютере через tools/npc53/Start.cmd. Для Android/iPhone нужна доступная браузерная модель или собственный сервер.");}
    else if(remote){
      S.el(view,"p","Подключён сервер: "+new URL(remote.url).host+". Текст отправляется туда, звук не отправляется этим каналом.");
      S.btn(view,"Отключить сервер",()=>{remote=null;brain()});
      const auto=S.btn(view,"ИИ в разговорах прохожих · "+(automatic?"вкл":"выкл"),()=>{automatic=!automatic;auto.textContent="ИИ в разговорах прохожих · "+(automatic?"вкл":"выкл")});
    }
+   else if(!localAllowed()){S.el(view,"p","Локальный ИИ на этом устройстве не запускается. Текст и, если поддерживается, голос работают в ограниченном режиме.");}
    else if(engine){
      const auto=S.btn(view,"Нейросеть в разговорах прохожих · "+(automatic?"вкл":"выкл"),()=>{automatic=!automatic;auto.textContent="Нейросеть в разговорах прохожих · "+(automatic?"вкл":"выкл")});
      S.btn(view,"Выключить",async()=>{choose("off");await unload();brain()});
@@ -601,7 +617,7 @@ const Mind53=(()=>{
    })();
    try{await backgroundJob}finally{backgroundJob=null}
  }
- return {reset,nearest,with:withObj,idle,open,candidates,ready,load,model,messagesFor,startup,worldEvent,get talking(){return talking},set test(e){engine=e}};
+ return {reset,nearest,with:withObj,idle,open,candidates,ready,load,model,messagesFor,startup,worldEvent,localAllowed,get talking(){return talking},set test(e){engine=e}};
 })();
 window.__npc={City53,Say53,Mind53,Shifts53,Paths53};
 

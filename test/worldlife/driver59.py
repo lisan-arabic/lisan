@@ -3,16 +3,28 @@ No simulated language model, no microphone. Test driver obstruction, door, walki
 import os,sys,json
 from pathlib import Path
 from playwright.sync_api import sync_playwright
-mode=os.environ.get("WORLD59_MODE","base")
+mobile=os.environ.get("WORLD59_MOBILE_PLATFORM","")
+mode="offline" if mobile else os.environ.get("WORLD59_MODE","base")
+agents={"android":"Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 Chrome/132.0.0.0 Mobile Safari/537.36","iphone":"Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1","ipad":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.0 Safari/605.1.15"}
 path=Path(sys.argv[1] if len(sys.argv)>1 else 'dist/Pereval.html').resolve()
 with sync_playwright() as play:
  b=play.chromium.launch(executable_path=os.environ.get('CHROME','/tmp/chromium'),args=['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage'])
- p=b.new_page(viewport={"width":900,"height":450},has_touch=True,is_mobile=True)
+ p=b.new_page(viewport={"width":900,"height":450},has_touch=mode!="model",is_mobile=mode!="model",**({"user_agent":agents[mobile]} if mobile else {}))
  errors=[];p.on('pageerror',lambda e:errors.append(str(e)))
- p.route('https://**/*',lambda r:r.abort())
- p.add_init_script("""localStorage.perevalNpcModel60="off";window.__noadapt=1;window.requestAnimationFrame=f=>0;localStorage.pereval=JSON.stringify({q21:1,gq:1,ver:99,hn:9,steer23:1,car:10,own:[10],k38:1,gas48:1,pts:1000,fuel43:true,traffic44:true,ctl:{st:2,gas:1,gasc:1}});""")
+ network=[]
+ p.route('https://**/*',lambda r:(network.append(r.request.url),r.abort()))
+ if mobile:
+  p.add_init_script("Object.defineProperty(navigator,'deviceMemory',{get:()=>8});Object.defineProperty(navigator,'maxTouchPoints',{get:()=>5});"+("Object.defineProperty(navigator,'platform',{get:()=>'MacIntel'});" if mobile=="ipad" else ""))
+ init="""localStorage.perevalNpcModel60="off";window.__noadapt=1;window.requestAnimationFrame=f=>0;localStorage.pereval=JSON.stringify({q21:1,gq:1,ver:99,hn:9,steer23:1,car:10,own:[10],k38:1,gas48:1,pts:1000,fuel43:true,traffic44:true,ctl:{st:2,gas:1,gasc:1}});"""
+ if mobile:init=init.replace('perevalNpcModel60="off"','perevalNpcModel60="on"')+'localStorage.perevalNpcAudio="off";'
+ p.add_init_script(init)
  p.goto(path.as_uri(),wait_until='domcontentloaded',timeout=120000);print('opened',flush=True)
  p.wait_for_function("!!window.__g&&!document.querySelector('#boot')",polling=200,timeout=120000);print('booted',flush=True)
+ if mobile:
+  p.wait_for_timeout(950)
+  startup=p.evaluate("""async()=>{const M=__npc.Mind53;let loadBlocked=false,modelBlocked=false;try{await M.load()}catch(e){loadBlocked=e.message.includes("телефоне")}try{await M.model()}catch(e){modelBlocked=e.message.includes("отключена")}M.test={createChatCompletion(){throw Error("unexpected inference")},exit(){}};const unexpectedReady=M.ready();M.startup();return {allowed:M.localAllowed(),ready:unexpectedReady,loadBlocked,modelBlocked,notice:!!document.querySelector("#npcModel60"),pref:localStorage.perevalNpcModel60}}""")
+  print('MOBILE STARTUP',mobile,startup,flush=True)
+  assert startup=={"allowed":False,"ready":False,"loadBlocked":True,"modelBlocked":True,"notice":False,"pref":"on"}
  p.locator('#big48').click(force=True)
  p.wait_for_function('!!__g.world?.big',polling=200,timeout=120000)
  p.evaluate("""()=>{const g=__g;window.keepRender59=g.R.render.bind(g.R);g.R.render=()=>{};g.race.t=20;for(let i=0;i<60;i++)g.step(1/60);__roam.begin({t:-1,x:2240,z:-4602,a:-1.57,v:{},k:0});g.world.settle(2240,-4602);for(let i=0;i<60;i++)g.step(1/60)}""")
@@ -83,6 +95,14 @@ with sync_playwright() as play:
   return {opened:false,stats:E.inspect(W).stats};
  }""")
  print('PEDESTRIAN',json.dumps(result3,ensure_ascii=False),flush=True)
+ if mobile:
+  actual=p.evaluate("""async()=>{const S=__npc.Shifts53;const view=S.view;const before=view.textContent;const form=view.querySelector("form");const input=form.querySelector("input");input.value="Привет!";form.requestSubmit();await new Promise(r=>setTimeout(r,100));return {before,after:view.textContent,ready:__npc.Mind53.ready(),onPage:S.page}}""")
+  print('MOBILE CHAT',json.dumps(actual,ensure_ascii=False),flush=True)
+  assert "Здравствуйте! Чем могу помочь?" in actual["before"] and "Безопасный режим" in actual["after"] and "Привет!" in actual["after"] and actual["onPage"]=="talk" and actual["ready"] is False
+  downloads=[u for u in network if "huggingface" in u.lower() or "wllama" in u.lower()]
+  print("MODEL NETWORK REQUESTS",len(downloads),flush=True)
+  assert not downloads
+
  trace=p.evaluate("()=>({trace:contractTrace59.map(({ev,...e})=>e),inference:infer59.length})")
  print('CONTRACT',json.dumps(trace,ensure_ascii=False),flush=True)
  print('ERRORS',errors,flush=True)
