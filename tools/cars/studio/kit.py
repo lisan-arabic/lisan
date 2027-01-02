@@ -29,6 +29,13 @@ def doorcard(B, z0, z1, ylo, accent=(1, .25, .02), g='doorL'):
     B.tube([card(z, Yc[9])-[.001, 0, 0] for z in np.linspace(z0-.06, z1+.06, 10)], .0022, 'ambient', accent, g, 6, zone='cab')
     V, F = loft([[card(z, .46)+[.01, y, 0]-[w*q, 0, 0] for q, y in ((0, .018), (.8, .020), (1, .010), (1, -.004), (.8, -.016), (0, -.022))] for z, w in zip(np.linspace(z0-.30, z1+.06, 12), .06*np.sin(np.linspace(.35, 2.8, 12))**.5)]); solid(M, V, F, 'paint2', g, ang=40, zone='cab'); zz = z0-.28
     B.tube([card(zz+.08, .66)+[.01, 0, 0], card(zz+.06, .66)-[.03, 0, 0], card(zz-.06, .68)-[.035, 0, 0], card(zz-.08, .68)+[.01, 0, 0]], .006, 'alu', ALU, g, 8, zone='cab')
+def trim(B, z0, z1, ylo, g='body'): # обшивка борта за дверью, чтобы сквозь стекло не было видно изнанку
+    zz, kk = np.linspace(z0, z1, 12), np.linspace(0, 1, 8); G_ = []
+    for z in zz:
+        r = []
+        for k in kk: y = ylo+(B.ysk(z)-.010-ylo)*k; p = B.w3(B.K(z), y, 0); r.append([p[0]-.045-.03*np.sin(np.pi*k), y, z])
+        xb = float(B.cv[0](z)) if z > B.cz[0] else p[0]-.05; r.append([max(min(xb, p[0]-.02)-.03, .3), max(B.ysk(z), float(B.T(z, min(xb, .98))))-.012, z]); G_.append(r)
+    V, F = loft(G_, closed_v=False); solid(B.M, V, fixn(V, F, toward=(0, .6, (z0+z1)/2)), 'alc', g, AC, 50, 'cab')
 def cabin(B, yf, z0, z1, hw=.74, rear=None):
     """пол, моторный щит, задняя стенка; rear=(z подушки, y) второй ряд"""
     B.box((2*hw, .02, z0-z1), (0, yf, (z0+z1)/2), kind='soft', col=(.010, .010, .011), one=True, zone='cab'); yt = float(B.T(z0, 0))-.05; B.box((2*hw, yt-yf, .02), (0, (yt+yf)/2, z0), kind='soft', col=(.010, .010, .011), one=True, zone='cab'); yb = float(B.T(z1, 0))-.04; B.box((2*hw, yb-yf, .02), (0, (yb+yf)/2, z1), (-6, 0, 0), 'alc', AC, one=True, zone='cab')

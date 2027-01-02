@@ -4278,6 +4278,66 @@ var Qe = [
       m: 0.85,
       road: 1,
     },
+    {
+      id: 11,
+      k: 3,
+      name: "Сапсан",
+      perk: "Форсаж: нитро бьёт на 15% сильнее",
+      note: "Гиперкар, самый быстрый в гараже",
+      cost: 24000,
+      top: 48.5,
+      acc: 18.8,
+      grip: 9.5,
+      steer: 1.1,
+      off: 0.58,
+      wr: 0.36,
+      wb: 1.41,
+      w: 0.88,
+      m: 0.85,
+      road: 1,
+      snd: 14,
+      nx: 1.15,
+    },
+    {
+      id: 12,
+      k: 3,
+      name: "Орлан",
+      perk: "Мягкий ход: прыжки и кочки почти не сбивают",
+      note: "Большой седан, тихий и мощный",
+      cost: 9000,
+      top: 43,
+      acc: 14.8,
+      grip: 8.4,
+      steer: 0.96,
+      off: 0.72,
+      wr: 0.37,
+      wb: 1.6,
+      w: 0.86,
+      m: 1.45,
+      road: 1,
+      snd: 15,
+      ld: 0.7,
+    },
+    {
+      id: 13,
+      k: 3,
+      name: "Кочевник",
+      perk: "Большой кузов: за заказы платят на 15% больше",
+      note: "Фургон для дальних дорог",
+      cost: 4000,
+      top: 36.5,
+      acc: 12.4,
+      grip: 7.6,
+      steer: 0.98,
+      off: 0.78,
+      wr: 0.37,
+      wb: 1.45,
+      w: 0.84,
+      m: 1.5,
+      road: 1,
+      snd: 16,
+      cargo: 1.15,
+    },
   ],
   // Ступени прокачки: название, что даёт, множитель цены.
   Tp = [
@@ -4305,10 +4365,10 @@ var Qe = [
       grip: n.grip * (1 + 0.037 * e[1]) * (1 + 0.006 * e[7]),
       off: Math.min(0.98, n.off + 0.026 * e[2] + 0.004 * e[1]),
       steer: n.steer * (1 + 0.01 * e[7]),
-      land: 1 - 0.12 * e[2],
+      land: (1 - 0.12 * e[2]) * (n.ld || 1),
       stiff: 1 - 0.06 * e[2],
       nd: 0.3 * (1 - 0.09 * e[3]),
-      np: 8 * (1 + 0.09 * e[3]),
+      np: 8 * (1 + 0.09 * e[3]) * (n.nx || 1),
       tu: 0.026 * e[4],
       shiftT: 0.17 - 0.022 * e[5],
       brk: 1 + 0.06 * e[6] + 0.012 * e[7],
@@ -5180,7 +5240,10 @@ const trims29=[
  [0xb0d7ff,0x4a3527,.171,1,12,.056,.137,.154],
  [0xf6c460,0x392c26,.177,0,8,.096,.105,.141],
  [0x7faaff,0x202839,.150,2,5,.100,.185,.216],
- [0xff536c,0x39212b,.145,2,6,.137,.205,.231]
+ [0xff536c,0x39212b,.145,2,6,.137,.205,.231],
+ [0x9fe4ff,0x1f2a33,.145,2,6,.137,.205,.231],
+ [0xffe0b0,0x3b2c22,.177,1,12,.056,.137,.154],
+ [0xffc27a,0x2f3a38,.171,0,8,.056,.110,.140]
 ];
 let inspection29=false;
 function cockpit29(n,dt,xt,s,beam,hub,base,metal,dark,seat,addBox,pad){
@@ -5372,6 +5435,9 @@ function Cu0(n, t, e = 0, i, s = 0) {
       [2.3, 2.44, 0.96, 0.27, 0.98, 1.37, -1.62, -0.72, 0.04, 0.8, 0.765],
       [2.14, 2.22, 0.95, 0.22, 0.87, 1.25, -1.6, -0.62, 0.05, 0.96, 0.67],
       [2.14, 2.24, 1.0, 0.19, 0.8, 1.13, -1.42, -0.5, 0.26, 1.28, 0.605],
+      [2.2, 2.34, 1.0, 0.19, 0.8, 1.13, -1.42, -0.5, 0.26, 1.28, 0.605],
+      [2.6, 2.6, 0.94, 0.27, 0.98, 1.47, -1.5, -0.95, 0.2, 1.1, 0.77],
+      [2.3, 2.42, 0.94, 0.3, 1.11, 1.97, -2.3, -2.05, 0.9, 1.7, 0.89],
     ][n]),
     road = !!l.road,
     style = bodyFits(n, r[5]) ? r[5] : 0,
@@ -5545,7 +5611,7 @@ function Cu0(n, t, e = 0, i, s = 0) {
       return ra + ((v - v0) / (v1 - v0)) * (1 - ra - rb);
     };
   const cabW = open ? 0.61 : Math.min(0.86, beam * 0.901),
-    capW = cabW * [.887,.89,.88,.785,.907,.915,.83,.817,.806,.762,.755][n];
+    capW = cabW * [.887,.89,.88,.785,.907,.915,.83,.817,.806,.762,.755,.755,.806,.83][n];
   const steps = s ? 60 : 148;
   for (const side of [-1, 1]) {
     patch(
@@ -6899,12 +6965,12 @@ varying vec3 vO,vNO;uniform float uHp,uCk,uRb,uDir,uWet;uniform vec4 uTop;unifor
             .replace(
               "#include <common>",
               `#include <common>
-varying vec3 vO,vNO;varying float vDn;uniform vec4 uD[8];`,
+attribute vec3 aAt;varying vec3 vO,vNO;varying float vDn;uniform vec4 uD[8];`,
             )
             .replace(
               "#include <begin_vertex>",
               `#include <begin_vertex>
-vO=position;vNO=normal;vDn=0.;for(int i=0;i<8;i++){if(uD[i].w>.3){vec3 e=position-uD[i].xyz;float f=exp(-dot(e,e)*3.4)*uD[i].w;vec3 n=abs(uD[i].x)*2.4>abs(uD[i].z)?vec3(sign(uD[i].x),0.,0.):vec3(0.,0.,sign(uD[i].z));transformed-=n*f*.17*(.55+.9*fract(sin(dot(floor(position*6.+.01),vec3(12.9,7.2,31.7)))*43.7));vDn=max(vDn,f);}}`,
+vO=position+aAt;vNO=normal;vDn=0.;for(int i=0;i<8;i++){if(uD[i].w>.3){vec3 e=vO-uD[i].xyz;float f=exp(-dot(e,e)*3.4)*uD[i].w;vec3 n=abs(uD[i].x)*2.4>abs(uD[i].z)?vec3(sign(uD[i].x),0.,0.):vec3(0.,0.,sign(uD[i].z));transformed-=n*f*.17*(.55+.9*fract(sin(dot(floor(position*6.+.01),vec3(12.9,7.2,31.7)))*43.7));vDn=max(vDn,f);}}`,
             )),
           (B.fragmentShader = B.fragmentShader
             .replace(
@@ -7298,7 +7364,7 @@ material.clearcoat*=(1.-dirt)*(1.-max(scr,bare));
 // Пять передач: обороты падают при переключении, тяга зависит от оборотов.
 const GEARS = [0, 0.17, 0.34, 0.54, 0.76, 1.2];
 // Привод: a полный, r задний, f передний.
-const DRIVE = ["a", "a", "f", "r", "a", "a", "r", "f", "r", "r", "r"],
+const DRIVE = ["a", "a", "f", "r", "a", "a", "r", "f", "r", "r", "r", "a", "r", "r"],
   DRIVES = { a: "полный", r: "задний", f: "передний" };
 const byHand = (car) => car === F && Zt.gb === 1 && !Zt.td && !Ot && !(car.fin > 0);
 // Передача g держит скорость до GEARS[g] от предельной. Обороты мотора жёстко связаны с колёсами: rpm = скорость / предел передачи.
@@ -7732,11 +7798,11 @@ var Gr = new D(),
       let r = this.mesh;
       (r.quaternion.setFromRotationMatrix(Sp),
         r.position.set(this.x, this.y, this.z),
-        (this.sv = (this.sv - this.sus * (this.C.lift?112:158) * t) / (1 + (this.C.lift?12:16) * t + (this.C.lift?112:158) * t * t)),
+        (this.sv = (this.sv - this.sus * (this.C.lift||this.C.big?112:158) * t) / (1 + (this.C.lift||this.C.big?12:16) * t + (this.C.lift||this.C.big?112:158) * t * t)),
         (this.sus = Lt(this.sus + this.sv * t, -0.18, 0.15)));
       // Крен и клевки: пружины с амортизаторами, а не плавная подгонка.
       const raw = (this.vf - (this.pv ?? this.vf)) / Math.max(t, 0.004),
-        soft = (this.C.lift ? 1.5 : this.C.id === 3 || this.C.road ? 0.7 : 1) * this.C.stiff;
+        soft = (this.C.lift || this.C.big ? 1.5 : this.C.id === 3 || this.C.road ? 0.7 : 1) * this.C.stiff;
       this.pv = this.vf;
       this.gAcc = (this.gAcc || 0) + (Lt(raw, -30, 24) - (this.gAcc || 0)) * Math.min(1, t * 14);
       const rollTo = Lt(this.yr * this.vf * 0.0044 * soft, -0.13, 0.13),
@@ -10592,6 +10658,7 @@ var zp = new D(),
   Iu = 0,
   Ws = 0;
 function gm(n) {
+  if (Tune.cam(n)) return;
   if (
     (document.documentElement.classList.toggle("fly", !!(I.fly && I.t < -0.9)),
     I.fly && I.t < -0.9)
@@ -12261,8 +12328,10 @@ Ys.forEach((n, t) => {
   }),
     W("#mds").append(e));
 });
-function PM() {
-  const box = W("#gl"),
+// обновить после выбора детали: в гараже витрина, в поездке сама машина
+const seen = (same) => (Tune.on ? Tune.draw(same) : (same || Gi(), ln()));
+function PM(into) {
+  const box = into || W("#gl"),
     own = ys(H.car),
     now = to(H.car),
     base = mine(H.car, now);
@@ -12301,7 +12370,7 @@ function PM() {
       H.pts -= upCost(k, c[k]);
       c[k]++;
       H.up[H.car] = c;
-      (fe(), no(20), ln());
+      (fe(), no(20), Tune.on ? Tune.draw() : ln());
     };
     row.append(picBox(partPic(k)), mid, b);
     box.append(row);
@@ -12330,18 +12399,22 @@ function shopRows(box, tab) {
   box.replaceChildren();
   for (const h of LOOK_TABS[tab]) {
     const [name, items, cost] = Au[h];
-    if (H.car === 2 && (h === 17 || h === 18 || h === 19 || h === 24 || (h > 4 && h < 10) || h === 14 || h === 15)) continue;
-    if (h === 5 && !bodyFits(H.car, 1)) continue;
+    const studio = Hero.ready(H.car);
+    if (!studio && H.car === 2 && (h === 17 || h === 18 || h === 19 || h === 24 || (h > 4 && h < 10) || h === 14 || h === 15)) continue;
+    if (studio ? h === 2 || (h === 5 && Hero.sty(H.car).length < 2) || (h === 19 && Hero.body(H.car, v) === 6) : h === 5 && !bodyFits(H.car, 1)) continue;
     box.append(ee("h3", 0, name));
-    const seg = ee("div", "seg");
+    const cards = studio && Hero.cards(H.car) && PIC51.has(h), seg = ee("div", cards ? "engs" : "seg");
     items.forEach((label, f) => {
+      if (studio && h === 5 && !Hero.sty(H.car).includes(f)) return;
       const has = !f || bought[h + "_" + f],
-        b = ee("button", 0, label);
-      has || b.append(ee("small", 0, We(cost)));
+        b = ee("button", cards ? "eng" : 0, cards ? "" : label);
+      if (cards) b.append(lookPic(h, f, v), ee("b", 0, label), ee("span", has ? "have" : H.pts < cost ? "poor" : "cost", v[h] === f ? "Стоит" : has ? "Поставить" : We(cost)));
+      else has || b.append(ee("small", 0, We(cost)));
       const dye = { 3: Ru, 16: STICK, 20: CALIP, 21: FLAMES, 22: SMOKE, 25: RIMGLOW }[h]?.[f];
       dye && (f || h > 16) && (b.style.boxShadow = "inset 0 -5px " + dye);
       const shown = trying?.h === h ? trying.f === f : v[h] === f;
       b.setAttribute("aria-pressed", String(shown));
+      cards && shown && b.classList.add("on");
       b.disabled = !own;
       b.onclick = () => {
         if (has) {
@@ -12351,7 +12424,7 @@ function shopRows(box, tab) {
           fe();
         } else trying = { h, f };
         const angle = Lu;
-        (Gi(), (Lu = angle), ln());
+        Tune.on ? Tune.draw() : (Gi(), (Lu = angle), ln());
       };
       seg.append(b);
     });
@@ -12374,7 +12447,7 @@ function shopRows(box, tab) {
         look[t.h] = t.f;
         H.lk[H.car] = { v: look, o: { ...bought, [t.h + "_" + t.f]: 1 } };
         trying = null;
-        (fe(), no(30), ln());
+        (fe(), no(30), seen(1));
       };
       box.append(b);
       setTimeout(() => b.scrollIntoView({ block: "nearest" }), 0);
@@ -12985,7 +13058,7 @@ ce.on = (n, t, e) => {
         tr: Jn(e.tr, Fe.length - 1) ? e.tr : -1,
         l: Jn(e.l, 5) ? e.l : 2,
         m: Jn(e.m, 5) ? e.m : 0,
-        g: Jn(e.g, 13) ? e.g : e.c,
+        g: Jn(e.g, 16) ? e.g : e.c,
         t: performance.now(),
       }),
         i && ce.send("hi", $i()),

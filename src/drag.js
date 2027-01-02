@@ -716,7 +716,7 @@ const Drag = {
       cars: n.pl.map((s) => {
         const me = s.i === mine2,
           no = me ? engNo(H.car) : 0;
-        return { id: s.i, me, name: s.nm, car: s.c, color: s.k, look: s.lk, eng: Jn(s.g, 13) ? s.g : s.c, spec: n.f !== 0 ? evenDrag() : me ? dragSpec(wu(Qe[H.car], to(H.car)), no) : evenDrag() };
+        return { id: s.i, me, name: s.nm, car: s.c, color: s.k, look: s.lk, eng: Jn(s.g, 16) ? s.g : s.c, spec: n.f !== 0 ? evenDrag() : me ? dragSpec(wu(Qe[H.car], to(H.car)), no) : evenDrag() };
       }),
     });
   },
@@ -794,7 +794,7 @@ function pose(dt) {
     lookAt.set(camAt.x, camAt.y - 0.02 - m.dive * 1.4, camAt.z + 10);
     Xt.fov = 66 + H.pvview + Math.min(16, m.v * 0.17);
   } else {
-    const tall = Qe[m.car].lift ? 1.5 : 1,
+    const tall = Qe[m.car].lift || Qe[m.car].big ? 1.5 : 1,
       intro = Lt((-3.1 - d.t) / 1.5, 0, 1),
       e = intro * intro * (3 - 2 * intro),
       over = d.over ? Math.min(1, (d.t - d.overAt) / 1.4) : 0,

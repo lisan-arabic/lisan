@@ -193,7 +193,7 @@ float d=step(.5,fract(a*12.+t*.08));float f=(1.-smoothstep(.0,1.,r))*.1;gl_FragC
     // заказ выполнен: одна запись, одна награда
     const best = S.best[o.id], first = !S.paid[o.id], rec = !best || j.t < best, unlocked = paint();
     const care = o.care ? Math.round((o.care * j.c) / 100) : 0, k = par(o), fast = o.fast ? Math.round(o.fast * Lt((k * 1.6 - j.t) / (k * 0.6), 0, 1)) : 0;
-    const mates = Team.finished(j.run), team = first && mates ? Math.round(o.pay * 0.25) : 0, sum = first ? o.pay + care + fast + team : 0;
+    const mates = Team.finished(j.run), team = first && mates ? Math.round(o.pay * 0.25) : 0, big = first ? Math.round((o.pay + care + fast) * ((Qe[F.id].cargo || 1) - 1)) : 0, sum = first ? o.pay + care + fast + team + big : 0;
     S.paid[o.id] = 1;
     S.n++;
     rec && (S.best[o.id] = +j.t.toFixed(1));
@@ -203,7 +203,7 @@ float d=step(.5,fract(a*12.+t*.08));float f=(1.-smoothstep(.0,1.,r))*.1;gl_FragC
     Team.end(j, o, first && !mates);
     off();
     Roam.save();
-    result(o, j, { first, rec, best, care, fast, team, sum, fresh: !unlocked && paint() });
+    result(o, j, { first, rec, best, care, fast, team, big, sum, fresh: !unlocked && paint() });
   }
   function result(o, j, r) {
     const el = W("#jend"), list = el.querySelector("ul");
@@ -212,6 +212,7 @@ float d=step(.5,fract(a*12.+t*.08));float f=(1.-smoothstep(.0,1.,r))*.1;gl_FragC
     const row = (a, b) => { const li = ee("li"); li.append(ee("span", "", a), ee("b", "", b)); list.append(li); };
     if (r.first) {
       row("Доставка", "+" + We(o.pay));
+      r.big && row("Большой кузов", "+" + We(r.big));
       o.care && row("Сохранность груза " + Math.round(j.c) + "%", "+" + We(r.care));
       o.fast && row("Премия за время", "+" + We(r.fast));
       r.team && row("Ехали вместе", "+" + We(r.team));

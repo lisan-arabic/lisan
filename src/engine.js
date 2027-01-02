@@ -21,6 +21,10 @@ function motorLab() {
       { name: "V12", at: even(12), bank: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1], idle: 900, red: 8800, ir: 0, open: 0.8, noise: 0.35, pops: 0.6 },
       { name: "роторный", at: even(4), late: [0, 0.8, 0, 0.8], idle: 1050, red: 9500, ir: 1, open: 1, noise: 0.7, pops: 1 },
       { name: "гоночный V8", at: even(8), bank: [0, 1, 0, 1, 0, 1, 0, 1], idle: 1000, red: 9000, ir: 1, open: 0.9, noise: 0.45, pops: 0.9 },
+      // 14 и дальше: Сапсан, Орлан, Кочевник
+      { name: "V8 с плоским валом", at: even(8), bank: [0, 1, 0, 1, 0, 1, 0, 1], late: [0, 0.9, 0, 0.9, 0, 0.9, 0, 0.9], idle: 980, red: 8700, ir: 0, open: 1, noise: 0.5, pops: 1 },
+      { name: "тихий V12", at: even(12), bank: [0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1], idle: 580, red: 6200, ir: 2, open: 0.35, noise: 0.25 },
+      { name: "воздушная четвёрка", at: even(4), late: [0, 3.1, 0, 3.1], idle: 820, red: 5200, ir: 2, open: 0.7, noise: 0.9, knock: 0.25 },
     ],
     STEPS = [0, 0.2, 0.42, 0.68, 0.95];
   function fft(re, im, back) {

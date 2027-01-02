@@ -1,12 +1,6 @@
 """Мастерская кузовов: поверхности по характерным линиям, раскрой панелей, детали."""
-import numpy as np, triangle as tr
-from scipy import sparse as sp
-from scipy.sparse.linalg import splu
-from scipy.interpolate import RectBivariateSpline, CubicSpline, PchipInterpolator, interp1d
-from scipy.spatial import cKDTree
-from shapely.geometry import Polygon, LineString, Point, box as sbox, MultiPolygon
-from shapely.ops import unary_union
-from shapely import contains_xy
+import numpy as np
+from geo import *
 
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 
@@ -40,25 +34,24 @@ class Field:
         W = np.ones((nu, nv))
         U, V = np.meshgrid(s.u, s.v, indexing='ij')
         for q, c in s.cr:
-            d = cKDTree(q).query(np.c_[U.ravel(), V.ravel()])[0].reshape(nu, nv)
+            d = nearest(q, np.c_[U.ravel(), V.ravel()]).reshape(nu, nv)
             W *= c + (1-c)*np.clip((d/s.h-.75)/1.5, 0, 1)
+        R, CF = [], []
         def D(rows, coefs, w):
-            n = len(w); r = np.tile(np.arange(n), len(rows))
-            return sp.csr_matrix((np.concatenate([c*w for c in coefs]), (r, np.concatenate(rows))), (n, N))
+            r = np.stack(rows+[rows[0]]*(4-len(rows)), 1); c = np.stack([x*w for x in coefs]+[0*w]*(4-len(coefs)), 1); R.append(r); CF.append(c)
         i, j = np.meshgrid(np.arange(1, nu-1), np.arange(nv), indexing='ij'); i, j = i.ravel(), j.ravel(); w = np.sqrt(W[i, j])
-        A = [D([I(i-1, j), I(i, j), I(i+1, j)], [1, -2, 1], w)]
+        D([I(i-1, j), I(i, j), I(i+1, j)], [1, -2, 1], w)
         i, j = np.meshgrid(np.arange(nu), np.arange(1, nv-1), indexing='ij'); i, j = i.ravel(), j.ravel(); w = np.sqrt(W[i, j])*(s.h/s.hv)**2
-        A.append(D([I(i, j-1), I(i, j), I(i, j+1)], [1, -2, 1], w))
+        D([I(i, j-1), I(i, j), I(i, j+1)], [1, -2, 1], w)
         i, j = np.meshgrid(np.arange(nu-1), np.arange(nv-1), indexing='ij'); i, j = i.ravel(), j.ravel(); w = np.sqrt(2*W[i, j])*(s.h/s.hv)
-        A.append(D([I(i, j), I(i+1, j), I(i, j+1), I(i+1, j+1)], [1, -1, -1, 1], w))
+        D([I(i, j), I(i+1, j), I(i, j+1), I(i+1, j+1)], [1, -1, -1, 1], w)
         if s.sym: # гладко через ось
-            i = np.arange(nu); A.append(D([I(i, 0*i), I(i, 0*i+1)], [1, -1], np.full(nu, 1.)))
+            i = np.arange(nu); D([I(i, 0*i), I(i, 0*i+1)], [1, -1], np.full(nu, 1.))
         P = np.vstack(s.P); a = np.clip((P[:, 0]-s.u[0])/s.h, 0, nu-1.001); b = np.clip((P[:, 1]-s.v[0])/s.hv, 0, nv-1.001)
-        ia, ib = a.astype(int), b.astype(int); fa, fb = a-ia, b-ib; w = np.sqrt(P[:, 3]*k)*s.h
-        C = D([I(ia, ib), I(ia+1, ib), I(ia, ib+1), I(ia+1, ib+1)], [(1-fa)*(1-fb), fa*(1-fb), (1-fa)*fb, fa*fb], w)
-        M = sp.vstack(A); M = (M.T@M + C.T@C + sp.eye(N)*1e-12).tocsc()
-        z = splu(M).solve(C.T@(w*P[:, 2])).reshape(nu, nv)
-        s.z = z; s.f = RectBivariateSpline(s.u, s.v, z, kx=3, ky=3, s=0); return s
+        ia, ib = a.astype(int), b.astype(int); fa, fb = a-ia, b-ib; w = np.sqrt(P[:, 3]*k)*s.h; n0 = sum(map(len, R))
+        D([I(ia, ib), I(ia+1, ib), I(ia, ib+1), I(ia+1, ib+1)], [(1-fa)*(1-fb), fa*(1-fb), (1-fa)*fb, fa*fb], w)
+        z = band_lsq(N, 2*nv+1, np.vstack(R), np.vstack(CF), np.r_[np.zeros(n0), w*P[:, 2]]).reshape(nu, nv)
+        s.z = z; s.f = RectBivariateSpline(s.u, s.v, z, kx=3, ky=3); return s
     def __call__(s, u, v): return s.f.ev(u, v)
 
 class Surf:
@@ -129,7 +122,24 @@ def panel(M, S, poly, kind='paint', group='body', res=.03, lock=None, bevel=.001
         B = np.vstack(V); nb = len(B); pts = [B]
         if extra is not None and len(extra):
             e = np.asarray(extra); inn = pg.buffer(-.0042)
-            e = e[contains_xy(inn, e[:, 0], e[:, 1])]; pts.append(e)
+            e = e[contains_xy(inn, e[:, 0], e[:, 1])]
+            if lock is not None: # ровный ряд точек в 5,5 мм под общей кромкой, точно напротив её точек: блик не идёт зубцами.
+                # Ближе 16 мм других точек нет: иначе треугольник (Делоне) тянется от кромки мимо ряда
+                G_, D_ = [], []
+                for (o, n, weld, on), r in zip(rings, V):
+                    for i in np.where(on & (weld | np.roll(weld, 1)))[0]:
+                        p0, p1 = r[i-1] if weld[i-1] else r[i], r[(i+1) % n] if weld[i] else r[i]; t_ = p1-p0; l_ = np.hypot(*t_)
+                        if l_ < 1e-9: continue
+                        nn_ = np.array([-t_[1], t_[0]])/l_
+                        if not contains_xy(pg, *(r[i]+nn_*1e-3)[:, None])[0]: nn_ = -nn_
+                        G_.append(r[i]+nn_*.0055)
+                        if weld[i]: D_ += [r[i]+(p1-r[i])*u for u in (0, .25, .5, .75)]
+                        else: D_.append(r[i])
+                if G_:
+                    G_, D_ = np.array(G_), np.array(D_); G_ = G_[contains_xy(pg.buffer(-.0035), G_[:, 0], G_[:, 1])]; ne = np.where(~contains_xy(pg.buffer(-.0172), e[:, 0], e[:, 1]))[0]
+                    if len(ne): dd = np.array([np.hypot(*(D_-q).T).min() for q in e[ne]]); e = np.delete(e, ne[dd < .0162], 0)
+                    e = np.vstack([e, G_])
+            pts.append(e)
         d = dict(vertices=np.vstack(pts), segments=np.vstack(Sg))
         if H: d['holes'] = np.array(H)
         t = tr.triangulate(d, f'pYYq22a{res*res*.55:.8f}')
@@ -261,7 +271,7 @@ def sweep(path, prof, up=(0, 1, 0), closed=False, scale=None, caps=True):
     V = (p[:, None]+b[:, None]*pr[None, :, :1]*s[:, None, None]+n[:, None]*pr[None, :, 1:]*s[:, None, None]).reshape(-1, 3); F = grid_faces(len(p), m, closed, True)
     if not closed and caps:
         k = len(V); V = np.vstack([V, V[:m].mean(0), V[-m:].mean(0)]); o = (len(p)-1)*m
-        F = np.vstack([F, [[k, (i+1) % m, i] for i in range(m)], [[k+1, o+i, o+(i+1) % m] for i in range(m)]])
+        F = np.vstack([F, [[k, i, (i+1) % m] for i in range(m)], [[k+1, o+(i+1) % m, o+i] for i in range(m)]])
     return orient(V, F)
 
 def orient(V, F):
@@ -284,5 +294,5 @@ def loft(secs, closed_v=True, caps=True):
     s = np.asarray(secs, float); a, b = s.shape[:2]; V = s.reshape(-1, 3); F = grid_faces(a, b, False, closed_v)
     if caps and closed_v:
         k = len(V); V = np.vstack([V, s[0].mean(0), s[-1].mean(0)]); o = (a-1)*b
-        F = np.vstack([F, [[k, (i+1) % b, i] for i in range(b)], [[k+1, o+i, o+(i+1) % b] for i in range(b)]])
+        F = np.vstack([F, [[k, i, (i+1) % b] for i in range(b)], [[k+1, o+(i+1) % b, o+i] for i in range(b)]])
     return orient(V, F) if closed_v else (V, F)

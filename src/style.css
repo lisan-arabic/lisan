@@ -1501,14 +1501,14 @@ html:not(.wide) #quickPaint {
 .pw::first-letter {
   text-transform: uppercase;
 }
-#vl .seg button {
+#vl .seg button, #tbox51 .seg button {
   flex: 1 1 29%;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
 }
-#vl .seg small {
+#vl .seg small, #tbox51 .seg small {
   font: 500 11px system-ui;
   opacity: 0.75;
 }

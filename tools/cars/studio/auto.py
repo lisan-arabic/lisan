@@ -1,7 +1,6 @@
 """Любая машина по своим линиям. Использование: см. cars/*.py
 B = Body(план, плечо); B.row(...) борт; B.tl(...) верх; B.canopy(станции); B.finish(...) раскрой; дальше детали и тюнинг."""
 from core import *
-from shapely import affinity
 BLK, DK, ALU = (.006, .006, .007), (.012, .012, .013), (.55, .56, .58)
 def sm(pts, r): p = pts if hasattr(pts, 'buffer') else Polygon(pts); return p.buffer(-r).buffer(2*r).buffer(-r)
 def fixn(V, F, toward=None, away=None):
@@ -30,6 +29,7 @@ class Body:
         """[(место, y или None=плечо, смещение)]"""
         s.W.line([(s.K(k), s.ysk(k) if y is None else y, d) for k, y, d in pts], w, crease)
     def arch(s, z0, y0, r, d, w=2, lip=.055):
+        s.AR = getattr(s, 'AR', [])+[(z0, r)]
         th = np.radians(np.arange(-28, 209, 12)); s.row([(z0+r*np.cos(t), y0+r*np.sin(t), d) for t in th], w); r2 = r+lip; th = np.radians(np.arange(8, 173, 10)); s.row([(z0+r2*np.cos(t), min(y0+r2*np.sin(t), s.ysk(z0+r2*np.cos(t))-.012), d-.006) for t in th], 1)
     def wall(s, k=60):
         s.W.solve(k)
@@ -45,7 +45,7 @@ class Body:
         for q in zz:
             bx, by, rx, ry, cy = [float(c(q)) for c in cv]; dx, dy = rx-bx, ry-by; l = np.hypot(dx, dy); nx, ny = dy/l, -dx/l; f = min(1, l/.3); b = bulge*f; k = edge*f
             p = np.array([(bx-dx*.25, by-dy*.25), (bx, by), (bx+dx*.5+nx*b, by+dy*.5+ny*b), (rx-dx/l*k, ry-dy/l*k), (rx-k*.9, ry+(cy-ry)*.10+.004*f), (rx*.62, ry+(cy-ry)*.62), (rx*.3, ry+(cy-ry)*.91), (0, cy), (-rx*.3, ry+(cy-ry)*.91)]); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1)**.75)]; g = CubicSpline(t, p); G.append(np.vstack([g(np.linspace(t[0], t[3], NS//2+1))[:-1], g(np.linspace(t[3], t[7], NS//2+1))]))
-        G = np.array(G); cx, cy_ = RectBivariateSpline(zz, u*s.SC, G[:, :, 0], s=0), RectBivariateSpline(zz, u*s.SC, G[:, :, 1], s=0); s.CAN = Surf(lambda z, v: np.c_[cx.ev(z, v), cy_.ev(z, v), z]); s.CAN.flip = s.CAN.n([[z.mean(), s.SC]])[0, 1] < 0; s.cz = (z[0]+.004, z[-1]-.004)
+        G = np.array(G); cx, cy_ = RectBivariateSpline(zz, u*s.SC, G[:, :, 0]), RectBivariateSpline(zz, u*s.SC, G[:, :, 1]); s.CAN = Surf(lambda z, v: np.c_[cx.ev(z, v), cy_.ev(z, v), z]); s.CAN.flip = s.CAN.n([[z.mean(), s.SC]])[0, 1] < 0; s.cz = (z[0]+.004, z[-1]-.004)
         cz, cs = np.meshgrid(np.linspace(*s.cz, 500), np.linspace(0, s.SC, 241), indexing='ij'); cp = s.CAN.p(np.c_[cz.ravel(), cs.ravel()]).reshape(500, 241, 3); d = cp[:, :, 1]-s.T(cz.ravel(), np.clip(cp[:, :, 0], 0, 1.05).ravel()).reshape(500, 241); cut = []
         for i in range(500):
             k = np.where(d[i] < 0)[0]
@@ -82,11 +82,12 @@ class Body:
             g_ = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]]); fl = np.einsum('ij,ij->i', g_, c+vec*.5-V[F[:, 0]]) < 0; F[fl] = F[fl][:, ::-1]; solid(M, V, F, wall, g, col, 40, name='pocket'); t = tr.triangulate(dict(vertices=r, segments=np.c_[np.arange(n), (np.arange(n)+1) % n]), 'pYY')['triangles']
             for tt, kk, cc in ([(grille, mk, (1, 1, 1))] if grille else [])+[(1, 'soft', back)]:
                 R = ring(tt); f = t.copy(); nn = np.cross(R[f[:, 1]]-R[f[:, 0]], R[f[:, 2]]-R[f[:, 0]]); k = (nn@vec) > 0; f[k] = f[k][:, ::-1]; M.add(R, np.broadcast_to(unit(-vec), R.shape), f, kk, g, cc, name='pocket')
+                if tt == 1: M.add(R, np.broadcast_to(unit(-vec), R.shape), f[:, ::-1], kk, g, cc, name='pocket') # и с изнанки: на загибе взгляд сбоку проходил насквозь
     def hug(s, poly, nd, k='piano', dom=None, wall='soft', g='body', col=(.01, .01, .011)):
         M, S = s.M, s.WALL; q = poly if dom is None else poly.intersection(dom)
         for pg in polys(q):
             r = np.asarray(pg.exterior.segmentize(.02).coords)[:-1]; n = len(r); P, N = S.p(r), S.n(r); ax = P[:, 0] < 1e-3; keep = ~(ax & np.roll(ax, -1)) if dom is not None else np.ones(n, bool); V = np.vstack([P-N*.003, P-N*(nd+.002)]); F = np.array([f for i in range(n) if keep[i] for f in ([i, (i+1) % n, (i+1) % n+n], [i, (i+1) % n+n, i+n])]); c = P.mean(0)*([0, 1, 1] if dom is not None else 1); solid(M, V, fixn(V, F, toward=c), wall, g, col, 40, name='pocket')
-            panel(M, S, pg.buffer(.001) if dom is None else pg.buffer(.001).intersection(dom), k, g, .04, None, lift=-nd, depth=.002, bevel=.0005)
+            panel(M, S, pg.buffer(.001) if dom is None else pg.buffer(.001).intersection(dom), k, g, .04, None, lift=-nd, depth=.002, bevel=.0005, back='soft')
     def w3(s, a, y, h=.01): return (s.WALL.p([[a, y]])-s.WALL.n([[a, y]])*h)[0]
     def t3(s, z, x, h=.01): return (s.TOP.p([[z, x]])-s.TOP.n([[z, x]])*h)[0]
     def strip(s, pts, r, kind, g='body', col=(1, 1, 1), flat=1., n=8, up=(0, 1, 0), one=False): V, F = sweep(curve(pts, .02), circle(r, n, r*flat), up); solid(s.M, V, F, kind, g, col, 60, one=one)

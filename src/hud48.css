@@ -38,3 +38,18 @@ html body #sp #kmh { display: block; font-size: 32px; font-weight: 300; padding-
 html body #sp #gear { position: absolute; left: 0; right: 0; top: 19px; margin: 0; font-size: 13.5px; } html body #sp #aid { position: absolute; left: 0; right: 0; bottom: 4px; font-size: 11px; font-style: normal; font-weight: 700; color: #ffd27a; }
 html body #sp #crs47 { position: absolute; left: -30px; right: -30px; bottom: 100%; font-style: normal; } html body #sp #hpb { position: absolute; left: -20px; right: -20px; bottom: -3px; }
 html body.edit #pad #prnd, html body.edit #pad .rb48 { outline: 2px dashed #fff; outline-offset: 3px; }
+
+/* 49: окно автомагазина */
+#shop49 { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 30; width: min(430px, 92vw); max-height: 88vh; overflow: auto; box-sizing: border-box; padding: 14px 16px; border-radius: 14px; background: #11181df2; border: 1px solid #ffffff24; color: #fff; display: grid; grid-template-columns: 1fr auto; gap: 8px; pointer-events: auto; }
+#shop49[hidden] { display: none; } #shop49 > b { font-size: 18px; } #shop49 > span { color: #ffd27a; align-self: center; }
+#shop49 button { grid-column: 1 / -1; min-height: 48px; border-radius: 10px; border: 1px solid #ffffff22; background: #1d282f; color: #fff; font-size: 15px; }
+#shop49 .g { display: grid; grid-template-columns: 1fr auto; text-align: left; padding: 8px 12px; gap: 2px 10px; } #shop49 .g i { font-style: normal; font-size: 12.5px; color: #b9c5cc; grid-row: 2; } #shop49 .g u { text-decoration: none; font-weight: 700; color: #ffd27a; grid-row: 1 / 3; grid-column: 2; align-self: center; } #shop49 .g:disabled { opacity: .5; }
+#tune51b { position: absolute; left: 50%; top: calc(22% + 58px); transform: translateX(-50%); z-index: 24; min-height: 46px; padding: 0 22px; border-radius: 6px; border: 1px solid #ffffff38; background: #e0202f; color: #fff; font-weight: 700; font-size: 15px; pointer-events: auto; }
+#tune51 { position: absolute; right: 0; top: 0; bottom: 0; z-index: 40; width: min(440px, 46vw); box-sizing: border-box; padding: 12px calc(14px + env(safe-area-inset-right)) 12px 14px; background: #0e1419f0; border-left: 1px solid #ffffff1f; color: #fff; display: flex; flex-direction: column; gap: 8px; pointer-events: auto; touch-action: pan-y; }
+#tune51[hidden], #tune51b[hidden] { display: none; }
+#tune51 .h { display: flex; align-items: center; gap: 12px; } #tune51 .h b { font-size: 19px; } #tune51 .h span { color: #ffd27a; margin-left: auto; } #tune51 .x { width: 48px; height: 48px; border-radius: 6px; border: 1px solid #ffffff24; background: #ffffff10; color: #fff; font-size: 24px; }
+#tbox51 { overflow: auto; flex: 1; min-height: 0; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 8px; } #tbox51 > * { flex: none; }
+#tbox51 h3 { margin: 8px 0 0; font-size: 15px; } #tbox51 .big { min-height: 48px; }
+.tuning #hud, .tuning #pad, .tuning #pad2 { visibility: hidden; } #tune51, #tune51b { visibility: visible; }
+@media (orientation: portrait) { #tune51 { left: 0; top: auto; width: 100%; height: 54%; border-left: 0; border-top: 1px solid #ffffff1f; } }
+.eng .none { display: grid; place-items: center; width: 100%; aspect-ratio: 4/3; border-radius: 9px; background: #1b262d; font: 600 13px system-ui; color: #93a1ab; }

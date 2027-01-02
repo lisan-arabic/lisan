@@ -28,7 +28,7 @@ const engNo = (car) => {
   mine = (car = H.car, up = to(car)) => withEngine(wu(Qe[car], up), engNo(car)),
   // Лошадиные силы для карточки: понятное число вместо множителя.
   horses = (car, no, up = to(car)) => Math.round((dragPower(wu(Qe[car], up)) * (no ? ENGINES[no - 1].w : 1) * 1.36 * (1.05 + 0.25 * Qe[car].m)) / 5) * 5,
-  soundOf = (car, no) => (no ? ENGINES[no - 1].s : car);
+  soundOf = (car, no) => (no ? ENGINES[no - 1].s : Qe[car].snd ?? car);
 // Удельная мощность на прямой, Вт на килограмм.
 function dragPower(C) {
   return 95 * (C.acc / 13.25) ** 2.7 * (1 + C.tu * 1.9);
@@ -229,7 +229,7 @@ const PART_MODELS = [
 // Снимок детали: рисуем её в угол основного холста и сразу копируем.
 const shots = {};
 let shotScene = null;
-function partShot(name, make, w = 168, h = 126) {
+function partShot(name, make, far = 1, w = 168, h = 126) {
   if (shots[name]) return shots[name];
   if (!shotScene) {
     shotScene = { s: new Br(), c: Xt.clone() };
@@ -252,7 +252,7 @@ function partShot(name, make, w = 168, h = 126) {
     pr = he.getPixelRatio(),
     box = new In().setFromObject(mesh),
     mid = box.getCenter(new D()),
-    size = box.getSize(new D()).length();
+    size = box.getSize(new D()).length() * far;
   s.add(mesh);
   c.aspect = w / h;
   c.updateProjectionMatrix();
@@ -288,6 +288,17 @@ const partPic = (k) =>
       return kit.done();
     }),
   enginePic = (no) => partShot("eng" + no, () => engineModel(ENGINES[no - 1]));
+// Карточки деталей: снимок самой детали этой машины. Снимаем по одной, чтобы телефон не замирал.
+const PIC51 = new Set([0, 5, 6, 7, 8, 9, 14, 17, 18, 19]), todo51 = [];
+function lookPic(h, f, look) {
+  const id = H.car, color = Xr[H.color], key = ["look", id, h, f, h ? color : "", h === 5 ? 0 : look[5] | 0, h === 5 ? look[0] : ""].join("|"), c = document.createElement("canvas");
+  c.className = "pic"; c.width = 168; c.height = 126;
+  const put = (from) => { c.width = from.width; c.height = from.height; c.getContext("2d").drawImage(from, 0, 0); };
+  if (shots[key]) return put(shots[key]), c;
+  todo51.push(() => { if (!c.isConnected || H.car !== id) return; let m = Hero.part(id, h, f, look, color); m ? put(partShot(key, () => m, 0.9)) : c.replaceWith(ee("i", "none", "Без детали")); });
+  todo51.length === 1 && setTimeout(function next() { const g = todo51[0]; try { g(); } catch (e) { console.warn(e); } todo51.shift(); todo51.length && setTimeout(next, 30); }, 30);
+  return c;
+}
 const picBox = (canvas) => {
   const c = document.createElement("canvas");
   c.width = canvas.width;
@@ -319,7 +330,7 @@ function engineRows(box) {
     b.disabled = !own;
     b.onclick = () => {
       const g = (H.eng[H.car] ||= { on: 0, o: {} });
-      ms.rev(soundOf(H.car, no));
+      Tune.on || ms.rev(soundOf(H.car, no));
       if (no === engNo(H.car)) return;
       if (no && !g.o[no]) {
         // первое касание даёт послушать, второе покупает
@@ -334,7 +345,7 @@ function engineRows(box) {
         g.o[no] = 1;
       }
       g.on = no;
-      (fe(), no && ys(H.car), ln());
+      (fe(), no && ys(H.car), Tune.on ? Tune.draw() : ln());
       navigator.vibrate?.(20);
     };
     grid.append(b);

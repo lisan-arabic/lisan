@@ -97,7 +97,7 @@ function natureTree(rn, kind) {
   const m = rn(new ye({ map: mountainMaps.natTrees, alphaTest: 0.42, side: Ge, roughness: 1, color: kind ? "#ffffff" : "#ffffff" }), (w) => {
     w.vertexShader = "uniform float uT;varying vec2 vTu;varying float vTs;\n" + w.vertexShader.replace("#include <begin_vertex>", `#include <begin_vertex>
 {vec2 q=instanceMatrix[3].xz;float a=fract(sin(dot(q,vec2(.51,.72)))*813.2),c=fract(sin(dot(q,vec2(1.37,.29)))*431.7),gr=sin(q.x*.021+1.3)*sin(q.y*.019+.4);
- float k=${kind ? "7." : "a<.34?0.:a<.60?1.:a<.80?2.:a<.965?3.:6.;if(gr>.28&&c<.72)k=c<.44?4.:5."};
+ float k=${kind === 2 ? "c<.62?4.:5." : kind ? "7." : "a<.34?0.:a<.60?1.:a<.80?2.:a<.965?3.:6.;if(gr>.28&&c<.72)k=c<.44?4.:5."};
  float hh=k<.5?15.:k<1.5?13.:k<2.5?11.:k<3.5?15.:k<4.5?12.1:k<5.5?10.8:k<6.5?12.:2.7;
  vTu=(vec2(mod(k,4.),k<3.5?1.:0.)+vec2(uv.x*.988+.006,uv.y*.988+.006))*vec2(.25,.5);vTs=.80+.42*c;
  transformed*=hh*.86;transformed.xz*=.86+.3*c;transformed.x+=(a-.5)*.10*position.y*hh*.5;

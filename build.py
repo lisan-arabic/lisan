@@ -18,7 +18,7 @@ def asset(m):
     return base64.b64encode((root / "assets" / m[1]).read_bytes()).decode()
 
 
-js = read("vendor/three.js") + ";" + read("src/update.js") + read("src/collide.js") + read("src/engine.js") + read("src/game.js") + read("src/nature.js") + read("src/parts.js") + read("src/drag.js") + read("src/talk.js") + read("src/cabin.js") + read("src/world.js") + read("src/big.js") + read("src/orders.js") + read("src/pilot.js") + "".join(read(".claude/skills/human-character-motion/runtime/%s.js" % n) for n in ("HumanRig", "ArmIK", "FingerGrip", "BodyDynamics", "DriverController")) + read("src/driver.js") + read("src/hero.js") + read("src/hall.js") + read("src/paint.js") + read("src/ui42.js")
+js = read("vendor/three.js") + ";" + read("src/update.js") + read("src/collide.js") + read("src/engine.js") + read("src/game.js") + read("src/nature.js") + read("src/parts.js") + read("src/drag.js") + read("src/talk.js") + read("src/cabin.js") + read("src/world.js") + read("src/town.js") + read("src/big.js") + read("src/tune.js") + read("src/orders.js") + read("src/pilot.js") + "".join(read(".claude/skills/human-character-motion/runtime/%s.js" % n) for n in ("HumanRig", "ArmIK", "FingerGrip", "BodyDynamics", "DriverController")) + read("src/driver.js") + read("src/hero.js") + read("src/hall.js") + read("src/paint.js") + read("src/ui42.js")
 js = js.replace("__VER__", str(VER)).replace("__NOTES__", json.dumps(rel["notes"], ensure_ascii=False))
 js = js.replace("</script", "<\\/script")
 html = read("src/layout.html").replace("@@CSS@@", read("src/style.css") + read("src/ui42.css") + read("src/hud48.css"))

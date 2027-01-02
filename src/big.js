@@ -113,7 +113,7 @@ function bigCore(buf) {
     let soft = ss(1.5, 5, y) * ss(2, 34, Math.min(q.d, q.bd + 6));
     g.city = 0; g.site = 0; g.wet = 0;
     for (const t of info.city) { const e = Math.max(Math.abs(x - t.x) - t.w, Math.abs(z - t.z) - t.h); if (e < 300) g.city = Math.max(g.city, 1 - ss(0, 300, e)); }
-    soft *= 1 - 0.85 * g.city;
+    soft *= 1 - 0.85 * g.city; if (info.town && g.city && x > info.town.x0 && x < info.town.x1 && z > info.town.z0 && z < info.town.z1) soft = 0;
     let site = null, sk = 0, rd = 1e3, rh = 0;
     if (c) {
       for (const l of c.l) { const e = Math.hypot(x - l.x, z - l.z) - l.r; soft *= ss(40, 200, e); g.wet = Math.max(g.wet, 1 - ss(70, 130, e)); }
@@ -140,9 +140,10 @@ function bigCore(buf) {
     }
     return 0;
   }
+  const tn = info.town, inT = (x, z) => tn && x > tn.x0 && x < tn.x1 && z > tn.z0 && z < tn.z1;
   // густота леса после вызова ground
   function wood(x, z, y) {
-    if (y < 3 || g.site > 0.02 || g.wet > 0.02) return 0;
+    if (inT(x, z) || y < 3 || g.site > 0.02 || g.wet > 0.02) return 0;
     const n = noise(x / 420, z / 420, 6) * 0.75 + noise(x / 120, z / 120, 7) * 0.45;
     return ss(-0.2, 0.42, n + 0.22 * ss(40, 180, y)) * (1 - ss(420, 560, y + 60 * n)) * (1 - ss(0.62, 1, g.s)) * (1 - 0.93 * g.city);
   }
@@ -159,7 +160,7 @@ function bigCore(buf) {
     const c = hash(i, j, 41);
     if (c > 0.5) return null;
     const x = (i + hash(i, j, 42)) * 9, z = (j + hash(i, j, 43)) * 9, y = ground(x, z);
-    if (y < 2.6 || y > 560 || Math.min(g.d, q.bd) < 3.6 || g.site > 0.02 || g.wet > 0.02 || g.s > 0.75) return null;
+    if (inT(x, z) || y < 2.6 || y > 560 || Math.min(g.d, q.bd) < 3.6 || g.site > 0.02 || g.wet > 0.02 || g.s > 0.75) return null;
     const n = 0.1 + 0.55 * ss(0.05, 0.6, noise(x / 60, z / 60, 8)) + 0.2 * wood(x, z, y);
     return c < n * (1 - 0.6 * g.city) * 0.8 ? [x, y, z, 0.3 + hash(i, j, 44) * 0.6, hash(i, j, 45)] : null;
   }
@@ -249,8 +250,9 @@ const BigData = (() => {
   };
 })();
 // Общие материалы мира
-function bigMats() {
+function bigMats(town) {
   const noiseT = c_(), m = {};
+  m.night = { value: 0 };
   m.ground = rn(new ye({ color: new Bt().setRGB(...BIG.dirt.map((c) => c / 255), Ye), roughness: 0.96 }), (w) => {
     puddle(w);
     w.vertexShader = "attribute vec2 ra;varying float vRoad,vWood;\n" + w.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvRoad=roadDist;vWood=ra.y;").replace("vRoad=roadDist;", "vRoad=ra.x;");
@@ -263,11 +265,20 @@ function bigMats() {
     natureGround(w, BIG);
     w.vertexShader = w.vertexShader.replace("vRoad=roadDist;", "vRoad=ra.x;");
     w.uniforms.uCity = { value: BigData.core().info.city.map((c) => new Le(c.x, c.z, c.w, c.h)) };
+    w.uniforms.tMap = town ? town.u.map : { value: null }; w.uniforms.uTown = town ? town.u.box : { value: new Le() }; w.uniforms.uNight = m.night;
     w.fragmentShader = w.fragmentShader
-      .replace("varying float vRoad;", "varying float vRoad,vWood;uniform vec4 uCity[3];")
+      .replace("varying float vRoad;", "varying float vRoad,vWood;uniform vec4 uCity[3],uTown;uniform sampler2D tMap;uniform float uNight;vec3 gTw=vec3(0.);")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gTw;")
       // дорога рисуется в земле только у грунтовок и площадок, вдали лес и снег видны цветом
       .replace(" land*=ao*", ` float ct=0.;for(int i=0;i<3;i++){vec2 e=abs(vFW.xz-uCity[i].xy)-uCity[i].zw;ct=max(ct,1.-smoothstep(-40.,160.,max(e.x,e.y)+(ma.r-.5)*160.));}
  vec3 yard=mix(vec3(.17,.165,.155),grass*1.1,smoothstep(.42,.58,ma.b*.5+er.r*.5))*(.75+.5*ag.r);land=mix(land,yard,ct*.9*(1.-smoothstep(.8,.6,gn.y)*.9));
+ if(uTown.z>0.){vec2 tq=(vFW.xz-uTown.xy)*uTown.zw;if(tq.x>0.&&tq.x<1.&&tq.y>0.&&tq.y<1.){
+  vec4 m=(texture2D(tMap,tq)-.5)*16.;float fw=(fwidth(vFW.x)+fwidth(vFW.z))*.7+.015;
+  vec3 lw=mix(vec3(.058,.090,.024),vec3(.120,.128,.044),clamp(ma.r*.5+er.r*.6,0.,1.))*clamp(tf*tf*7.,.35,1.9)*(.78+.4*ag.r);
+  vec2 tt=abs(fract(vFW.xz/.8)-.5);float gt=smoothstep(.455,.49,max(tt.x,tt.y))*near;
+  vec3 pv=vec3(.255,.243,.225)*(.80+.30*er.g+.10*ma.b)*(1.-.35*gt)*(1.+near*(ag.r-.5)*.22),as=vec3(.104,.107,.112)*(.78+.4*er.g)*(1.+near*((ag.r-.5)*.6+(ag.b-.5)*.3)),sn=mix(vec3(.24,.095,.062),vec3(.21,.11,.075),er.g)*(.9+.2*ag.r);
+  land=mix(lw,pv,smoothstep(-fw,fw,m.g));land=mix(land,sn,smoothstep(-fw,fw,m.b));land=mix(land,as,smoothstep(-fw,fw,m.r));
+  float kb=max(1.-smoothstep(.10,.10+fw,abs(m.r+.1)),(1.-smoothstep(.05,.05+fw,abs(m.g+.05)))*step(m.r,0.)*.7)*min(1.,.25/fw);land=mix(land,vec3(.36,.35,.33)*(.8+.3*er.g),kb);land*=mix(.58,1.,smoothstep(-.1,2.2,-m.a));gTw=vec3(1.,.76,.46)*land*exp(min(m.a,0.)*.42)*uNight*1.5;}}
  land=mix(land,vec3(.030,.044,.016)*(.55+.9*er.g),clamp(vWood*1.15,0.,1.)*smoothstep(190.,520.,vFogDepth)*.9);
  land=mix(land,vec3(.30,.27,.20)*(.7+.5*ag.r),smoothstep(3.4,1.3,vFW.y)*(1.-ct));
  {float sn=smoothstep(600.,690.,vFW.y+(er.r-.5)*90.+(ma.g-.5)*80.)*smoothstep(.55,.80,gn.y+(ag.g-.5)*.1);land=mix(land,vec3(.74,.79,.86)*(.86+.2*ag.r),sn);natB*=1.-.8*sn;}
@@ -280,28 +291,40 @@ vP=pv;{float L=distance((modelMatrix*vec4(position,1.)).xyz,cameraPosition);tran
     w.uniforms.dt = { value: noiseT };
     w.uniforms.gravelTex = { value: mountainMaps.gravelTex };
     w.uniforms.uWet = be.wet;
+    w.uniforms.uNight = m.night; w.uniforms.tMap = town ? town.u.map : { value: null }; w.uniforms.uTown = town ? town.u.box : { value: new Le() };
     w.vertexShader = "attribute vec4 pv;varying vec4 vP;\n" + w.vertexShader.replace("#include <begin_vertex>", lift(min));
     // pv: x поперёк, s вдоль, до перекрёстка, вид*100+полуширина; вид 5 и больше: городская улица
     w.fragmentShader = w.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec4 vP;uniform sampler2D dt,gravelTex;uniform float uWet;")
+      .replace("#include <common>", "#include <common>\nvarying vec4 vP;uniform sampler2D dt,gravelTex;uniform float uWet,uNight;uniform sampler2D tMap;uniform vec4 uTown;vec3 gPool=vec3(0.);")
       .replace("#include <map_fragment>", `float kd=floor(vP.w/100.+.001),hw=vP.w-kd*100.,x=vP.x,s=vP.y,ax=abs(x),far=1.-smoothstep(35.,130.,vFogDepth),nr=1.-smoothstep(12.,48.,vFogDepth);float town=step(4.5,kd);kd-=town*5.;
- vec3 a1=texture2D(dt,vFW.xz*.47).rgb,a2=texture2D(dt,vFW.xz*.061+.3).rgb,a3=texture2D(dt,vFW.xz*.017+.7).rgb,a4=texture2D(dt,vFW.xz*1.9).rgb;
+ vec3 a1=texture2D(dt,vFW.xz*.47).rgb,a2=texture2D(dt,vFW.xz*.061+.3).rgb,a3=texture2D(dt,vFW.xz*.017+.7).rgb,a4=vFogDepth<48.?texture2D(dt,vFW.xz*1.9).rgb:vec3(.5);
  vec3 col=vec3(.118,.120,.125)*(.78+.42*a2.b)*(1.+nr*((a4.r-.5)*.8+(a4.g-.5)*.4)+(a1.b-.5)*.22);
  float q1=abs(a2.r-.5+(a1.g-.5)*.16),qw=fwidth(q1)*1.4,cr=(1.-smoothstep(.003,.013+qw,q1))*min(1.,.016/(.013+qw))*smoothstep(.56,.74,a3.g);col*=1.-far*.6*cr;
- float jn=smoothstep(12.,13.5,vP.z),fw=max(fwidth(x),.004),W=.07+fw*.4;
+ float fw=max(fwidth(x),.004);
+ if(town>.5&&ax<hw){
+  float w1=min(abs(ax-hw*.52+.78),abs(ax-hw*.52-.78));col*=1.-.20*exp(-w1*w1*7.)*(.35+a2.g)*(1.-.5*(1.-far));col*=1.-.30*smoothstep(hw-1.1,hw,ax)*(.35+a1.r);
+  vec2 pc=vec2(s/13.,x/3.3+7.),pi=floor(pc),pf=fract(pc);float pr=fract(sin(dot(pi,vec2(41.7,19.3)))*917.3),p2=fract(pr*71.);
+  if(pr>.74&&vFogDepth<${[60, 110, 200][be.tier]}.){vec2 pm=vec2(.10+.45*p2,.10+.3*fract(pr*37.));float pb=min(min(pf.x-pm.x,.95-pf.x)*13.,min(pf.y-pm.y,.90-pf.y)*3.3)+(a4.r-.5)*.05;col=mix(col,vec3(.085,.087,.092)*(.75+.9*p2)*(.85+.35*a4.g),smoothstep(-.02,.03,pb)*.85);col*=1.-.55*(1.-smoothstep(.035,.06+fw,abs(pb)))*min(1.,.05/fw)*vec3(1.);}
+  if(nr>.01){float mi=floor(s/46.);vec2 mq=vec2((fract(s/46.)-.5)*46.,x-(mod(mi,2.)<.5?1.:-1.)*hw*.46);float ml=length(mq);if(ml<.47){vec2 g2=abs(fract(mq*7.)-.5);vec3 mc=vec3(.115,.108,.10)*(.7+.9*step(.28,max(g2.x,g2.y)));col=mix(col,ml>.37?vec3(.05,.05,.052):mc,nr);}
+   float gs=(fract(s/27.)-.5)*27.;if(abs(gs)<.42&&ax>hw-.5&&ax<hw-.06)col=mix(col,vec3(.03)+.10*step(.5,fract(gs*8.)),nr);}}
+ float jn=smoothstep(3.6,4.8,vP.z),W=.07+fw*.4;
  #define LN(c) (1.-smoothstep(W,W+fw+.02,abs(ax-(c))))
  float dash=step(fract(s/12.),.36),ln=LN(hw-.38);
  if(kd<.5)ln=max(ln,max(LN(.17),LN(4.75)*dash));else if(kd<1.5)ln=max(ln,max(LN(.17),LN(4.)*dash));else if(kd<2.5)ln=max(ln,LN(0.)*step(fract(s/9.),.42));else ln=max(ln,LN(0.));
  ln*=jn*step(ax,hw);
- if(town>.5){float zb=step(4.5,vP.z)*step(vP.z,8.)*step(fract(x*.9+.25),.5)*step(ax,hw-.7);ln=max(ln*step(10.,vP.z),zb);}
+ if(town>.5){float zb=step(3.5,vP.z)*step(vP.z,6.4)*step(fract(x*.9+.25),.5)*step(ax,hw-.5);ln=max(ln*step(7.8,vP.z),zb);}
  col=mix(col,vec3(.62,.62,.58)*(.8+.3*a1.r),ln*smoothstep(.16,.44,a1.g*.55+a2.g*.5)*.85*(1.-smoothstep(300.,700.,vFogDepth)*.6));
  // обочина: щебень, в городе плитка с бордюром
  float ed=ax-hw+(1.-town)*((a1.g-.5)*.5+(a2.r-.5)*.5);
  if(ed>0.){vec3 gv=texture2D(gravelTex,vFW.xz*.24).rgb;vec3 sh=mix(vec3(dot(gv*gv,vec3(.4,.4,.2))),gv*gv,.25)*vec3(.74,.70,.64)*(.6+.8*a1.r);
-  if(town>.5){vec2 t=abs(fract(vec2(s*.9,ax*.9))-.5);float gp=smoothstep(.44,.5,max(t.x,t.y))*far;sh=vec3(.265,.255,.24)*(.82+.3*a2.g)*(1.+nr*(a4.r-.5)*.3)*(1.-.35*gp);sh=mix(sh,vec3(.42,.41,.39),step(ed,.28));}
+  if(town>.5){vec2 t=abs(fract(vec2(s*.9,ax*.9))-.5);float gp=smoothstep(.44,.5,max(t.x,t.y))*far;sh=vec3(.265,.255,.24)*(.82+.3*a2.g)*(1.+nr*(a4.r-.5)*.3)*(1.-.35*gp);sh=mix(sh,vec3(.40,.39,.37)*(ed<.07?.62:1.),step(ed,.24));}
   col=mix(col,sh,smoothstep(0.,.1+fw,ed));}
- float pu=uWet*smoothstep(.535,.6,a2.g*.34+a3.b*.56+a1.b*.1)*(1.-smoothstep(60.,150.,vFogDepth))*step(ax,hw);
- col*=mix(1.,.56,uWet);gPu=max(pu,uWet*.34*step(ax,hw));diffuseColor.rgb=col;`)
+ float pu=uWet*smoothstep(.535+town*.045,.6+town*.05,a2.g*.34+a3.b*.56+a1.b*.1)*(1.-smoothstep(60.,150.,vFogDepth))*step(ax,hw);
+ col*=mix(1.,.56,uWet);gPu=max(pu,uWet*.34*step(ax,hw));
+ if(town>.5&&vP.z<900.){float lk=floor(s/36.+.5),ls=s-lk*36.,sd=mod(lk,2.)<.5?1.:-1.,lx=x-sd*(hw-1.4);gPool=vec3(1.,.74,.46)*(exp(-(ls*ls*.016+lx*lx*.034))*1.5+.10)*smoothstep(6.,9.,vP.z+3.)*uNight*(.25+col*4.);}
+ if(town>.5&&ax>hw&&uTown.z>0.){vec2 tq=(vFW.xz-uTown.xy)*uTown.zw;if(tq.x>0.&&tq.x<1.&&tq.y>0.&&tq.y<1.){float bd=(texture2D(tMap,tq).a-.5)*16.;col*=mix(.60,1.,smoothstep(-.1,2.,-bd));gPool+=vec3(1.,.76,.46)*col*exp(min(bd,0.)*.42)*uNight*3.6;}}
+ diffuseColor.rgb=col;`)
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gPool*.42;")
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mix(.93,.42,uWet);");
   };
   const pm = () => new ye({ color: 0xffffff, roughness: 0.9, polygonOffset: !0, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
@@ -321,42 +344,12 @@ vP=pv;{float L=distance((modelMatrix*vec4(position,1.)).xyz,cameraPosition);tran
   m.steel = rn(new ye({ vertexColors: !0, roughness: 0.55, metalness: 0.15, side: Ge }));
   m.glow = new Mn({ vertexColors: !0 });
   // дома: окна, этажи, витрины и карнизы считает шейдер по размеру дома
-  m.night = { value: 0 };
-  m.house = rn(new ye({ color: 0xffffff, roughness: 0.86 }), (w) => {
-    w.uniforms.uNight = m.night;
-    w.uniforms.dt = { value: noiseT };
-    w.vertexShader = "attribute vec3 of;varying vec3 vB,vBn,vSz;varying float vIq;\n" + w.vertexShader.replace("#include <begin_vertex>", `vec3 sz=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
-vec3 transformed=position+of/sz;vB=transformed*sz;vBn=normal;vSz=sz;vIq=floor(fract(sin(dot(instanceMatrix[3].xz,vec2(12.98,78.2)))*437.5)*240.);`);
-    w.fragmentShader = w.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vB,vBn,vSz;varying float vIq;uniform float uNight;uniform sampler2D dt;float bh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4581.3);}float gGl=0.;vec3 gLit=vec3(0.);")
-      .replace("#include <map_fragment>", `{float vId=floor(vIq+.5)/241.;vec3 n=abs(vBn);float u=n.x>.5?vB.z:vB.x,W=n.x>.5?vSz.z:vSz.x,y=vB.y,H=vSz.y;vec3 t=texture2D(dt,vec2(u,y)*.23).rgb,t2=texture2D(dt,vec2(u,y)*.031+vId).rgb;float far=1.-smoothstep(140.,420.,vFogDepth);
- vec3 c=diffuseColor.rgb*(.86+.2*t2.g+.12*(t.r-.5));c*=1.-.25*smoothstep(3.,0.,y)*t2.r;
- if(n.y>.5){c=y<4.6&&H>5.?vec3(.30,.29,.27):vec3(.16,.155,.15)*(.7+.6*texture2D(dt,vB.xz*.11).g);}
- else if(y>H-.3){c=mix(c,vec3(.42,.40,.37),.75);}
- else{float cols=max(1.,floor(W/2.9)),cw=W/cols,fy=(y-4.2)/3.05,i=floor((u+W*.5)/cw),j=floor(fy);vec2 f=vec2(fract((u+W*.5)/cw)*cw-cw*.5,fract(fy)*3.05);
-  float aa=max(fwidth(u),fwidth(y))+.01;
-  if(y<4.2){ // первый этаж: витрины между простенками
-   float sh=(1.-smoothstep(1.05,1.05+aa,abs(f.x)))*smoothstep(.45,.45+aa,y)*(1.-smoothstep(3.1,3.1+aa,y));vec3 gs=mix(vec3(.060,.078,.090),vec3(.19,.24,.28),smoothstep(.9,3.1,y)*.7)*(.6+.8*bh(vec2(i,vId*53.)))+vec3(.16,.10,.05)*step(.55,bh(vec2(i,vId*17.)))*(1.-smoothstep(.4,2.2,y));float pn=smoothstep(.03,.03+aa,abs(abs(f.x)-.52))*smoothstep(.03,.03+aa,abs(y-2.55));c=mix(c*vec3(.80,.78,.75),mix(vec3(.16,.15,.14),gs,pn),sh);gGl=sh*.9;
-   float lit=step(.35,bh(vec2(i,vId*91.)));gLit=vec3(1.,.72,.40)*sh*lit*(.55+.45*t.g);c=mix(c,vec3(.33,.13,.10)+.25*vec3(vId,fract(vId*7.),fract(vId*3.)),(1.-smoothstep(.16,.16+aa,abs(y-3.45)))*step(.4,vId));
-  }else if(y<H-1.1){
-   float bal=step(.72,bh(vec2(i,vId*37.))),wx=mix(.72,1.05,bal),wy=mix(.95,.25,bal);
-   float fr=(1.-smoothstep(wx+.13,wx+.13+aa,abs(f.x)))*smoothstep(wy-.13,wy-.13+aa,f.y)*(1.-smoothstep(2.53,2.53+aa,f.y));
-   float gl=(1.-smoothstep(wx,wx+aa,abs(f.x)))*smoothstep(wy,wy+aa,f.y)*(1.-smoothstep(2.4,2.4+aa,f.y));
-   float mu=(1.-smoothstep(.03,.03+aa,abs(f.x)))*far;c=mix(c,c*1.18+.03,fr);c*=1.-.45*fr*(1.-gl)*smoothstep(2.3,2.5,f.y)*far;
-   vec3 gc=mix(vec3(.040,.055,.068),vec3(.20,.19,.17),step(.6,bh(vec2(i,j)+vId))*.55);c=mix(c,mix(gc,c*1.1,mu),gl);gGl=gl*(1.-mu);
-   gLit=vec3(1.,.74,.42)*gl*step(.52,bh(vec2(i*1.7,j)+vId*13.))*(.35+.65*bh(vec2(j,i)+vId));
-   float sl=(1.-smoothstep(.07,.07+aa,abs(f.y)))*.5;c=mix(c,c*.72,sl*far);
-   if(bal>.5){float rl=step(abs(f.x),1.2)*step(f.y,1.15)*(step(fract(f.x*4.5),.25)+step(1.05,f.y)+step(f.y,.12));c=mix(c,vec3(.10,.10,.11),mix(step(abs(f.x),1.2)*step(f.y,1.15)*.3,clamp(rl,0.,1.),smoothstep(.06,.025,aa)));}
-  }}
- diffuseColor.rgb=c;}`)
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.16,gGl);")
-      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gLit*uNight;");
-  }, "bighouse");
+  m.house = townMats(rn, noiseT, m.night, 1);
   {
     // коробка, карниз, козырёк первого этажа и надстройка; of: поправка в метрах
-    const part = (x0, x1, y0, y1, o) => { const b = new Ze(1, 1, 1).translate(0, 0.5, 0), p = b.attributes.position, a = []; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i); a.push(Math.sign(X) * o[0], Y > 0.5 ? o[2] : o[1], Math.sign(Z) * o[0]); p.setXYZ(i, X * (X > 0 ? x1 : x0), Y > 0.5 ? y1 : y0, Z * x1); } b.setAttribute("of", new se(a, 3)); b.deleteAttribute("uv"); return b; };
-    m.houseGeo = $e([part(1, 1, 0, 1, [0, -2.5, 0]), part(1, 1, 1, 1, [0.32, -0.28, 0.5]), part(1, 1, 0, 0, [0.5, 3.72, 3.92]), part(0.34, 0.34, 1, 1, [0, 0, 2.9])]);
-    m.houseFar = $e([part(1, 1, 0, 1, [0, -2.5, 0]), part(1, 1, 1, 1, [0.32, -0.28, 0.5])]);
+    const part = (x0, x1, y0, y1, o, t = 1) => { const b = new Ze(1, 1, 1).translate(0, 0.5, 0), p = b.attributes.position, a = []; for (let i = 0; i < p.count; i++) { const X = p.getX(i), Y = p.getY(i), Z = p.getZ(i); a.push(Math.sign(X) * o[0], Y > 0.5 ? o[2] : o[1], Math.sign(Z) * o[0]); p.setXYZ(i, X * (X > 0 ? x1 : x0), Y > 0.5 ? y1 : y0, Z * x1); } b.setAttribute("of", new se(a, 3)); b.setAttribute("pt", new se(Array(p.count).fill(t), 1)); b.deleteAttribute("uv"); return b; };
+    m.houseGeo = $e([part(1, 1, 0, 1, [0, -2.5, 0], 0), part(1, 1, 1, 1, [0.32, -0.28, 0.5]), part(1, 1, 0, 0, [0.5, 3.72, 3.92]), part(0.34, 0.34, 1, 1, [0, 0, 2.9])]);
+    m.houseFar = $e([part(1, 1, 0, 1, [0, -2.5, 0], 0), part(1, 1, 1, 1, [0.32, -0.28, 0.5])]);
   }
   return m;
 }
@@ -367,13 +360,16 @@ var Big = class {
     BigData.start();
     Object.assign(this, { T, big: 1, roam: !!roam, group: new qe(), lods: [], tiles: [], movers: [], alts: [], jumps: [], pass29: [], hash: new Map(), solids: new Map(), gr: T.grip, n: l_(T.seed), br: { x: 1e9, z: 1e9, tx: 1, tz: 0, L: 0, h0: 0, h1: 0, i: 1e9 } });
     Object.assign(this, { px: c.px, pz: c.pz, ph: c.py, tx: c.tx, tz: c.tz, M: c.M, len: c.M * 4, curv: new Float32Array(c.M), H: [0, 0, 0, 0, 0, 0, 0] });
-    this.mat = bigMats();
+    this.town = c.info.town ? new Town(this) : null;
+    this.mat = bigMats(this.town);
     this.glow33 = this.mat.glow;
     this.idx = [terrainIndex(c.K, 1), terrainIndex(c.K, 2)];
     this.nodes = new Map(); this.sectors = new Map(); this.props = new Map(); this.cells = new Map(); this.verts = new Map(); this.ready = []; this.frame = 0; this.stat = { load: 0, drop: 0 };
     const names = { f: "Заправка", g: "Мастерская", v: "Посёлок", o: "Смотровая" };
     this.sites = c.info.sites.map((s) => ({ kind: s.k === "c" ? "v" : s.k, city: s.k === "c", x: s.x, z: s.z, y: s.y, r: s.r, a: s.a, off: s.off, name: s.n }));
+    this.streetData();
     this.stops = this.sites.map((s) => ({ x: s.x, z: s.z, n: s.kind === "v" && !s.city ? names.v + " " + s.name : s.name, kind: s.kind, site: s }));
+    for (const q of this.town?.serves || []) this.stops.push({ x: q.x, z: q.z, n: q.n, kind: q.kind, own: 1 });
     // море, озёра, река
     const sea = (this.sea = new qt(new Ke(26000, 26000, 8, 8).rotateX(-Math.PI / 2), this.mat.water));
     sea.frustumCulled = !1;
@@ -388,6 +384,28 @@ var Big = class {
     }
     this.farRoads();
     this.group.matrixAutoUpdate = !1;
+  }
+  // городские улицы: ширина перекрёстков, расстояние до них, высота бордюра слева и справа
+  streetData() {
+    const c = this.c, cityAt = (x, z) => c.info.city.some((t) => Math.abs(x - t.x) < t.w + 60 && Math.abs(z - t.z) < t.h + 60);
+    this.jhw = {}; this.jz = new Float32Array(c.M); this.curb = [new Float32Array(c.M), new Float32Array(c.M)];
+    for (const r of c.roads) for (const id of [r.ja, r.jb]) id >= 0 && (this.jhw[id] = Math.max(this.jhw[id] || 0, c.HW[r.k]));
+    this.isTown = c.roads.map((r) => (r.k === 1 || r.k === 2) && cityAt(c.px[r.i0 + (r.n >> 1)], c.pz[r.i0 + (r.n >> 1)]));
+    c.roads.forEach((r, k) => { for (let i = r.i0; i < r.i0 + r.n; i++) { const z = (this.jz[i] = Math.min(r.ja < 0 ? 1e3 : c.ps[i] - this.jhw[r.ja], r.jb < 0 ? 1e3 : r.len - c.ps[i] - this.jhw[r.jb], 1e3)); this.curb[0][i] = this.curb[1][i] = this.isTown[k] && !(c.pf[i] & 1) ? un(4, 9, z) : 0; } });
+    for (const s of this.sites) s.kind !== "o" && this.cutCurb(s.x + Math.sin(s.a) * (s.off - 9), s.z + Math.cos(s.a) * (s.off - 9), 11);
+    this.town?.plan();
+  }
+  cutCurb(x, z, half) {
+    const c = this.c, q = c.road(x, z), i = q.i;
+    if (i < 0 || !this.isTown[c.pr[i]]) return;
+    const sd = (x - c.px[i]) * -c.tz[i] + (z - c.pz[i]) * c.tx[i] > 0 ? 1 : 0, s0 = c.ps[i] + (x - c.px[i]) * c.tx[i] + (z - c.pz[i]) * c.tz[i];
+    for (let j = i - 4; j <= i + 4; j++) if (c.pr[j] === c.pr[i] && Math.abs(c.ps[j] - s0) < half + 1.5) this.curb[sd][j] = 0;
+  }
+  rise(q, x, z) {
+    const c = this.c, i = q.i, d = q.h;
+    if (d <= 0 || d >= 3.5 || i < 0 || !this.isTown[c.pr[i]]) return 0;
+    const a = this.curb[(x - c.px[i]) * -c.tz[i] + (z - c.pz[i]) * c.tx[i] > 0 ? 1 : 0], n = c.pr[i + 1] === c.pr[i] ? i + 1 : i, t = Lt(((x - c.px[i]) * c.tx[i] + (z - c.pz[i]) * c.tz[i]) / (c.ps[n] - c.ps[i] || 1), 0, 1);
+    return 0.13 * Wt(a[i], a[n], t) * un(0, 0.3, d) * (1 - un(3.2, 3.5, d));
   }
   // ---------- опора и расстояния
   grid(x, z) {
@@ -408,13 +426,14 @@ var Big = class {
   h(x, z, y) {
     const q = this.c.road(x, z), d = q.h, ry = q.y + 0.035;
     if (q.bd < 2.2 && (y === undefined || y > q.by - 2.4)) return q.by + 0.035;
-    if (d < 2) return ry;
+    const up = this.rise(q, x, z);
+    if (d < 2) return ry + up;
     const g = this.grid(x, z);
-    return d < 3.4 ? Wt(ry, g, (d - 2) / 1.4) : g;
+    return (d < 3.4 ? Wt(ry, g, (d - 2) / 1.4) : g) + up;
   }
   dist(x, z) { const q = this.c.road(x, z); return Math.min(q.d, q.bd) + 8; }
   // твёрдое покрытие: асфальт дорог и городская площадь
-  urban44(x, z) { const q = this.c.road(x, z); if (q.h < 0.4 || q.bd < 0.4) return !0; for (const p of this.props.values()) if (p.urban44?.(x, z)) return !0; return !1; }
+  urban44(x, z) { const q = this.c.road(x, z); if (q.h < 0.4 || q.bd < 0.4 || (q.h < 3.3 && q.i >= 0 && this.isTown[this.c.pr[q.i]]) || this.town?.paved(x, z)) return !0; for (const p of this.props.values()) if (p.urban44?.(x, z)) return !0; return !1; }
   waterAt(x, z) { return this.c.water(x, z); }
   onBr() { return -1; }
   altAt() { return null; }
@@ -479,7 +498,7 @@ var Big = class {
       geo.setAttribute("position", new De(t.pos, 3));
       geo.setAttribute("normal", new De(t.nor, 4, !0));
       geo.setAttribute("ra", new De(t.ra, 2));
-      geo.setIndex(this.idx[be.tier < 1 && n.L ? 1 : 0]);
+      geo.setIndex(this.idx[(be.tier < 1 && n.L) || (be.tier < 2 && !n.L && this.town?.inside(n.cx, n.cz)) ? 1 : 0]); // в районе земля ровная
       geo.boundingSphere = new bigSphere(new D(0, (t.lo + t.hi) / 2, 0), Math.hypot(n.s * 0.71, (t.hi - t.lo) / 2));
       const q = new qt(geo, m.ground);
       q.position.set(n.cx, 0, n.cz);
@@ -560,6 +579,7 @@ var Big = class {
     this.sea.position.set(Math.round(a.x / 500) * 500, 0, Math.round(a.z / 500) * 500);
     this.sea.updateMatrixWorld();
     this.sectorStep(a, b, hurry);
+    this.town?.step(this.eyes, hurry);
     this.siteStep(a, hurry);
     const night = Math.max(lampK, 0);
     this.mat.night.value = night * 0.62;
@@ -599,7 +619,8 @@ var Big = class {
     }
     if (this.frame % 15 && !hurry) return;
     // дальние секторы упрощаются: дорога через ряд, дома без козырьков
-    for (const s of this.sectors.values()) { const far = this.boxDist(s.i, s.j) > [160, 260, 420][be.tier]; if (s.far === far || s.todo) continue; s.far = far; for (const [m, a, b] of s.lod || []) m.geometry = far ? b : a; }
+    for (const s of this.sectors.values()) { const far = this.boxDist(s.i, s.j) > [-1, 160, 420][be.tier]; if (s.far === far || s.todo) continue; s.far = far; for (const [m, a, b] of s.lod || []) if (!m.userData.own) m.geometry = far ? b : a; }
+    for (const s of this.sectors.values()) { const far = this.boxDist(s.i, s.j) > [160, 260, 420][be.tier]; if (s.far2 === far || s.todo) continue; s.far2 = far; for (const [m, a, b] of s.lod || []) if (m.userData.own) m.geometry = far ? b : a; }
     for (const [k, s] of this.sectors) if (this.boxDist(s.i, s.j) > U) { this.freeSector(s); this.sectors.delete(k); }
   }
   boxDist(i, j) { const x = i * 1000 - 7500, z = j * 1000 - 7500; let d = 1e9; for (const p of this.eyes) d = Math.min(d, Math.hypot(Math.max(0, Math.abs(p[0] - x) - 500), Math.max(0, Math.abs(p[1] - z) - 500))); return d; }
@@ -607,6 +628,7 @@ var Big = class {
     this.group.remove(s.g);
     s.g.traverse((o) => { o.isInstancedMesh ? o.dispose() : o.isMesh && o.geometry.dispose(); });
     for (const [m, a, b] of s.lod || []) m.isInstancedMesh || (a.dispose(), b.dispose());
+    for (const g of s.own || []) { for (const k in g.attributes) k !== "hs" && g.deleteAttribute(k); g.index = null; g.dispose(); }
     for (const o of s.solid) this.unput(o);
     this.stat.drop++;
   }
@@ -614,6 +636,7 @@ var Big = class {
   // ---------- места: посёлки, заправки, мастерские, смотровые, квартал
   siteStep(a, hurry) {
     for (const s of this.sites) {
+      if (s.city && this.town) continue; // площадь строит район
       const d = Math.min(...this.eyes.map((p) => Math.hypot(p[0] - s.x, p[1] - s.z))), p = this.props.get(s);
       if (!p && d < 560) {
         const solids = new Map(), w = { T: { ...this.T, id: s.city ? 0 : (this.sites.indexOf(s) * 5) % 6, seed: 200 + this.sites.indexOf(s) * 3 }, sites: [s], stops: [], group: new qe(), lods: [], hash: new Map(), solids, h: (x, z) => this.h0(x, z), n: this.n, glow33: this.mat.glow, big: this };
@@ -654,6 +677,7 @@ var Big = class {
     const dt = this.tT === undefined ? 0 : Lt(t - this.tT, 0, 0.05);
     this.tT = t;
     this.flow(dt, p);
+    (this.folk ||= new Walkers(this)).step(dt, p);
   }
   // ---------- машины на дорогах: едут по своей полосе, притормаживают в поворотах и перед машиной впереди
   flow(dt, p) {
@@ -680,8 +704,11 @@ var Big = class {
       let want = [25, 14, 15, 14, 9][road.k], bend = 1 - (Math.sin(car.yaw) * f[2] + Math.cos(car.yaw) * f[3]);
       want = Math.min(want, 4.5 + 22 / (1 + 26 * bend));
       if (left < 30 && (a.d > 0 ? road.jb : road.ja) >= 0) want = Math.min(want, 7 + left * 0.35);
+      // красный свет: плавно до линии «стоп»
+      const red = this.town ? this.town.stop(a.d > 0 ? road.jb : road.ja, left, f[2], f[3]) : Infinity, halt = red > -2 && red < 60;
+      if (halt) want = Math.min(want, red < 1 ? 0 : Math.sqrt(5.6 * (red - 0.8)));
       const fs = Math.sin(car.yaw), fc = Math.cos(car.yaw);
-      let brake = 0;
+      let brake = halt ? 1 : 0;
       for (const q of [p, ...Array.from(Qn.values(), (r) => r.car), ...this.auto.map((b) => b.car)]) {
         if (q === car || !Number.isFinite(q.x)) continue;
         const X = q.x - car.x, Z = q.z - car.z, l = X * fs + Z * fc, w = Math.abs(X * fc - Z * fs);
@@ -740,6 +767,7 @@ var Big = class {
     }
   }
   dispose() {
+    this.town?.clear(1); this.folk?.dispose();
     for (const a of this.auto || []) (this.group.remove(a.car.mesh), releaseVehicle(a.car.mesh));
     for (const s of this.sectors.values()) this.freeSector(s);
     for (const n of [...this.nodes.values()]) n.g && this.drop(n);
@@ -769,19 +797,22 @@ function* bigSector(w, s) {
     const p = [], n = [], v = [], ix = [], ix2 = [], dk = [], dn = [], dc = [], di = [], ends = new Map();
     for (const [r, a, b] of runs) {
       if (r.k === 4) continue;
-      const hw = HWD[r.k], town = (r.k === 1 || r.k === 2) && inCity(c.px[a], c.pz[a]), code = (r.k + (town ? 5 : 0)) * 100 + hw, X = [-hw - 3.3, -hw - 2, -hw, 0, hw, hw + 2, hw + 3.3], Y = [-0.8, -0.03, 0.035, 0.035, 0.035, -0.03, -0.8], st = p.length / 3;
+      const hw = HWD[r.k], town = w.isTown[c.pr[a]], code = (r.k + (town ? 5 : 0)) * 100 + hw, X = town ? [-hw - 3.42, -hw - 3.3, -hw - 0.05, -hw, hw, hw + 0.05, hw + 3.3, hw + 3.42] : [-hw - 3.3, -hw - 2, -hw, 0, hw, hw + 2, hw + 3.3], Y = town ? [-0.8, 0.035, 0.035, 0.035, 0.035, 0.035, 0.035, -0.8] : [-0.8, -0.03, 0.035, 0.035, 0.035, -0.03, -0.8], K = X.length, st = p.length / 3; let last = a;
       for (let i = a; i <= b; i++) {
         const br = c.pf[i] & 1, up = (c.py[Math.min(b, i + 1)] - c.py[Math.max(a, i - 1)]) / (Math.hypot(c.px[Math.min(b, i + 1)] - c.px[Math.max(a, i - 1)], c.pz[Math.min(b, i + 1)] - c.pz[Math.max(a, i - 1)]) || 1);
-        for (let m = 0; m < 7; m++) {
+        for (let m = 0; m < K; m++) {
           const x = c.px[i] - c.tz[i] * X[m], z = c.pz[i] + c.tx[i] * X[m];
           let y = c.py[i];
-          if (!br) { const q = c.road(c.px[i] - c.tz[i] * Lt(X[m], -hw, hw), c.pz[i] + c.tx[i] * Lt(X[m], -hw, hw)); q.d < 900 && (y = q.y); if (Math.abs(X[m]) > hw + 1 && c.road(x, z).d < -0.1) y -= 0.3 - Y[m]; }
+          if (!br) { const q = c.road(c.px[i] - c.tz[i] * Lt(X[m], -hw, hw), c.pz[i] + c.tx[i] * Lt(X[m], -hw, hw)); q.d < 900 && (y = q.y); if (town && (m === 1 || m === 2 || m === 5 || m === 6)) y += 0.13 * w.curb[m > 3 ? 1 : 0][i]; if (Math.abs(X[m]) > hw + 1 && c.road(x, z).d < -0.1) y -= 0.3 + Math.max(Y[m], 0); }
           p.push(x - cx, y + Y[m], z - cz);
           const l = Math.hypot(up, 1); n.push((-up * c.tx[i]) / l, 1 / l, (-up * c.tz[i]) / l);
-          v.push(X[m], c.ps[i], c.pe[i], code);
+          v.push(X[m], c.ps[i], w.jz[i], code);
         }
-        if (i > a) { const e = st + (i - a) * 7; for (let m = 0; m < 6; m++) ix.push(e - 7 + m, e - 6 + m, e + m, e + m, e - 6 + m, e + 1 + m); }
-        if (i === b || (i > a && (i - a) % 3 === 0)) { const e = st + (i - a) * 7, f = st + Math.max(0, Math.ceil((i - a) / 3) - 1) * 21; for (const [m, o] of [[0, 2], [2, 3], [3, 4], [4, 6]]) ix2.push(f + m, f + o, e + m, e + m, f + o, e + o); }
+        // на ровной городской улице хватает каждой второй точки, у заездов и перекрёстков остаются все
+        if (i === a) last = a;
+        const flatRun = town && be.tier < 2 && i < b && i - last < 2 && w.jz[i] > 12 && [i - 1, i, i + 1].every((q) => w.curb[0][q] === 1 && w.curb[1][q] === 1);
+        if (i > a && !flatRun) { const e = st + (i - a) * K, e0 = st + (last - a) * K; for (let m = 0; m < K - 1; m++) ix.push(e0 + m, e0 + 1 + m, e + m, e + m, e0 + 1 + m, e + 1 + m); last = i; }
+        if (i === b || (i > a && (i - a) % 3 === 0)) { const e = st + (i - a) * K, f = st + Math.max(0, Math.ceil((i - a) / 3) - 1) * 3 * K; for (const [m, o] of town ? [[1, 3], [3, 4], [4, 6]] : [[0, 2], [2, 3], [3, 4], [4, 6]]) ix2.push(f + m, f + o, e + m, e + m, f + o, e + o); }
         if (i > a && br && c.pf[i - 1] & 1) {
           // боковины, низ и опоры
           const E = (q, side, y) => [c.px[q] - c.tz[q] * side * (hw + 2.1) - cx, c.py[q] + y, c.pz[q] + c.tx[q] * side * (hw + 2.1) - cz];
@@ -806,7 +837,7 @@ function* bigSector(w, s) {
       const g = geom(p, n, v, ix), m = place(new qt(g, w.mat.road)), f = new Ce();
       for (const k in g.attributes) f.setAttribute(k, g.attributes[k]);
       f.setIndex(ix2); f.boundingSphere = g.boundingSphere;
-      (s.lod ||= []).push([m, g, f]);
+      (s.lod ||= []).push([m, g, f]); m.userData.own = 1;
       m.receiveShadow = !0; m.renderOrder = 1;
     }
     if (di.length) { const m = place(new qt(geom(dk, dn, dc, di), w.mat.steel)); m.castShadow = m.receiveShadow = !0; }
@@ -834,10 +865,10 @@ function* bigSector(w, s) {
           if (from >= 0 && (!on || i - from >= 3)) { const e = on ? i : i; if (e > from) { const A = P(from, 0), B = P(e, 0), br = c.pf[from] & 1, o = br ? 0.55 : 0.05; solid("wall", A[0] + cx - c.tz[from] * sd * o, A[2] + cz + c.tx[from] * sd * o, B[0] + cx - c.tz[e] * sd * o, B[2] + cz + c.tx[e] * sd * o, br ? 0.18 : 0.07, br ? "wall" : "rail", Math.min(A[1], B[1]) - 1, Math.max(A[1], B[1]) + 1); } from = on ? i : -1; }
         }
       }
-      const town = (r.k === 1 || r.k === 2) && inCity(c.px[a], c.pz[a]);
+      const town = w.isTown[c.pr[a]];
       for (let i = a; i < b; i++) {
-        if (c.pf[i] & 1 || c.pe[i] < hw + 9) continue;
-        if (town) { if (i % 7 === 0) { const sd = (i / 7) & 1 ? 1 : -1, o = hw + 1.5, x = c.px[i] - c.tz[i] * sd * o, z = c.pz[i] + c.tx[i] * sd * o; lamps.push([x, c.py[i], z, Math.atan2(c.tz[i] * sd, -c.tx[i] * sd)]); solid("round", x, z, 0.12, "post", c.py[i] - 2, c.py[i] + 7); } }
+        if (c.pf[i] & 1 || (town ? w.jz[i] < 7 || w.jz[i + 1] < 7 : c.pe[i] < hw + 9)) continue;
+        if (town) { const lk = Math.ceil(c.ps[i] / 36 - 1e-6), t = (lk * 36 - c.ps[i]) / (c.ps[i + 1] - c.ps[i] || 1); if (t < 1) { const sd = lk & 1 ? -1 : 1, o = hw + 0.5, x = Wt(c.px[i], c.px[i + 1], t) - c.tz[i] * sd * o, z = Wt(c.pz[i], c.pz[i + 1], t) + c.tx[i] * sd * o, y = Wt(c.py[i], c.py[i + 1], t); lamps.push([x, y, z, Math.atan2(c.tz[i] * sd, -c.tx[i] * sd)]); solid("round", x, z, 0.12, "post", y - 2, y + 7); } }
         else if (r.k !== 4 && i % 7 === 0) for (const [bit, sd] of [[2, 1], [4, -1]]) if (!(c.pf[i] & bit)) { const o = hw + 1.5; pegs.push([c.px[i] - c.tz[i] * sd * o, c.py[i] - 0.05, c.pz[i] + c.tx[i] * sd * o, Math.atan2(c.tx[i], c.tz[i])]); }
       }
     }
@@ -846,12 +877,13 @@ function* bigSector(w, s) {
       const t = (g, hex) => { const q = new Bt(hex).toArray(); return xe(g.index ? g.toNonIndexed() : g, () => q); };
       return {
         lamp: $e([t(new Jt(0.07, 0.12, 7.4, 8).translate(0, 3.7, 0), "#3f474d"), t(new Ze(0.1, 0.1, 1.9).translate(0, 7.35, 0.9), "#3f474d"), t(new Ze(0.3, 0.1, 0.7).translate(0, 7.33, 1.7), "#30363b")].map(Li)),
+        far: t(new Jt(0.09, 0.12, 7.4, 3, 1, !0).translate(0, 3.7, 0), "#3f474d"),
         bulb: t(new Ze(0.24, 0.05, 0.6).translate(0, 7.27, 1.7), "#ffe2ae"),
         peg: $e([t(new Ze(0.1, 1.05, 0.13).translate(0, 0.5, 0), "#e8e9e4"), t(new Ze(0.11, 0.2, 0.14).translate(0, 0.82, 0), "#1d2023"), t(new Ze(0.06, 0.12, 0.16).translate(0, 0.82, 0), "#e8641f")].map(Li)),
       };
     })());
     const inst = (g, m, l, sh) => { if (!l.length) return; const f = new Fr(g, m, l.length), e = new ze(); l.forEach(([x, y, z, a], i) => { e.position.set(x - cx, y, z - cz); e.rotation.set(0, a, 0); e.updateMatrix(); f.setMatrixAt(i, e.matrix); }); f.computeBoundingSphere(); f.castShadow = sh; place(f); w.detail && 0; return f; };
-    inst(kit.lamp, w.mat.steel, lamps, !0);
+    { const f = inst(kit.lamp, w.mat.steel, lamps, !0); f && ((f.userData.own = 1), (s.lod ||= []).push([f, kit.lamp, kit.far])); }
     inst(kit.bulb, w.mat.glow, lamps, !1);
     inst(kit.peg, w.mat.steel, pegs, !1);
   }
@@ -859,7 +891,7 @@ function* bigSector(w, s) {
   // дома вдоль городских улиц
   const city = c.info.city.find((t) => Math.abs(cx - t.x) < t.w + 560 && Math.abs(cz - t.z) < t.h + 560);
   if (city) {
-    const list = [], tones = ["#c9b28f", "#a9adae", "#a8674f", "#d6cbb4", "#8f9a93", "#b98d62", "#cfc4b8", "#7f8890", "#b7a48c"], spots = w.sites.filter((q) => Math.hypot(q.x - cx, q.z - cz) < 820);
+    const list = [], TONES = [["#cfcabf", "#d8d0bd", "#c3c8ca", "#c9bfae"], ["#a5735d", "#ad7a62", "#95685a", "#b9956f"], ["#d8c49c", "#b7c0bd", "#d9b38c", "#c9d0c0", "#cfc2a6"], ["#8fa3ad", "#6f8791", "#a39a8a"], ["#d9d6cf", "#c7c9c6", "#dcd2c2"]], spots = w.sites.filter((q) => Math.hypot(q.x - cx, q.z - cz) < 820);
     let work = 0;
     for (const [r, a, b] of runs) {
       if (r.k !== 1 && r.k !== 2) continue;
@@ -872,22 +904,26 @@ function* bigSector(w, s) {
           if (u > 0.93) continue;
           let bad = spots.some((q) => Math.hypot(q.x - x, q.z - z) < q.r + W * 0.6 + 6);
           for (const [e, f] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, 1]]) { if (bad) break; const X = x + tx * e * W * 0.56 - tz * sd * f * Dp * 0.56, Z = z + tz * e * W * 0.56 + tx * sd * f * Dp * 0.56, q = c.road(X, Z); if (q.d < 3 || (q.i >= 0 && c.pr[q.i] !== c.pr[i] && q.d < 9)) bad = !0; }
+          if (w.town?.inside(x, z)) bad = !0;
           if (bad || list.some((q) => Math.hypot(q[0] - x, q[2] - z) < (q[3] + W) * 0.56 + 1)) continue;
-          const n = Math.round((city.w > 2000 ? 2 + 3 * u + 9 * Math.max(0, mid) ** 1.3 * (0.5 + v) : city.w > 1300 ? 2 + 2.6 * u + 4 * Math.max(0, mid) : 1.4 + 2.2 * u)), H = 4.2 + n * 3.05 + 1.1, y = Math.min(c.ground(x - tx * W * 0.4, z - tz * W * 0.4), c.ground(x + tx * W * 0.4, z + tz * W * 0.4), c.ground(x, z));
-          const A = Math.atan2(tx, tz) + Math.PI / 2;
-          list.push([x, y - 0.1, z, W, H, Dp, A, tones[Math.floor(c.hash(i, sd, 53) * 8.99)]]);
+          const n = Math.round((city.w > 2000 ? 2 + 3 * u + 9 * Math.max(0, mid) ** 1.3 * (0.5 + v) : city.w > 1300 ? 2 + 2.6 * u + 4 * Math.max(0, mid) : 1.4 + 2.2 * u)), k = c.hash(i, sd, 54), st = n > 8 ? [0, 3, 4, 0, 3][Math.floor(k * 4.99)] : n > 5 ? [0, 4, 2, 1, 0][Math.floor(k * 4.99)] : [1, 2, 4, 1, 2][Math.floor(k * 4.99)], H = townH(st, n + 1), y = Math.min(c.ground(x - tx * W * 0.4, z - tz * W * 0.4), c.ground(x + tx * W * 0.4, z + tz * W * 0.4), c.ground(x, z));
+          const A = Math.atan2(tx, tz) + (sd * Math.PI) / 2, tone = TONES[st];
+          list.push([x, y - 0.1, z, W, H, Dp, A, tone[Math.floor(c.hash(i, sd, 53) * (tone.length - 0.01))], st, Math.floor(c.hash(i, sd, 55) * 239)]);
           solid("box", x, z, W / 2, Dp / 2, A, "wall", y - 4, y + H);
           if (++work % 24 === 0) yield;
         }
       }
     }
     if (list.length) {
-      const f = new Fr(w.mat.houseGeo, w.mat.house, list.length), e = new ze(), t = new Bt();
+      // стиль и номер дома лежат рядом с общей коробкой, буферы коробки общие
+      const hs = new Ds(new Float32Array(list.flatMap((q) => [q[8], q[9]])), 2), own = (g) => { const q = new Ce(); for (const k in g.attributes) q.setAttribute(k, g.attributes[k]); q.setAttribute("hs", hs); g.index && q.setIndex(g.index); q.boundingSphere = g.boundingSphere; return q; }, G = own(w.mat.houseGeo), G2 = own(w.mat.houseFar);
+      const f = new Fr(G, w.mat.house, list.length), e = new ze(), t = new Bt();
       list.forEach(([x, y, z, W, H, Dp, A, hex], i) => { e.position.set(x - cx, y, z - cz); e.rotation.set(0, A, 0); e.scale.set(W, H, Dp); e.updateMatrix(); f.setMatrixAt(i, e.matrix); f.setColorAt(i, t.set(hex)); });
       f.computeBoundingSphere();
       f.castShadow = f.receiveShadow = !0;
       place(f);
-      (s.lod ||= []).push([f, w.mat.houseGeo, w.mat.houseFar]);
+      (s.lod ||= []).push([f, G, G2]);
+      s.own = [G, G2];
       s.houses = list.length;
     }
   }

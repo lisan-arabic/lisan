@@ -146,6 +146,29 @@ for k, a, b, P in chains:
     P = resample(P, 24)
     for _ in range({HW: 60, AV: 40, RD: 45, MT: 16, GR: 22}[k]): P[1:-1] += .5 * ((P[:-2] + P[2:]) / 2 - P[1:-1])
     roads.append([k, a, b, resample(P, 30 if k != MT else 22)])
+# --- образцовый район: прямые улицы режут крупные кварталы, пересечения становятся перекрёстками
+TOWN = dict(x0=1126, x1=2438, z0=-5184, z1=-4374)
+def cross(P, Q):  # первое пересечение ломаных: (i, t, j, u, точка)
+    for i in range(len(P) - 1):
+        a, d = P[i], P[i + 1] - P[i]
+        for j in range(len(Q) - 1):
+            c, e = Q[j], Q[j + 1] - Q[j]; k = d[0] * e[1] - d[1] * e[0]
+            if abs(k) < 1e-9: continue
+            w = c - a; t = (w[0] * e[1] - w[1] * e[0]) / k; u = (w[0] * d[1] - w[1] * d[0]) / k
+            if 0 <= t < 1 and 0 <= u < 1: return i, t, j, u, a + d * t
+def street(A, B):
+    line = np.array([A, B], float); cuts = []
+    for r in list(roads):
+        c = cross(r[3], line)
+        if c is None: continue
+        i, t, _, u, p = c; L = np.r_[0, np.cumsum(np.hypot(*np.diff(r[3], axis=0).T))]; s0 = L[i] + t * (L[i + 1] - L[i])
+        if s0 < 26 or L[-1] - s0 < 26: cuts.append((u, r[1] if s0 < 26 else r[2], r[3][0] if s0 < 26 else r[3][-1])); continue
+        key = ("t", len(roads), i); roads[:] = [q for q in roads if q is not r]; one = np.vstack([r[3][:i + 1], p]); two = np.vstack([p, r[3][i + 1:]])
+        for q, x, y in ((one, r[1], key), (two, key, r[2])): roads.append([r[0], x, y, resample(q, 30)])
+        cuts.append((u, key, p))
+    cuts.sort(key=lambda q: q[0])
+    for (u, x, p), (v, y, q) in zip(cuts, cuts[1:]): roads.append([RD, x, y, resample([p, q], 26)])
+street((1490, -4180), (1490, -5230)); street((2150, -4340), (2150, -5230)); street((2470, -4600), (1090, -4600)); street((2470, -4960), (1090, -4960))
 # --- высоты по всей сети сразу
 ids = {}; XY = []; idx = []
 for k, a, b, P in roads:
@@ -188,6 +211,16 @@ def site(kd, e, n, name, only=None):
     sites.append((kd, best[1], best[2], best[3], best[4], best[5], best[6], name))
 site('c', -1.9, -4.7, 'Каменград', [AV])
 for a in [('v', -5.3, -3.0, 'Сосновка'), ('v', -5.9, 1.2, 'Чёрный Брод'), ('v', .2, -.6, 'Кленовка'), ('v', 4.5, -.2, 'Ореховый Хутор'), ('v', -1.3, 5.0, 'Тихий Бор'), ('v', 4.6, 6.0, 'Дальний Берег'), ('v', 3.4, .9, 'Высокая Поляна'), ('v', -3.0, .3, 'Каменка'), ('f', -4.3, -4.6, 'Заправка «Запад»'), ('f', -6.3, 2.8, 'Заправка «Побережье»'), ('f', 0, 6.5, 'Заправка «Север»'), ('f', 6.2, 1.6, 'Заправка «Восток»'), ('f', 1.7, -3.2, 'Заправка «Мост»'), ('f', -2.6, -1.4, 'Заправка «Предгорье»'), ('f', 1.2, .6, 'Заправка «Перевал»'), ('g', -3.3, -3.6, 'Мастерская «Каменград»'), ('g', 4.6, -3.2, 'Мастерская «Мыс»'), ('g', -3.3, 4.5, 'Мастерская «Яр»'), ('g', 5.6, 3.9, 'Мастерская «Кольцо»'), ('o', -3.1, 1.6, 'Смотровая «Седло»'), ('o', .9, 3.0, 'Смотровая «Крыша острова»'), ('o', 3.3, 2.9, 'Смотровая «Орлиная»'), ('o', -6.4, -.6, 'Смотровая «Закат»'), ('o', 1.9, 6.4, 'Смотровая «Северный берег»'), ('o', 2.3, -1.3, 'Смотровая «Озеро»')]: site(*a)
+def put_site(kd, x0, z0, name):  # место в районе ставится точно: ближайшая точка проспекта
+    r0, off = KIND[kd]; best = None
+    for (k, a, b, P, B), I in zip(roads, idx):
+        if k != AV: continue
+        for i in range(len(P) - 1):
+            d = P[i + 1] - P[i]; t = np.clip(np.dot([x0, z0] - P[i], d) / (d @ d), 0, 1); q = P[i] + d * t; e = np.hypot(*(q - [x0, z0]))
+            if best is None or e < best[0]: best = (e, q, h[I[i]] * (1 - t) + h[I[i + 1]] * t, k)
+    e, q, y, k = best; o = off + HWD[k] - 6; n_ = (np.array([x0, z0]) - q) / e; x, z = q + n_ * o
+    sites.append((kd, x, z, y, r0, np.arctan2(q[0] - x, q[1] - z), o, name))
+put_site('f', 2400, -4672, 'Заправка «Центр»'); put_site('g', 2250, -4710, 'Мастерская «Центр»')
 # --- запись
 Hq = np.round((H + 64) * 8).astype(int).clip(0, 65535); pred = np.zeros_like(Hq); pred[1:, 1:] = Hq[1:, :-1] + Hq[:-1, 1:] - Hq[:-1, :-1]; pred[0, 1:] = Hq[0, :-1]; pred[1:, 0] = Hq[:-1, 0]; res = Hq - pred; zz = np.where(res >= 0, 2 * res, -2 * res - 1).ravel()
 bits = bytearray(); acc = 0; nb = 0; mean = 32.
@@ -212,7 +245,7 @@ for (k, a, bb, P, B), I in zip(roads, idx):
     for p, i, f in zip(P, I, fl): put('hhHB', q4(p[0]), q4(p[1]), int(round(h[i] * 64)), int(f))
 put('H', len(rx[::2])); [put('hhH', q4(x), q4(z), int(round(y * 16))) for x, z, y in zip(rx[::2], rz[::2], rh[::2])]
 put('H', len(LAKE)); [put('hhhH', q4(-e * 1000), q4(n * 1000), int(r * 1000), int(y * 16)) for e, n, r, y in LAKE]
-js = json.dumps(dict(sites=[dict(k=s[0], x=round(s[1], 2), z=round(s[2], 2), y=round(float(s[3]), 2), r=s[4], a=round(float(s[5]), 4), off=round(float(s[6]), 2), n=s[7]) for s in sites], city=[dict(n=c[0], x=-c[1] * 1000, z=c[2] * 1000, w=c[3] * 1000, h=c[4] * 1000) for c in CITY]), ensure_ascii=False).encode()
+js = json.dumps(dict(town=TOWN, sites=[dict(k=s[0], x=round(s[1], 2), z=round(s[2], 2), y=round(float(s[3]), 2), r=s[4], a=round(float(s[5]), 4), off=round(float(s[6]), 2), n=s[7]) for s in sites], city=[dict(n=c[0], x=-c[1] * 1000, z=c[2] * 1000, w=c[3] * 1000, h=c[4] * 1000) for c in CITY]), ensure_ascii=False).encode()
 out = struct.pack('<4sIII', b'ISL2', len(bits), len(b), len(js)) + bytes(bits) + bytes(b) + js; open(sys.argv[1], 'wb').write(out); print('файл', len(out) // 1024, 'КБ: высоты', len(bits) // 1024, 'дороги', len(b) // 1024, 'высота до', round(float(H.max())))
 # --- снимок карты: север вверху, восток справа
 gy, gx = np.gradient(H, D); sh = np.clip(.75 + (gx * -.6 + gy * .7) * .9, .35, 1.35); col = np.zeros(H.shape + (3,)); t = np.clip(H / 700, 0, 1)[..., None]; col[:] = (np.array([96, 120, 72]) * (1 - t) + np.array([170, 160, 150]) * t) * sh[..., None]; col[H > 620] = np.array([235, 240, 245]) * sh[H > 620][:, None]; col[H < 0] = [52, 96, 124]

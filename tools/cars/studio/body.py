@@ -85,7 +85,7 @@ def sec(z):
     p = np.array(p); t = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1)**.75)]; f = CubicSpline(t, p)
     a, m = f(np.linspace(t[0], t[3], NS//2+1)), f(np.linspace(t[3], t[7], NS//2+1)); return np.vstack([a[:-1], m])
 _G = np.array([sec(z) for z in _zz]); SC_ = .85 # s -> примерно метры
-_cx, _cy = RectBivariateSpline(_zz, _s*SC_, _G[:, :, 0], s=0), RectBivariateSpline(_zz, _s*SC_, _G[:, :, 1], s=0)
+_cx, _cy = RectBivariateSpline(_zz, _s*SC_, _G[:, :, 0]), RectBivariateSpline(_zz, _s*SC_, _G[:, :, 1])
 fc = lambda z, s: np.c_[_cx.ev(z, s), _cy.ev(z, s), z]
 CAN = Surf(fc)
 if CAN.n([[0, SC_]])[0, 1] < 0: CAN.flip = True

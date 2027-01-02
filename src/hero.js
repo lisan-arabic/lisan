@@ -19,40 +19,98 @@ const Ru0 = function (a, b, n) {
 const Hero = (() => {
   let garage = 0;
   // машины из мастерской: 10 «Комета» (в ней же общий салон), остальные берут у неё салон и общий набор колёс
-  const BASE = 10, CARS = {}, BIN = { 10: "@@ASSET_20.bin@@", wheels: "@@ASSET_c-wheels.bin@@", 8: "@@ASSET_c-grom.bin@@" },
+  const BASE = 10, CARS = {}, BIN = { 10: "@@ASSET_20.bin@@", wheels: "@@ASSET_c-wheels.bin@@", 8: "@@ASSET_c-grom.bin@@", /*NEW*/0: "@@ASSET_c-bars.bin@@", 1: "@@ASSET_c-buran.bin@@", 2: "@@ASSET_c-strizh.bin@@", 3: "@@ASSET_c-molniya.bin@@", 4: "@@ASSET_c-medved.bin@@", 5: "@@ASSET_c-titan.bin@@", 6: "@@ASSET_c-iskra.bin@@", 7: "@@ASSET_c-putnik.bin@@", 9: "@@ASSET_c-vihr.bin@@", 11: "@@ASSET_c-sapsan.bin@@", 12: "@@ASSET_c-orlan.bin@@", 13: "@@ASSET_c-kochevnik.bin@@"/*END*/ },
     BASEMETA = { wheel: { wb: 1.358, r: 0.36, xF: 0.84, xR: 0.84 }, off: [0, 0, 0], plate: [0, 0.452, -2.313],
       // двери поднимаются вверх и чуть наружу, капот петлями к стеклу, крышка мотора к крыше
       swing: { doorL: { x: 1.02, z: -0.3 }, doorR: { x: 1.02, z: 0.3 }, hood: { x: -0.8 }, hatch: { x: 0.72 } } };
+  const warm = [];
+  const un64 = (b) => { const t = atob(b), z = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) z[i] = t.charCodeAt(i); return z; };
+  // модели сжаты форматом 3 (tools/cars/studio/mesh3.py): точки общие для трёх подробностей,
+  // новая точка угадывается по соседнему треугольнику, в файле только поправка
   async function read(b64) {
-    const z = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
-    const raw = new Uint8Array(await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer());
+    const raw = new Uint8Array(await new Response(new Blob([un64(b64)]).stream().pipeThrough(new DecompressionStream("deflate"))).arrayBuffer());
     const n = new DataView(raw.buffer).getUint32(0, !0),
-      head = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n)));
-    let at = 4 + n;
-    const un8 = (V, C) => {
-        const o = new Uint8Array(V * C);
-        for (let q = 0; q < C; q++) for (let i = 0, p = 0; i < V; i++) o[i * C + q] = p = (p + raw[at++]) & 255;
-        return o;
-      },
-      back = (v) => (v >>> 1) ^ -(v & 1);
-    head.lods = head.lods.map((list) =>
-      list.map(([g, k, zone, V, I, col]) => {
-        const P = new Float32Array(V * 3), lo = at, hi = at + V * 3;
-        for (let q = 0, e = 0; q < 3; q++) for (let i = 0, p = 0; i < V; i++, e++) ((p = ((p + back(raw[lo + e] | (raw[hi + e] << 8))) << 16) >> 16), (P[i * 3 + q] = p / 12000));
-        at = hi + V * 3;
-        const N = new Int8Array(un8(V, 3).buffer),
-          C = col ? un8(V, 3) : null,
-          X = new Uint32Array(I);
-        for (let i = 0, p = 0; i < I; i++) X[i] = p += back(raw[at + i] | (raw[at + I + i] << 8) | (raw[at + 2 * I + i] << 16));
-        at += I * 3;
-        let L = null;
-        if (C) {
-          L = new Float32Array(V * 3);
-          for (let i = 0; i < V * 3; i++) L[i] = (C[i] / 255) ** 2;
+      head = JSON.parse(new TextDecoder().decode(raw.subarray(4, 4 + n))), G = head.parts, nl = head.nl, NP = G.length;
+    head.f = head.old ? 1 : 2;
+    // где лежат потоки каждой подробности: сначала дальняя
+    const at = [], all = G.map(() => 0);
+    let end = 4 + n;
+    for (let s = 0; s < nl; s++) {
+      const o = { sy: [], sh: [], ax: [], ah: [], po: [], ph: [], no: [], nh: [], co: [] }, run = (k, f) => G.forEach((g, i) => { const c = g[5]; (o[k][i] = end), (end += f(c[s * 3], c[s * 3 + 1], c[s * 3 + 2], g[4])); });
+      (run("sy", (v, t) => t), run("sh", (v, t) => t), run("ax", (v, t, a) => a), run("ah", (v, t, a) => a), run("po", (v) => v * 3), run("ph", (v) => v * 3));
+      (run("no", (v) => v * 2), run("nh", (v, t, a, f) => (f & 1 ? v * 2 : 0)), run("co", (v, t, a, f) => (f & 2 ? v * 3 : 0)));
+      (at.push(o), G.forEach((g, i) => (all[i] += g[5][s * 3])));
+    }
+    const back = (v) => (v >>> 1) ^ -(v & 1);
+    const make = (li) => {
+      const out = [];
+      for (let gi = 0; gi < NP; gi++) {
+        const [g, ks, zone, mir, fl, cnt] = G[gi], k = typeof ks === "string" ? ks : ks[li], top = nl - 1 - li, I = cnt[top * 3 + 1];
+        if (!k || !I) continue;
+        const nf = fl & 2 ? 8 : 5, W = new Int32Array(all[gi] * nf), X = new Uint32Array(I);
+        let own = 0, last = -1;
+        for (let s = 0; s <= top; s++) {
+          const o = at[s], V = cnt[s * 3], n3 = cnt[s * 3 + 1], fin = fl & 1, sy = o.sy[gi], sh = o.sh[gi], ax = o.ax[gi], ah = o.ah[gi], po = o.po[gi], ph = o.ph[gi], no = o.no[gi], nh = o.nh[gi], co = o.co[gi];
+          if (!n3) continue;
+          const A = !s ? null : new Uint32Array(V + cnt[s * 3 + 2]), T = s === top ? X : new Uint32Array(n3);
+          let an = 0, lo = 0, ak = 0, r = 0;
+          for (let q = 0; q < n3; q++) {
+            const y = raw[sy + q] | (raw[sh + q] << 8);
+            let v;
+            if (y > 1) { v = A ? A[an - y + 1] : an - y + 1; T[q] = v; continue; }
+            if (y) { lo += back(raw[ax + ak] | (raw[ah + ak] << 8)); ak++; v = lo; }
+            else {
+              v = own++;
+              const j = q % 3, w = v * nf;
+              if (j === 2) {
+                const a = T[q - 2], b = T[q - 1], fa = a * nf, fb = b * nf;
+                for (let e = 0; e < nf; e++) W[w + e] = (W[fa + e] + W[fb + e]) >> 1;
+                if (q > 4) {
+                  const p = T[q - 5], u = T[q - 4], t = T[q - 3];
+                  if ((a === p || a === u || a === t) && (b === p || b === u || b === t)) { const c = (p !== a && p !== b ? p : u !== a && u !== b ? u : t) * nf; for (let e = 0; e < 3; e++) W[w + e] = W[fa + e] + W[fb + e] - W[c + e]; }
+                }
+              } else { const c = j ? T[q - 1] : r ? last : -1; if (c >= 0) for (let e = 0; e < nf; e++) W[w + e] = W[c * nf + e]; }
+              for (let e = 0; e < 3; e++) W[w + e] = ((W[w + e] + back(raw[po + e * V + r] | (raw[ph + e * V + r] << 8))) << 16) >> 16;
+              for (let e = 0; e < 2; e++) W[w + 3 + e] += back(raw[no + e * V + r] | (fin ? raw[nh + e * V + r] << 8 : 0));
+              for (let e = 5; e < nf; e++) W[w + e] += back(raw[co + (e - 5) * V + r]);
+              (r++, (last = v));
+            }
+            (A && (A[an] = v), an++, (T[q] = v));
+          }
         }
-        return { g, k, zone, P, N, C: L, X };
-      }),
-    );
+        const P = new Float32Array(own * 3), N = new Float32Array(own * 3), L = fl & 2 ? new Float32Array(own * 3) : null, Q = fl & 1 ? 600 : 63;
+        for (let i = 0, w = 0, e = 0; i < own; i++, w += nf, e += 3) {
+          ((P[e] = W[w] / head.q), (P[e + 1] = W[w + 1] / head.q), (P[e + 2] = W[w + 2] / head.q));
+          let x = W[w + 3] / Q, y = W[w + 4] / Q;
+          const z = 1 - Math.abs(x) - Math.abs(y), t = z < 0 ? -z : 0;
+          ((x += x >= 0 ? -t : t), (y += y >= 0 ? -t : t));
+          const l = 127 / Math.sqrt(x * x + y * y + z * z);
+          ((N[e] = x * l), (N[e + 1] = y * l), (N[e + 2] = z * l));
+          if (L) for (let c = 0; c < 3; c++) L[e + c] = (W[w + 5 + c] / 63) ** 2;
+        }
+        const o = { g, k, zone, P, N, C: L, X };
+        // v.<место>.<номер>[.<петля>][:<кузова>]
+        if (head.f === 2 && g.startsWith("v.")) { const [w, on] = g.split(":"), [, sl, n, hg] = w.split("."); ((o.sl = +sl), (o.n = +n), (o.on = on && on.split(",").map(Number)), (o.g = hg || "body")); }
+        out.push(o);
+        if (mir) {
+          const P2 = P.slice(), N2 = N.slice(), X2 = new Uint32Array(I);
+          for (let i = 0; i < P2.length; i += 3) ((P2[i] = -P2[i]), (N2[i] = -N2[i]));
+          for (let i = 0; i < I; i += 3) ((X2[i] = X[i]), (X2[i + 1] = X[i + 2]), (X2[i + 2] = X[i + 1]));
+          out.push({ ...o, g: o.g === "doorL" ? "doorR" : o.g, P: P2, N: N2, X: X2 });
+        }
+      }
+      return out;
+    };
+    // в памяти держим разобранными только последние: остальные лежат сжатыми числами
+    head.lods = {};
+    for (const li of [0, 1, 2]) Object.defineProperty(head.lods, li, { get() {
+      const key = head, hit = warm.find((w) => w.key === key && w.li === li);
+      if (hit) { warm.splice(warm.indexOf(hit), 1); warm.push(hit); return hit.v; }
+      const v = make(li);
+      warm.push({ key, li, v });
+      while (warm.length > 14) warm.shift();
+      return v;
+    } });
     return head;
   }
   async function load() {
@@ -60,39 +118,52 @@ const Hero = (() => {
     const ids = Object.keys(BIN), got = await Promise.all(ids.map((k) => read(BIN[k])));
     ids.forEach((k, i) => (CARS[k] = got[i], (BIN[k] = 0)));
     CARS[BASE].meta = BASEMETA;
-    for (const k of ids) if (k !== "wheels") { const w = CARS[k].meta.wheel; Object.assign(Qe[k], { wb: w.wb, w: w.xF, wr: w.r }); }
+    for (const k of ids) if (k !== "wheels") { const w = CARS[k].meta.wheel; const q = Qe[k]; q.lift && ((q.big = 1), (q.lift = 0)); Object.assign(q, { wb: w.wb, w: w.xF, wr: w.r }); }
     hands();
   }
+  // кузов: только те варианты, что построены для этой машины
+  const sty = (id) => CARS[id]?.meta?.sty || [0], body = (id, look) => (sty(id).includes(look?.[5] | 0) ? look[5] | 0 : 0);
   const ready = (id) => !!CARS[BASE] && !!CARS[id] && id !== "wheels", hands = () => {};
   // детали машины: свой кузов, общий салон со сдвигом, мотор, выбранный тюнинг
   const INNER = /^(cab|cabm|steer|pedG|pedB|lever|nbtn)$/, RIMS = [null, 6, 5, null, 1, 2, 0, 3];
+  const motor = (id) => (Nn0 === +id ? engNo(id) : 0);
+  let Nn0 = -1;
+  const box3 = (ps) => { const b = [9, 9, 9, -9, -9, -9]; for (const p of ps) for (let i = 0; i < p.P.length; i++) { const q = i % 3; (b[q] = Math.min(b[q], p.P[i]), b[q + 3] = Math.max(b[q + 3], p.P[i])); } return b; };
   function parts(id, lod, look, eng) {
     const c = CARS[id], all = CARS[BASE];
     if (+id === BASE) return c.lods[lod].filter((p) => eng || p.g !== "eng" || lod === 2);
     const out = [];
+    const st = body(id, look);
     for (const p of c.lods[lod]) {
-      if (p.g.startsWith("v.")) { const [, sl, n] = p.g.split("."); if ((look[sl] | 0) !== +n) continue; out.push({ ...p, v: sl }); }
+      if (p.sl) { const w = p.sl === 5 ? st : p.sl === 7 && look[7] === 3 ? 0 : look[p.sl] | 0; if (w !== p.n || (p.on && !p.on.includes(st))) continue; out.push({ ...p, v: String(p.sl) }); }
+      else if (p.g.startsWith("v.")) { const [, sl, n] = p.g.split("."); if ((look[sl] | 0) !== +n) continue; out.push({ ...p, v: sl }); }
       else out.push(p);
     }
     for (const p of all.lods[lod]) {
       if (INNER.test(p.g)) out.push({ ...p, off: c.meta.off, zone: p.zone || "cab", C: p.g === "cabm" && p.k === "chrome" ? p.C.map((v) => v * 0.3) : p.C });
-      else if (eng && p.g === "eng" && c.meta.eng) out.push({ ...p, off: c.meta.eng, turn: 1, g: "body" });
+      else if (eng && p.g === "eng" && c.meta.eng) {
+        if (c.f !== 2) out.push({ ...p, off: c.meta.eng, turn: 1, g: "body" });
+        else if (!motor(id)) { // заводской мотор встаёт серединой в свой отсек
+          const [ex, ey, ez, mid, room] = c.meta.eng, b = (all.engBox ||= box3(all.lods[0].filter((q) => q.g === "eng"))), k = mid ? 1 : -1, sc = room ? Math.min(1, room[0] / (b[3] - b[0]), room[1] / (b[4] - b[1]), room[2] / (b[5] - b[2])) : 1;
+          out.push({ ...p, sc, off: [ex - (k * sc * (b[0] + b[3])) / 2, ey - sc * b[1], ez - (k * sc * (b[2] + b[5])) / 2], turn: mid ? 0 : 1, g: "body" });
+        }
+      }
     }
     return out;
   }
   // одна сетка из нескольких частей; cut оставляет только одну сторону
-  function geo(list, { color, at = [0, 0, 0], cut = 0, mix = 0, band = 0, by = 0, sill = 0, wide = 0.86 } = {}) {
+  function geo(list, { color, at = [0, 0, 0], cut = 0, mix = 0, band = 0, by = 0, sill = 0, wide = 0.86, low = 0.72, dz = 0 } = {}) {
     let V = 0, I = 0;
     for (const p of list) ((V += p.P.length), (I += p.X.length));
     const pos = new Float32Array(V), nor = new Float32Array(V), col = color && new Float32Array(V), ix = [];
     let o = 0;
     for (const p of list) {
-      const sx = p.turn ? [-1, 1, -1] : [1, 1, 1], of = p.off || [0, 0, 0];
-      for (let i = 0; i < p.P.length; i++) ((pos[o + i] = p.P[i] * sx[i % 3] + of[i % 3] - at[i % 3]), (nor[o + i] = (p.N[i] / 127) * sx[i % 3]), col && (col[o + i] = mix && TONE[p.k] ? TONE[p.k][i % 3] * (p.C ? p.C[i] : 1) : p.C ? p.C[i] : 0.02));
+      const sx = p.turn ? [-1, 1, -1] : [1, 1, 1], of = p.off || [0, 0, 0], ks = p.sc || 1;
+      for (let i = 0; i < p.P.length; i++) ((pos[o + i] = p.P[i] * sx[i % 3] * ks + of[i % 3] - at[i % 3]), (nor[o + i] = (p.N[i] / 127) * sx[i % 3]), col && (col[o + i] = mix && TONE[p.k] ? TONE[p.k][i % 3] * (p.C ? p.C[i] : 1) : p.C ? p.C[i] : 0.02));
       for (let i = 0; i < p.X.length; i += 3) {
         if (cut && p.P[p.X[i] * 3] * cut < 0) continue;
         // band: 1 только верх кабины (крыша, потолок), -1 всё остальное
-        if (band) { const a = p.X[i] * 3, b = p.X[i + 1] * 3, c = p.X[i + 2] * 3, oy = p.off ? p.off[1] : 0, y = (p.P[a + 1] + p.P[b + 1] + p.P[c + 1]) / 3 + oy; const z = p.P[a + 2] + (p.off ? p.off[2] : 0), top = (y > by && Math.abs(z) < 1.5) || (sill && p.zone === "cab" && p.g === "body" && /^(alc|soft|leather)$/.test(p.k) && z > 0.3 && y > 0.72 && Math.abs(p.P[a]) > 0.3) || (sill && y > sill && z < 0.97 && z > -1.3 && (p.zone !== "cab" || p.k === "alc" && p.g === "body") && !(p.g === "doorL" && p.zone === "cab") && (Math.abs(p.P[a]) < wide || y > sill + 0.03)); if (top !== band > 0) continue; }
+        if (band) { const a = p.X[i] * 3, b = p.X[i + 1] * 3, c = p.X[i + 2] * 3, oy = p.off ? p.off[1] : 0, y = (p.P[a + 1] + p.P[b + 1] + p.P[c + 1]) / 3 + oy; const z = p.P[a + 2] + (p.off ? p.off[2] : 0), top = (y > by && Math.abs(z - dz) < 1.5) || (sill && p.zone === "cab" && p.g === "body" && /^(alc|soft|leather)$/.test(p.k) && z > 0.3 + dz && y > low && Math.abs(p.P[a]) > 0.3) || (sill && y > sill && z < 0.97 + dz && z > -1.3 + dz && (p.zone !== "cab" || p.k === "alc" && p.g === "body") && !(p.g === "doorL" && p.zone === "cab") && (Math.abs(p.P[a]) < wide || y > sill + 0.03)) || (sill > 0.81 && Math.abs(p.P[a]) > 1 && y > sill - 0.2 && p.zone !== "cab"); if (top !== band > 0) continue; }
         ix.push(p.X[i] + o / 3, p.X[i + 1] + o / 3, p.X[i + 2] + o / 3);
       }
       o += p.P.length;
@@ -238,11 +309,13 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
   const shadowM = new ye({ colorWrite: !1, depthWrite: !1 });
   function dress(c, n, s, look = []) {
     !garage && s === 0 && (s = 1);
-    const u = c.userData, h = u.body, hero = u.hero, car = CARS[n], meta = car.meta, W0 = meta.wheel, lod = s === 2 ? 2 : garage && Ee > 0 ? 0 : 1, own = +n === BASE,
+    Nn0 = garage && s === 0 ? +n : -1;
+    const u = c.userData, h = u.body, hero = u.hero, car = CARS[n], meta = car.meta, W0 = car.f === 2 && look[9] ? { ...meta.wheel, xF: meta.wheel.xF + 0.032, xR: meta.wheel.xR + 0.032 } : meta.wheel, lod = s === 2 ? 2 : garage && Ee > 0 ? 0 : 1, own = +n === BASE,
       L = parts(n, lod, look, s === 0), M = mats({ ...hero, seat: new Bt("#7d1410") }), piv = car.piv, off = meta.off, open = garage && s === 0, race = s > 0;
     // краска в несколько слоёв: глубокий цвет, металлик, толстый лак
     u.paint.color.offsetHSL(u.paint.color.getHSL({}).h < 0.06 ? -0.008 : 0, 0.12, -u.paint.color.getHSL({}).l * (garage ? 0.42 : 0.3));
     garage || (u.paint.clearcoat = Math.min(u.paint.clearcoat, 0.5));
+    garage && u.own?.g && (u.own.g.value = -0.484); // в гараже машина стоит вымытой
     u.paint.metalness = garage ? 0.42 : 0.16;
     u.paint.roughness = garage ? 0.34 : 0.3;
     u.paint.clearcoatRoughness = 0.02;
@@ -272,7 +345,7 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
       h.add(q);
       groups[g] = q;
     }
-    const where = (p) => (p.v === "7" ? "hood" : p.v === "8" ? "hatch" : p.g),
+    const where = (p) => (p.sl ? p.g : p.v === "7" ? "hood" : p.v === "8" ? "hatch" : p.g),
       moving = /^(wheel|cal|steer|ped|lever|nbtn|rim|tyre|brake)/, fixed = L.filter((p) => !moving.test(p.g)), sides = [], hull = [], inner = [];
     const LIT = /^(paint|hoodp|roof|glass|lens|head|stop|turn)$/;
     const build = (list, to, opt = {}) => {
@@ -293,18 +366,28 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
           mesh(geo(ps, { at }), M.turn, dst, !1);
           continue;
         }
-        const m = mesh(geo(ps, { at, color: COL.includes(k), ...opt }), M[k] || M.soft, dst, !/glass|lens|mesh|ambient/.test(k));
+        const gm0 = geo(ps, { at, color: COL.includes(k), ...opt });
+        // дверь и капот стоят от своей петли: лаку нужно место на всей машине, иначе пыль и наклейки ложатся на них иначе
+        if (/^(paint|hoodp|roof)$/.test(k) && at.some((v) => v)) { const a = new Float32Array(gm0.attributes.position.count * 3); for (let i = 0; i < a.length; i++) a[i] = at[i % 3]; gm0.setAttribute("aAt", new De(a, 3)); }
+        const m = mesh(gm0, M[k] || M.soft, dst, !/glass|lens|mesh|ambient/.test(k));
         if (k === "glass" || k === "lens") m.renderOrder = k === "lens" ? 4 : 3;
         if (k === "glass") u.pane = m;
       }
     };
-    const topY = CARS[BASE].piv.steer[1] + 0.225 + off[1], sill = +n === BASE ? 0.80 : 0.905, lidG = new qe();
+    if (open && car.f === 2 && meta.eng && engNo(n)) {
+      const m = engineModel(ENGINES[engNo(n) - 1]), b = new In().setFromObject(m), [ex, ey, ez, mid, room] = meta.eng, k = Math.min((room?.[0] || 0.62) / (b.max.x - b.min.x), (room?.[1] || 0.42) / (b.max.y - b.min.y), (room?.[2] || 0.72) / (b.max.z - b.min.z));
+      m.scale.setScalar(k);
+      m.rotation.y = mid ? Math.PI : 0;
+      m.position.set(ex, ey - b.min.y * k, ez);
+      h.add(m);
+    }
+    const topY = CARS[BASE].piv.steer[1] + 0.225 + off[1], sill = own ? 0.80 : 0.755 + off[1], dzc = off[2], low = own ? 0.72 : 0.57 + off[1], lidG = new qe();
     h.add(lidG);
     if (!race) {
     if(open){
       // Отделяем пояс под стеклом от крыла без изменения исходных буферов.
       for(let j=fixed.length-1;j>=0;j--){
-        const p=fixed[j]; if(p.g!=="body"||p.k!=="paint")continue;
+        const p=fixed[j]; if(p.g!=="body"||p.k!=="paint"||!(+n===10||+n===8))continue;
         const ix=[[],[],[]],a=p.P;
         for(let i=0;i<p.X.length;i+=3){
           const t=[p.X[i],p.X[i+1],p.X[i+2]],mean=k=>t.reduce((r,v)=>r+a[3*v+k],0)/3;
@@ -327,7 +410,7 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
       // в заезде: краска, стёкла и огни отдельно, остальное одной сеткой. Подробный салон только для вида из кабины
       const isIn = (p) => p.zone === "cab" || /^cab/.test(p.g), lit = [];
       for (const p of fixed) (LIT.test(p.k) && !(p.k === "hoodp" && look[7] === 3) && !(p.k === "roof" && M.roof !== u.paint)) ? lit.push(p.k === "hoodp" || p.k === "roof" ? { ...p, k: "paint" } : p) : s === 1 && isIn(p) ? p.g !== "cabm" && inner.push(p) : p.k !== "ambient" && hull.push(p);
-      if (s === 1) { build(lit.filter((p) => p.k !== "paint"), h); const pt = lit.filter((p) => p.k === "paint"); build(pt, h, { band: -1, by: topY, sill }); build(pt, lidG, { band: 1, by: topY, sill }); } else build(lit, h);
+      if (s === 1) { build(lit.filter((p) => p.k !== "paint"), h); const pt = lit.filter((p) => p.k === "paint"); build(pt, h, { band: -1, by: topY, sill, low, dz: dzc }); build(pt, lidG, { band: 1, by: topY, sill, low, dz: dzc }); } else build(lit, h);
     }
     // ---------- свет: настоящие места фар из самой модели
     const box = (k, side) => {
@@ -374,7 +457,7 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
       spin.add(side);
       w.h.add(spin, stay);
       w.w = spin;
-      w.z = Math.sign(w.z) * W0.wb;
+      w.z = W0.zs && w.z < 0 ? W0.zs[w.z < -1.8 ? 1 : 0] : Math.sign(w.z) * W0.wb;
       w.h.position.set(w.s * W0["x" + e], W0.r, w.z);
     }
     // ---------- педали, рычаг и кнопка нитро на своих осях
@@ -453,13 +536,16 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
       const far = new qe();
       h.add(far);
       if (s === 1) {
-        build(inner, cockpit, { band: -1, by: topY, sill });
+        build(inner, cockpit, { band: -1, by: topY, sill, low, dz: dzc });
         far.add(new qt(uber(parts(n, 2, look).filter((p) => (p.zone === "cab" || /^cab/.test(p.g)) && !LIT.test(p.k) && p.k !== "ambient"), M), M.uber));
       }
       const lid = mesh(uber(hull, M), M.uber, h, !1);
       // тень отбрасывает одна упрощённая сетка
       const sh = new qt(geo(parts(n, 2, look).filter((p) => !/^(wheel|cal)/.test(p.g) && p.zone !== "cab" && !INNER.test(p.g))), shadowM);
       sh.castShadow = !0;
+      // в основном проходе эта сетка не видна, поэтому и не рисуем её: видеокарта занята только в проходе теней
+      sh.onBeforeShadow = () => sh.geometry.setDrawRange(0, 1 / 0);
+      sh.onBeforeRender = () => sh.geometry.setDrawRange(0, 0);
       h.add(sh);
       for (const w of u.wheels) { const q = new qt(new Jt(W0.r, W0.r, 0.24, 20).rotateZ(Math.PI / 2), shadowM); q.castShadow = !0; w.h.add(q); }
       cockpit.visible = !1;
@@ -481,10 +567,42 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
     u.heroM = M;
     return c;
   }
+  // одна деталь отдельно, для карточки в магазине: bumper, капот, крыло, диск или целый кузов
+  const TINT = { glass: [0.02, 0.03, 0.035], lens: [0.5, 0.55, 0.6], mesh: [0.01, 0.01, 0.011], rim: [0.32, 0.33, 0.35], tyre: [0.02, 0.02, 0.021] };
+  function part(id, slot, f, look, color) {
+    const lk = [...look]; lk[slot] = f;
+    const P = (r) => CARS.wheels.lods[1].filter((p) => p.g === "rim" + r || p.g === "tyre" + CARS[id].meta.wheel.tyre), W0 = CARS[id].meta.wheel, rim = RIMS[lk[0] | 0] ?? W0.rim;
+    let list;
+    if (slot === 0) list = P(rim);
+    else if (slot === 5) {
+      list = parts(id, 1, lk, 0).filter((p) => p.zone !== "cab" && !INNER.test(p.g));
+      for (const z of [W0.wb, ...(W0.zs || [-W0.wb])]) for (const s of [1, -1]) for (const p of P(rim)) list.push({ ...p, off: [s * W0.xF, W0.r, z], turn: s < 0, sc: W0.r / 0.36 });
+    } else list = parts(id, 1, lk, 0).filter((p) => p.v === String(slot));
+    if (!list.length) return null;
+    // парные детали показываем одной стороной, так их видно крупнее
+    const pair = slot === 9 || slot === 17 || (slot === 14 && list.every((p) => { for (let i = 0; i < p.P.length; i += 3) if (Math.abs(p.P[i]) < 0.2) return !1; return !0; }));
+    const g = geo(list, { color: 1, mix: 1, cut: pair ? 1 : 0 }), c = g.attributes.color.array, paint = new Bt(color), carbon = slot === 7 && f === 3;
+    let o = 0;
+    for (const p of list) {
+      const t = /^(paint|hoodp|roof)$/.test(p.k) ? (carbon ? [0.02, 0.021, 0.024] : [paint.r, paint.g, paint.b]) : TINT[p.k];
+      if (t) for (let i = 0; i < p.P.length; i++) c[o + i] = t[i % 3];
+      o += p.P.length;
+    }
+    if (pair) { // лишние вершины другой стороны убрать, иначе рамка снимка останется широкой
+      const ps = g.attributes.position.array, ix = [], X = g.index.array, mid = slot === 9 ? 0 : -99, P0 = []; for (let i = 0; i < X.length; i += 3) if (ps[X[i] * 3 + 2] > mid) ix.push(X[i], X[i + 1], X[i + 2]);
+      const seen = new Uint8Array(ps.length / 3); for (const i of ix) seen[i] = 1;
+      for (let i = 0; i < seen.length; i++) if (seen[i]) { P0.push(ps[i * 3], ps[i * 3 + 1], ps[i * 3 + 2]); break; }
+      for (let i = 0; i < seen.length; i++) if (!seen[i]) { ps[i * 3] = P0[0]; ps[i * 3 + 1] = P0[1]; ps[i * 3 + 2] = P0[2]; }
+      g.setIndex(ix);
+    }
+    const m = new qt(g, new ye({ vertexColors: !0, roughness: 0.3, metalness: 0.25, side: Ge }));
+    /^(8|14|18)$/.test(slot) && (m.rotation.y = Math.PI);
+    return m;
+  }
   const pivots = (id) => CARS[id]?.piv;
   const want = { doorL: 0, doorR: 0, hood: 0, hatch: 0 };
   function tick(dt) {
-    Ui42.frame();if(en!=="race"||!I?.tour)W("#srv43").hidden=true;
+    Ui42.frame();if(en!=="race"||!I?.tour)W("#srv43").hidden=true,Tune.off();
     const u = Nn?.userData;
     if (en === "menu") {
       const key = (u?.isHero ? 1 : 0) + "" + W("#garage").hidden + Object.values(want) + lights;
@@ -560,6 +678,7 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
     };
   const shut = () => (Object.keys(want).forEach((k) => (want[k] = 0)), (lights = 0));
   let was = null;
-  return { load, pivots, dress, tick, sync, shut, want, ready, has: (id) => id in BIN, set garage(v) { garage = v; } };
+  return { cards: (id) => CARS[id]?.f === 2, part, load, pivots, dress, tick, sync, shut, want, ready, sty, body, meta: (id) => CARS[id]?.meta, has: (id) => id in BIN, set garage(v) { garage = v; } };
 })();
 window.__hero = Hero;
+window.__regarage = () => Gi();

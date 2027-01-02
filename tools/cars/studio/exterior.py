@@ -1,5 +1,4 @@
 from body import *
-from shapely import affinity
 M = Mesh(); BLK, DK = (.006, .006, .007), (.012, .012, .013)
 SN = unit(WALL.n(np.c_[sa, ys(sa)])+TOP.n(np.c_[SP[:, 2], SP[:, 0]])); SN[[0, -1], 0] = 0; SN = unit(SN)
 _ip, _in = interp1d(sa, SP, axis=0), interp1d(sa, SN, axis=0)
