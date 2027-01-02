@@ -172,11 +172,26 @@ def sills(B, reg, o, lowdef):
     for i in range(3): B.blade([onwall(B, S, B.K(zf-ar-.16-i*.06), yb+.06, .0), onwall(B, S, B.K(zf-ar-.13-i*.06), yb+.11, .0)], .05, .006, g='v.17.1', d=(.35, 0, -1))
     B.tube([(x-.030, yp-.004, z) for x, z in ed[1:-1]], .005, 'ambient', (1, .42, .05), 'v.17.2', 6)
 
+def cross(s, l):
+    """линия двери по верху режет всю полку под стеклом: от борта до фонаря. Не дошла до фонаря: полка остаётся балкой поперёк открытой двери"""
+    p = np.array(l.coords); p = p if p[0, 1] > p[-1, 1] else p[::-1]; in_ = s.cplan.buffer(-.02)
+    if any(in_.contains(Point(q)) for q in p): return LineString(p)
+    d = unit(p[-1]-p[-3]); d = unit(d*[.5, 1]); return LineString(np.vstack([p, [p[-1]+d*t for t in np.arange(.02, .5, .02)]]))
+def rim(B, e, dp, g, gd):
+    """уплотнитель открытого проёма: над дверью он едет вместе с дверью"""
+    run = []
+    for p in e+[None]:
+        d = None if p is None else bool(dp is not None and dp.contains(Point(p[2], p[0])))
+        if run and d != run[0]:
+            q = run[1:]+([p] if p is not None else [])
+            if len(q) > 1: B.tube(q, .011, 'soft', DK, gd if run[0] else g, 8, smooth=False)
+            run = []
+        if p is not None: run = run or [d]; run.append(p)
 def top_panels(B, c, sfx, first):
     """верх, фонарь и стёкла одного варианта кузова"""
     s, M = B, B.M; g0 = 'body' if not sfx else 'v.5.'+sfx[1:]; hg = lambda h: g0+'.'+h if sfx else h
     hood = Polygon([tuple(x) for x in curve(c['hood'], .02)]+[tuple(x) for x in curve(c['hoodb'], .02)]+[(c['hoodb'][-1][0], -.1), (c['hood'][0][0], -.1)]).buffer(0); cowl = Polygon([(c['hoodb'][-1][0], -.1)]+[tuple(x) for x in curve(c['hoodb'], .02)][::-1]+[tuple(x) for x in c['cowl']]+[(c['cowl'][-1][0], -.1)]).buffer(0).difference(s.cplan)
-    tb = [s.cl(l, wall=False) for l in c.get('topcuts', [])]; td = [(s.cl(a, wall=False), s.cl(b, wall=False)) for a, b in c['doort']]; tdp = [Polygon([*a.coords, *list(b.coords)[::-1]]).buffer(0) for a, b in td]; trunk = Polygon([(c['trunk'][0][0], -.1)]+[tuple(x) for x in curve(c['trunk'], .02)]+[(c['trunk'][-1][0], -.1)]).buffer(0) if c.get('trunk') else Polygon(); tops = []
+    tb = [s.cl(l, wall=False) for l in c.get('topcuts', [])]; td = [(cross(s, s.cl(a, wall=False)), cross(s, s.cl(b, wall=False))) for a, b in c['doort']]; tdp = [Polygon([*a.coords, *list(b.coords)[::-1]]).buffer(0) for a, b in td]; trunk = Polygon([(c['trunk'][0][0], -.1)]+[tuple(x) for x in curve(c['trunk'], .02)]+[(c['trunk'][-1][0], -.1)]).buffer(0) if c.get('trunk') else Polygon(); tops = []
     for o in c.get('topen', [])+[q for q in c.get('lamp', []) if q.get('on') == 't']: o['pg'] = sm(o['p'], o.get('r', .008)); tops.append(o['pg'])
     bed = Polygon([(z, x) for z, x in c['bed']]).buffer(0) if c.get('bed') else None
     if bed: tops.append(bed)
@@ -185,15 +200,15 @@ def top_panels(B, c, sfx, first):
     for p in polys(tp.difference(unary_union([l.buffer(G) for l in ls]))):
         q = p.representative_point(); g, k = g0, 'paint'
         if cowl.contains(q): k = 'soft'
-        elif tdp and tdp[0].contains(q): g = hg('doorL')
+        elif tdp and p.intersection(tdp[0]).area > .5*p.area: g = hg('doorL')
         elif trunk.contains(q): g = hg('hatch')
-        panel(M, s.TOP, p, k, g, .034, s.LT, extra=s.ext, depth=.016, back='soft' if 'hatch' in g else False, col=(1, 1, 1) if k != 'soft' else (.016, .016, .018))
+        panel(M, s.TOP, p, k, g, .034, s.LT, extra=s.ext, depth=.016, back='soft' if 'hatch' in g or 'door' in g else False, col=(1, 1, 1) if k != 'soft' else (.016, .016, .018))
     n0 = len(M.parts); s.seal(s.TOP, ls, tp.buffer(-.001).intersection(sbox(-4, 0, 4, 2)))
     SC = s.SC; m = SC/2; u = lambda p: [(z, k*m) for z, k in p]; cd = s.cd; mir = lambda b: b.union(affinity.scale(b, 1, -1, origin=(0, SC))).buffer(1e-4); glass = [(Polygon(u(c['ws'])).buffer(0), 'glass', g0)]+[(sm(u(p), .008), 'glass', hg('doorL') if i == 0 else g0) for i, p in enumerate(c['dlo'])]+([(Polygon(u(c['rw'])).buffer(0), 'glass', hg('hatch') if c.get('rwg') else g0)] if c.get('rw') else [])
     roof = Polygon(u(c['roof'])).buffer(0) if c.get('roof') else Polygon(); inner = sbox(-4, 0, 4, SC); cut = Polygon(u(c['cutc'])).buffer(0) if c.get('cutc') else None # cutc: чего нет (кабриолет, кузов пикапа)
     if cut is not None: cd = cd.difference(cut)
     if c.get('frame'): # кабриолет: остаётся рамка лобового стекла, проём с уплотнителем
-        cd = cd.intersection(glass[0][0].buffer(c['frame'])); e = s.CXZ; e = e[e[:, 2] < c.get('rimz', .9)][::-1]; e = np.vstack([e[::6], e[-1:], [[0, float(s.T(e[-1, 2], 0)), e[-1, 2]]]]) if len(e) else e; B.tube([p+[0, .002, 0] for p in e], .011, 'soft', DK, g0, 8, smooth=False)
+        cd = cd.intersection(glass[0][0].buffer(c['frame'])); e = s.CXZ; e = e[e[:, 2] < c.get('rimz', .9)][::-1]; e = np.vstack([e[::6], e[-1:], [[0, float(s.T(e[-1, 2], 0)), e[-1, 2]]]]) if len(e) else e; rim(B, [p+[0, .002, 0] for p in e], tdp[0] if tdp else None, g0, hg('doorL'))
     for pg, k, g in glass: panel(M, s.CAN, pg.intersection(cd), k, g, .05, s.LC, lift=-.0025, depth=.006, bevel=.001)
     if c.get('roof'): panel(M, s.CAN, roof.intersection(cd), c.get('roofk', 'roof'), g0, .04, s.LC, extra=s.exc, lift=-.0003, depth=.012, bevel=.0012)
     blk = Polygon(u(c['pill'])).buffer(0).intersection(cd).difference(unary_union([p.buffer(G) for p, _, _ in glass])) if c.get('pill') else Polygon(); fr = cd.difference(unary_union([p.buffer(G*1.3) for p, _, _ in glass]+([roof.buffer(G)] if c.get('roof') else [])))

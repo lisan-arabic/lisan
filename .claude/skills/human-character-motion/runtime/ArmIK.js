@@ -34,7 +34,7 @@ function ArmIK(T, R) {
   }
   function leg(P, s, ankle, fq, pole) {
     const c = S[s]; P.place(c.h1); const a = P.p[c.h1], miss = R.bend(a, c.TL, c.SL, ankle, pole, mid, end);
-    d1.copy(mid).sub(a).normalize(); d2.copy(end).sub(mid).normalize(); n1.crossVectors(d2, d1).normalize();
+    d1.copy(mid).sub(a).normalize(); d2.copy(end).sub(mid).normalize(); n1.crossVectors(d1, d2).normalize(); // ось колена влево (+x), как в позе покоя: обратный знак закручивал ногу на 180°
     R.between(c.td, c.ln, d1, n1, Q1); P.set(c.h1, Q1); P.q[c.h2].copy(Q1); P.p[c.h2].copy(R.off[c.h2]).applyQuaternion(Q1).add(a);
     R.between(c.sd, c.ln, d2, n1, Q1); for (const k of [c.k1, c.k2]) P.q[k].copy(Q1); P.p[c.k1].copy(mid); P.p[c.k2].copy(R.off[c.k2]).applyQuaternion(Q1).add(mid);
     P.p[c.ft].copy(end); P.q[c.ft].copy(fq); P.q[c.toe].copy(fq); P.p[c.toe].copy(R.off[c.toe]).applyQuaternion(fq).add(end);

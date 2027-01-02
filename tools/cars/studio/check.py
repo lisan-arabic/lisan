@@ -94,5 +94,8 @@ def check(nm, lods=(0, 1)):
                                 c, q = np.cos(np.radians(an)), np.sin(np.radians(an)); dx, dz = P[:, 0]-x-wide, P[:, 2]-z0; lx, lz = dx*c-dz*q, dx*q+dz*c; r = np.hypot(lz, P[:, 1]-W['r']-up); k = (np.abs(lx) < w/2-.006) & (r < W['r']-.006)
                                 if k.any() and s != 9 and not (wide == 0 and False): bad.append(('задевает колесо', st, f'{s}.{n}', an, up, wide, int(k.sum()), np.round(P[k].mean(0), 2).tolist()))
                 if s in (6, 17, 18, 14) and P[:, 1].min() < .05: bad.append(('ниже дороги', f'{s}.{n}', float(P[:, 1].min())))
+    import door # открытая дверь: в проёме пусто, у всех кузовов, подробностей и с обеих сторон
+    for st in sorted({a for i in door.load(nm, 0)[1] for a in (i['on'] or ([int(i['g'].split('.')[2])] if i['g'][:4] == 'v.5.' else [0]))}):
+        for l in (0, 1, 2): f = door.bar(nm, l, st); bad += [('вдоль подоконника', st, l, f)] if f[0] > .4 else []; bad += [('балка в проёме двери', st, l, d, b, L[0]) for d, n, b, L in door.check(nm, l, st) if b > 60]
     print(f'  {nm}: замечаний {len(bad)}, {time.time()-t0:.0f} с'); [print('   ', b) for b in bad[:14]]; return bad
 if __name__ == '__main__': sys.exit(1 if any([check(n) for n in sys.argv[1:]]) else 0)

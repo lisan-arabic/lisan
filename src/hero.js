@@ -349,12 +349,6 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
     const split = race && s === 1 && !!ne?.big && !!piv.doorL;
     const where = (p) => (p.sl ? p.g : p.v === "7" ? "hood" : p.v === "8" ? "hatch" : p.g),
       moving = /^(wheel|cal|steer|ped|lever|nbtn|rim|tyre|brake)/, fixed = L.filter((p) => !moving.test(p.g)), sides = [], hull = [], inner = [];
-    // у этой модели к дверям прилип край капота: вернуть кузову
-    if (+n === 11 && (open || split)) for (let j = fixed.length - 1; j >= 0; j--) {
-      const p = fixed[j], a = p.P, X = [[], []]; if (!/^door/.test(where(p))) continue;
-      for (let i = 0; i < p.X.length; i += 3) { const m = (k) => (a[3 * p.X[i] + k] + a[3 * p.X[i + 1] + k] + a[3 * p.X[i + 2] + k]) / 3, x = Math.abs(m(0)), y = m(1), z = m(2); X[z > 0.985 && !(x > 0.5 && x < 0.76 && y > 0.76 && z < 1.12) ? 1 : 0].push(p.X[i], p.X[i + 1], p.X[i + 2]); }
-      if (X[1].length) fixed.splice(j, 1, ...[{ ...p, X: X[0] }, { ...p, X: X[1], g: "body", v: "0" }].filter((q) => q.X.length));
-    }
     // петля по переднему краю двери
     let doorAt = piv.doorL;
     if (split) { let z = -9; for (const p of fixed) if (p.k === "paint" && where(p) === "doorL") for (const i of p.X) z = Math.max(z, p.P[i * 3 + 2]); z - doorAt[2] > 0.12 && (doorAt = [doorAt[0], doorAt[1], z - 0.03]); const q = new qe(); q.position.set(...doorAt); h.add(q); groups.doorL = q; }
@@ -395,20 +389,6 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
     const topY = CARS[BASE].piv.steer[1] + 0.225 + off[1], sill = own ? 0.80 : 0.755 + off[1], dzc = off[2], low = own ? 0.72 : 0.57 + off[1], lidG = new qe();
     h.add(lidG);
     if (!race) {
-    if(open){
-      // Отделяем пояс под стеклом от крыла без изменения исходных буферов.
-      for(let j=fixed.length-1;j>=0;j--){
-        const p=fixed[j]; if(p.g!=="body"||p.k!=="paint"||!(+n===10||+n===8))continue;
-        const ix=[[],[],[]],a=p.P;
-        for(let i=0;i<p.X.length;i+=3){
-          const t=[p.X[i],p.X[i+1],p.X[i+2]],mean=k=>t.reduce((r,v)=>r+a[3*v+k],0)/3;
-          const x=mean(0),y=mean(1),z=mean(2),b=+n===10;
-          const strip=Math.abs(x)>(b?.686:.74)&&y>(b?.70:.81)&&y<(b?.84:.95)&&z>(b?-.419:-.445)&&z<(b?.795:.825);
-          ix[strip?(x>0?1:2):0].push(...t)
-        }
-        fixed.splice(j,1,...ix.map((X,k)=>({...p,X,g:["body","doorL","doorR"][k]})).filter(p=>p.X.length));
-      }
-    }
     build(fixed,h);
     }
     else {
