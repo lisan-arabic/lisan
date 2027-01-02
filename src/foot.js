@@ -69,6 +69,8 @@ const Foot = (() => {
     const duck = Math.sin(Math.PI * (W1 ? Lt((t - 1.2) / 1.4, 0, 1) : Lt((t - 1.4) / 1.25, 0, 1))) ** (W1 ? 0.9 : 1.3) * (W1 ? 1.4 : g.seat.y - g.gy < 0.36 ? 1.2 : 1), reach = Math.sin(Math.PI * Lt(t / 1.1, 0, 1));
     for (const b of [2, 3, 4, 5]) pose.turn(b, duck * 0.165 + reach * 0.02, 0, duck * 0.07);
     pose.turn(8, duck * 0.10 - 0.02, 0, duck * 0.06); pose.turn(9, duck * 0.12, duck * -0.1, duck * 0.04);
+    // руки идут вперёд, к рулю и порогу, а не висят за спиной
+    for (const k of ["L", "R"]) { const a = (1 - arms) * duck; pose.turn(ix["upperarm01." + k], -a * (k === "R" || W1 ? 1.15 : 0.6), 0, a * (k === "L" ? (W1 ? 0.12 : -0.1) : -0.12)); pose.turn(ix["lowerarm01." + k], -a * (k === "R" || W1 ? 0.5 : 0.15), 0, 0); }
     pose.r[0] = px + duck * 0.02; pose.r[1] = py; pose.r[2] = pz - duck * 0.05;
     pose.fk().to(HP);
     // стопы: два шага к проёму, правая внутрь, левая внутрь
@@ -165,13 +167,15 @@ const Foot = (() => {
 
   // ---------- камера за спиной
   const cp = new D(), ct = new D();
+  // камера не влезает в свою машину: проходит над крышей
+  const over = (x, z) => { const [w, f, b] = Solid.shell(F), s = Math.sin(F.yaw), c = Math.cos(F.yaw), X = x - F.x, Z = z - F.z, l = X * s + Z * c; return G && Math.abs(X * c - Z * s) < w + 0.5 && l < f + 0.5 && l > -b - 0.5 ? F.y + G.hi.y + G.u.pilot.position.y + 1.05 : -1e9; };
   function cam(dt) {
     if (S.st === "car" && S.cam <= 0) return !1;
     if (S.st === "car") { S.cam = 0; return !1; }
     const first = !S.cam; S.cam = 1; S.idle += dt;
     if (S.st === "walk" && S.idle > 1.4 && man.vf > 0.5) S.cy = ang(S.cy + ang(man.yaw - S.cy) * (1 - Math.exp(-dt * 0.9)));
     const tall = zl() < 0.8, rideNow = S.st === "in" || S.st === "out", far = (rideNow ? 4.2 : 2.9 + man.vf * 0.17) * (tall ? 1.3 : 1), h = 1.42, fx = man.x, fz = man.z, R0 = Solid.sight(ne, fx, fz, S.cy, far + 0.4), d = Math.min(far, Math.max(1.1, R0 - 0.3)), c = Math.cos(S.cp), k = 1 - Math.exp(-dt * (rideNow ? 5 : 14));
-    const off = rideNow ? 0 : 0.28, X = fx - Math.sin(S.cy) * d * c - Math.cos(S.cy) * off, Z = fz - Math.cos(S.cy) * d * c + Math.sin(S.cy) * off, Y = Math.max(man.y + h + Math.sin(S.cp) * d, ne.h(X, Z, man.y + 2) + 0.35);
+    const off = rideNow ? 0 : 0.28, X = fx - Math.sin(S.cy) * d * c - Math.cos(S.cy) * off, Z = fz - Math.cos(S.cy) * d * c + Math.sin(S.cy) * off, Y = Math.max(man.y + h + Math.sin(S.cp) * d, ne.h(X, Z, man.y + 2) + 0.35, over(X, Z));
     if (first) { cp.copy(Xt.position); ct.set(fx, man.y + h, fz); }
     const kk = first ? 0 : S.blend > 0 ? 1 - Math.exp(-dt * 4) : k; S.blend = Math.max(0, (S.blend || 0) - dt);
     cp.x += (X - cp.x) * kk; cp.y += (Y - cp.y) * kk; cp.z += (Z - cp.z) * kk; ct.x += (fx - Math.cos(S.cy) * off - ct.x) * Math.max(k, kk); ct.y += (man.y + h - ct.y) * k; ct.z += (fz + Math.sin(S.cy) * off - ct.z) * Math.max(k, kk);
