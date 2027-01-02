@@ -212,7 +212,7 @@ def finish(B, c, o):
     """c: раскрой. o: места крепления (колёса, стыки, выхлоп). c['styles'] варианты кузова {номер: изменения}"""
     s, M = B, B.M; o.setdefault('ar', .41); sty = c.get('styles') or {0: {}}; multi = len(sty) > 1; s.meta_styles = sorted(sty)
     for i, n in enumerate(sorted(sty)):
-        d = {**c, **sty[n]}; s.canopy(d['can'], d.get('edge', .035), d.get('bulge', .018)); s.prep(); sfx = f':{n}' if multi else ''
+        d = {**c, **sty[n]}; s.canopy(d['can'], d.get('edge', .060), d.get('bulge', .026)); s.prep(); sfx = f':{n}' if multi else ''
         if i == 0: walls(B, c, o)
         top_panels(B, d, sfx, i == 0)
         if i == 0: hoods(B, s.hoodpg, o, None); s.hoodpg0 = s.hoodpg
