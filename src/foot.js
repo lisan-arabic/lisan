@@ -42,9 +42,9 @@ const Foot = (() => {
     let x = -9; d.g.traverse((q) => { const a = q.geometry?.attributes.position; if (!a) return; for (let i = 0; i < a.count; i++) { const Y = a.getY(i) + piv.y, Z = a.getZ(i) + piv.z; if (Math.abs(Y - h.y) < 0.07 && Math.abs(Z - h.z) < 0.1) x = Math.max(x, a.getX(i) + piv.x); } });
     h.x = x > 0 ? x : hi.x - 0.03;
     F.mesh.updateMatrixWorld(!0);
-    const inv = u.pilot.matrixWorld.clone().invert(), w = P3(hi.x + 0.5, 0, h.z).applyMatrix4(u.pilot.matrixWorld), gy = P3(w.x, ne.h(w.x, w.z, F.y + 1), w.z).applyMatrix4(inv).y, C = u.man.C.P;
-    return { u, lo, hi, piv, h, gy, seat: C.p[0].clone(), fL: C.p[R().ix["foot.L"]].clone(), fR: C.p[R().ix["foot.R"]].clone(), qL: C.q[R().ix["foot.L"]].clone(), qR: C.q[R().ix["foot.R"]].clone(),
-      O: [h.x + 0.44, h.z - 0.26, -1.12], E: [hi.x + 0.21, C.p[0].z + 0.2, -0.32], inn: P3(lo.x - 0.005, lo.y + (hi.y - lo.y) * 0.72, lo.z + (hi.z - lo.z) * 0.4) };
+    const inv = u.pilot.matrixWorld.clone().invert(), w = P3(hi.x + 0.5, 0, h.z).applyMatrix4(u.pilot.matrixWorld), gy = P3(w.x, ne.h(w.x, w.z, F.y + 1), w.z).applyMatrix4(inv).y, C = u.man.C.P, wing = (d.swing.x || 0) > 0.5;
+    return { wing, u, lo, hi, piv, h, gy, seat: C.p[0].clone(), fL: C.p[R().ix["foot.L"]].clone(), fR: C.p[R().ix["foot.R"]].clone(), qL: C.q[R().ix["foot.L"]].clone(), qR: C.q[R().ix["foot.R"]].clone(),
+      O: [h.x + 0.44, h.z - 0.26, -1.12], E: wing ? [hi.x + 0.46, C.p[0].z - 0.02, -0.5] : [hi.x + 0.21, Math.min(C.p[0].z + 0.2, piv.z - (piv.z - lo.z) * 0.5 - 0.2), -0.32], inn: P3(lo.x - 0.005, lo.y + (hi.y - lo.y) * 0.72, lo.z + (hi.z - lo.z) * 0.4) };
   }
   const R = () => Human.R, eu = new ze();
   const doorQ = (a) => { const s = G.u.door.swing; eu.rotation.set((s.x || 0) * a, (s.y || 0) * a, (s.z || 0) * a); return eu.quaternion; };
@@ -60,14 +60,14 @@ const Foot = (() => {
     const g = G, r = R(), ix = r.ix, C = g.u.man.C.P;
     C.q.length && seat.from(C).local();
     pose.begin().add("idle", S.tm / Human.clips.idle.T, 1).end();
-    const go1 = at(t, 0.72, 1.42), sit = at(t, 1.52, 2.42), low = at(t, 1.62, 2.45), yaw = Wt(Wt(g.O[2], g.E[2], go1), 0, at(t, 1.6, 2.35)), stand = g.gy + pose.r[1];
-    const px = Wt(Wt(g.O[0], g.E[0], go1), g.seat.x, sit), pz = Wt(Wt(g.O[1], g.E[1], go1), g.seat.z, at(t, 1.5, 2.35)), climb = Math.max(0, g.seat.y - stand), py = Wt(stand, g.seat.y, climb > 0.05 ? at(t, 1.45, 2.2) : low) + 0.03 * Math.sin(Math.PI * at(t, 1.5, 2.3));
+    const go1 = at(t, 0.72, 1.42), W1 = g.wing, sit = at(t, 1.62, 2.52), low = at(t, 1.34, 2.12), yaw = Wt(Wt(g.O[2], g.E[2], go1), 0, at(t, 1.6, 2.35)), stand = g.gy + pose.r[1];
+    const px = Wt(Wt(g.O[0], g.E[0], go1), g.seat.x, sit), pz = Wt(Wt(g.O[1], g.E[1], go1), g.seat.z, at(t, 1.5, 2.35)), climb = Math.max(0, g.seat.y - stand), py = Wt(stand, g.seat.y, climb > 0.05 ? at(t, 1.46, 2.1) : low) + 0.03 * Math.sin(Math.PI * at(t, 1.5, 2.3));
     // стоячая поза повёрнута к машине, сидячая берётся у водителя
     const q0 = new wn(pose.l[0], pose.l[1], pose.l[2], pose.l[3]).premultiply(yawQ(yaw)); q0.toArray(pose.l, 0);
-    const legs = at(t, 1.55, 2.4), body = at(t, 1.9, 2.6), arms = at(t, 2.1, 2.9);
+    const legs = at(t, 1.55, 2.4), body = at(t, 1.9, 2.6), arms = at(t, 1.75, 2.7);
     pose.mix(seat, (i) => { const n = r.B[i].name; return /leg|foot|toe|root/.test(n) ? legs : /spine|neck|head/.test(n) ? body : arms; });
-    const duck = Math.sin(Math.PI * Lt((t - 1.4) / 1.25, 0, 1)) ** 1.3, reach = Math.sin(Math.PI * Lt(t / 1.1, 0, 1));
-    for (const b of [2, 3, 4, 5]) pose.turn(b, duck * 0.15 + reach * 0.02, 0, duck * 0.055);
+    const duck = Math.sin(Math.PI * (W1 ? Lt((t - 1.2) / 1.4, 0, 1) : Lt((t - 1.4) / 1.25, 0, 1))) ** (W1 ? 0.9 : 1.3) * (W1 ? 1.25 : 1), reach = Math.sin(Math.PI * Lt(t / 1.1, 0, 1));
+    for (const b of [2, 3, 4, 5]) pose.turn(b, duck * 0.165 + reach * 0.02, 0, duck * 0.07);
     pose.turn(8, duck * 0.10 - 0.02, 0, duck * 0.06); pose.turn(9, duck * 0.12, duck * -0.1, duck * 0.04);
     pose.r[0] = px + duck * 0.02; pose.r[1] = py; pose.r[2] = pz - duck * 0.05;
     pose.fk().to(HP);
@@ -75,17 +75,19 @@ const Foot = (() => {
     const plant = (c, side, lat) => { const y = c[2]; return P3(c[0] + Math.cos(y) * lat * side, g.gy + 0.073, c[1] - Math.sin(y) * lat * side + 0.02); }, sill = Math.max(g.lo.y + 0.03, g.fL.y - 0.02);
     const foot = (side, a0, a1, b0, b1, end, qe1) => {
       const A = plant(g.O, side, 0.1), B = plant(g.E, side, 0.095), u1 = at(t, a0, a1), u2 = at(t, b0, b1), p = A.lerp(B, u1); p.y += Math.sin(Math.PI * u1) * 0.07;
+      // высокая машина: левая нога сначала на подножку
+      if (side > 0 && climb > 0.3) { const v = at(t, 1.16, 1.5); B.set(g.hi.x - 0.02, Math.min(g.lo.y - 0.2, g.gy + 0.6) + 0.073, B.z - 0.04); p.lerp(B, v); p.y += Math.sin(Math.PI * v) * 0.1; }
       if (u2 > 0) { const m = P3((g.lo.x + g.hi.x) / 2 + 0.04, sill + 0.17, Wt(B.z, end.z, 0.45)), k = 1 - u2; p.set(k * k * p.x + 2 * k * u2 * m.x + u2 * u2 * end.x, 0, k * k * p.z + 2 * k * u2 * m.z + u2 * u2 * end.z); p.y = k * k * k * B.y + 3 * k * k * u2 * (m.y + 0.08) + 3 * k * u2 * u2 * (m.y + 0.02) + u2 * u2 * u2 * end.y; }
       const q = yawQ(Wt(g.O[2], g.E[2], u1) + side * 0.12).multiply(new wn().setFromAxisAngle(P3(1, 0, 0), Math.sin(Math.PI * u2) * 0.35)); q.slerp(qe1, smooth(u2 * 1.3 - 0.3)); return [p, q];
     };
-    const [pR, qR] = foot(-1, 1.02, 1.4, 1.5, 2.1, g.fR, g.qR), [pL, qL] = foot(1, 0.74, 1.1, 2.0, 2.6, g.fL, g.qL), f = yawQ(Wt(yaw, 0, legs));
+    const [pR, qR] = foot(-1, 1.02, 1.4, 1.5, 2.1, g.fR, g.qR), [pL, qL] = foot(1, 0.74, 1.1, climb > 0.3 ? 2.12 : 2.0, climb > 0.3 ? 2.66 : 2.6, g.fL, g.qL), f = yawQ(Wt(yaw, 0, legs));
     IK.leg(HP, "R", pR, qR, P3(-0.18, 0.12 + legs * 0.9, 1 - legs * 0.9).applyQuaternion(f)); IK.leg(HP, "L", pL, qL, P3(0.18, 0.12 + legs * 0.9, 1 - legs * 0.9).applyQuaternion(f));
     // левая рука: ручка снаружи, потом ручка изнутри
     const a = doorA(t), w1 = at(t, 0.02, 0.36) * (1 - at(t, 0.9, 1.15)), w2 = at(t, 2.25, 2.55) * (1 - at(t, 3.0, 3.3));
     if (w1 > 0.001 || w2 > 0.001) {
       const out = w1 > w2, dq = doorQ(a).clone(), H = r.hands.L, fw = (out ? P3(-0.25, 0.18, 0.95) : P3(0.45, 0.05, 0.9)).normalize().applyQuaternion(dq), pn = (out ? P3(-0.9, -0.3, -0.2) : P3(0.9, -0.2, -0.4)).applyQuaternion(dq); pn.addScaledVector(fw, -pn.dot(fw)).normalize();
-      const hq = r.between(H._f, H._p, fw, pn, new wn()), tip = onDoor(out ? g.h : g.inn, a), wrist = tip.clone().addScaledVector(fw, -0.115).addScaledVector(pn, -0.032), W1 = ix["wrist.L"], w = out ? w1 : w2;
-      wrist.lerpVectors(HP.p[W1], wrist, w); hq.slerpQuaternions(HP.q[W1], hq, w);
+      const hq = r.between(H._f, H._p, fw, pn, new wn()), tip = onDoor(out ? g.h : g.inn, a), wrist = tip.clone().addScaledVector(fw, -0.115).addScaledVector(pn, -0.032), WR = ix["wrist.L"], w = out ? w1 : w2;
+      wrist.lerpVectors(HP.p[WR], wrist, w); hq.slerpQuaternions(HP.q[WR], hq, w);
       IK.arm(HP, "L", wrist, hq, P3(0.5, -1, -0.35).applyQuaternion(f));
       FG.apply(HP, "L", FG.mix(FG.OPEN, [[20, 22, 20, 0], [38, 48, 30, 0], [40, 50, 30, 0], [42, 50, 30, 0], [44, 50, 30, 0]], w));
     }
@@ -168,7 +170,7 @@ const Foot = (() => {
     if (S.st === "car") { S.cam = 0; return !1; }
     const first = !S.cam; S.cam = 1; S.idle += dt;
     if (S.st === "walk" && S.idle > 1.4 && man.vf > 0.5) S.cy = ang(S.cy + ang(man.yaw - S.cy) * (1 - Math.exp(-dt * 0.9)));
-    const tall = zl() < 0.8, rideNow = S.st === "in" || S.st === "out", far = (rideNow ? 4.6 : 3.3 + man.vf * 0.16) * (tall ? 1.3 : 1), h = 1.42, fx = man.x, fz = man.z, R0 = Solid.sight(ne, fx, fz, S.cy, far + 0.4), d = Math.min(far, Math.max(1.1, R0 - 0.3)), c = Math.cos(S.cp), k = 1 - Math.exp(-dt * (rideNow ? 5 : 14));
+    const tall = zl() < 0.8, rideNow = S.st === "in" || S.st === "out", far = (rideNow ? 4.2 : 2.9 + man.vf * 0.17) * (tall ? 1.3 : 1), h = 1.42, fx = man.x, fz = man.z, R0 = Solid.sight(ne, fx, fz, S.cy, far + 0.4), d = Math.min(far, Math.max(1.1, R0 - 0.3)), c = Math.cos(S.cp), k = 1 - Math.exp(-dt * (rideNow ? 5 : 14));
     const off = rideNow ? 0 : 0.28, X = fx - Math.sin(S.cy) * d * c - Math.cos(S.cy) * off, Z = fz - Math.cos(S.cy) * d * c + Math.sin(S.cy) * off, Y = Math.max(man.y + h + Math.sin(S.cp) * d, ne.h(X, Z, man.y + 2) + 0.35);
     if (first) { cp.copy(Xt.position); ct.set(fx, man.y + h, fz); }
     const kk = first ? 0 : S.blend > 0 ? 1 - Math.exp(-dt * 4) : k; S.blend = Math.max(0, (S.blend || 0) - dt);
@@ -213,7 +215,7 @@ const Foot = (() => {
     if (inside) {
       mesh.parent !== u.pilot && u.pilot.add(mesh); u.pilot.visible = !0;
       if (S.st === "car") pose.from(m.C.P); else { S.tm += dt; u.pilot.updateWorldMatrix(!0, !1); ride(Lt(S.t, 0, SEC), dt); }
-      pose.write(crowd.a, 0); crowd.put("civil", 0, 0, 0, 0, 0, 0, 1);
+      pose.write(crowd.a, 0); crowd.put("civil", 0, 0, 0, 0, 0, 0, 1, 1);
     } else { mesh.parent !== ne.group && ne.group.add(mesh); body(dt); pose.write(crowd.a, 0); crowd.put("civil", 0, 0, man.x, man.y, man.z, man.yaw, 1); }
     crowd.end();
   }

@@ -347,9 +347,17 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
     }
     // «Большой край»: у своей машины левая дверь на петле, водитель садится и выходит (src/foot.js)
     const split = race && s === 1 && !!ne?.big && !!piv.doorL;
-    if (split) { const q = new qe(); q.position.set(...piv.doorL); h.add(q); groups.doorL = q; }
     const where = (p) => (p.sl ? p.g : p.v === "7" ? "hood" : p.v === "8" ? "hatch" : p.g),
       moving = /^(wheel|cal|steer|ped|lever|nbtn|rim|tyre|brake)/, fixed = L.filter((p) => !moving.test(p.g)), sides = [], hull = [], inner = [];
+    // у этой модели к дверям прилип край капота: вернуть кузову
+    if (+n === 11 && (open || split)) for (let j = fixed.length - 1; j >= 0; j--) {
+      const p = fixed[j], a = p.P, X = [[], []]; if (!/^door/.test(where(p))) continue;
+      for (let i = 0; i < p.X.length; i += 3) { const m = (k) => (a[3 * p.X[i] + k] + a[3 * p.X[i + 1] + k] + a[3 * p.X[i + 2] + k]) / 3, x = Math.abs(m(0)), y = m(1), z = m(2); X[z > 0.985 && !(x > 0.5 && x < 0.76 && y > 0.76 && z < 1.12) ? 1 : 0].push(p.X[i], p.X[i + 1], p.X[i + 2]); }
+      if (X[1].length) fixed.splice(j, 1, ...[{ ...p, X: X[0] }, { ...p, X: X[1], g: "body", v: "0" }].filter((q) => q.X.length));
+    }
+    // петля по переднему краю двери
+    let doorAt = piv.doorL;
+    if (split) { let z = -9; for (const p of fixed) if (p.k === "paint" && where(p) === "doorL") for (const i of p.X) z = Math.max(z, p.P[i * 3 + 2]); z - doorAt[2] > 0.12 && (doorAt = [doorAt[0], doorAt[1], z - 0.03]); const q = new qe(); q.position.set(...doorAt); h.add(q); groups.doorL = q; }
     const LIT = /^(paint|hoodp|roof|glass|lens|head|stop|turn)$/;
     const build = (list, to, opt = {}) => {
       const by = new Map();
@@ -358,7 +366,7 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
         (by.get(key) || by.set(key, []).get(key)).push(p);
       }
       for (const [key, ps] of by) {
-        const [g, k] = key.split("|"), at = g === "body" ? [0, 0, 0] : piv[g], dst = g === "body" ? to : groups[g];
+        const [g, k] = key.split("|"), at = g === "body" ? [0, 0, 0] : g === "doorL" ? doorAt : piv[g], dst = g === "body" ? to : groups[g];
         if (k === "plate") continue;
         if (k === "turn") {
           for (const side of [1, -1]) {
@@ -409,13 +417,13 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
       for (const p of fixed) split && where(p) === "doorL" ? 0 : (LIT.test(p.k) && !(p.k === "hoodp" && look[7] === 3) && !(p.k === "roof" && M.roof !== u.paint)) ? lit.push(p.k === "hoodp" || p.k === "roof" ? { ...p, k: "paint" } : p) : s === 1 && isIn(p) ? p.g !== "cabm" && inner.push(p) : p.k !== "ambient" && hull.push(p);
       if (s === 1) { build(lit.filter((p) => p.k !== "paint"), h); const pt = lit.filter((p) => p.k === "paint"); build(pt, h, { band: -1, by: topY, sill, low, dz: dzc }); build(pt, lidG, { band: 1, by: topY, sill, low, dz: dzc }); } else build(lit, h);
       if (dl.length) {
-        const q = groups.doorL, at = piv.doorL, seen = new Set(q.children), pane = u.pane, paint = (p) => (/^(hoodp|roof)$/.test(p.k) ? { ...p, k: "paint" } : p), isLit = (p) => LIT.test(p.k), top = [];
+        const q = groups.doorL, at = doorAt, seen = new Set(q.children), pane = u.pane, paint = (p) => (/^(hoodp|roof)$/.test(p.k) ? { ...p, k: "paint" } : p), isLit = (p) => LIT.test(p.k), top = [];
         const fresh = (to) => { for (const o of q.children) seen.has(o) || (seen.add(o), to?.push(o)); }, out = dl.filter((p) => !isLit(p) && !isIn(p)), inn = dl.filter((p) => !isLit(p) && isIn(p));
         build(dl.filter((p) => isLit(p) && p.k !== "paint"), h); fresh(top);
         const pt = dl.filter((p) => p.k === "paint").map(paint); build(pt, h, { band: -1, by: topY, sill, low, dz: dzc }); fresh(); build(pt, h, { band: 1, by: topY, sill, low, dz: dzc }); fresh(top);
         out.length && top.push(mesh(uber(out, M, { at }), M.uber, q, !1));
         const panel = inn.length ? mesh(uber(inn, M, { at }), M.uber, q, !1) : null; panel && (panel.visible = !1);
-        const b = new In(), v = new D(); for (const p of dl) if (p.k === "paint") for (let i = 0; i < p.P.length; i += 3) b.expandByPoint(v.set(p.P[i], p.P[i + 1], p.P[i + 2]));
+        const b = new In(), v = new D(); for (const p of dl) if (p.k === "paint") for (let j = 0; j < p.X.length; j++) { const i = p.X[j] * 3; b.expandByPoint(v.set(p.P[i], p.P[i + 1], p.P[i + 2])); }
         u.pane = pane; u.door = { g: q, top, panel, at, box: b, swing: meta.swing?.doorL || { y: -1.1 }, a: 0 };
       }
     }

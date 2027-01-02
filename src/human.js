@@ -108,7 +108,7 @@ void hSkin(){ivec4 b=ivec4(skinIndex+.5)*3;h0=hT(b.x)*skinWeight.x;h1=hT(b.x+1)*
 }
 `;
   const vert = (s) => "#define HSK\n" + HEAD + s.replace("#include <beginnormal_vertex>", "hSkin();vec3 objectNormal=vec3(dot(h0.xyz,normal),dot(h1.xyz,normal),dot(h2.xyz,normal));").replace("#include <begin_vertex>", `${s.includes("beginnormal_vertex") ? "" : "hSkin();"}vec4 h4=vec4(hP,1.);vec3 transformed=vec3(dot(h0,h4),dot(h1,h4),dot(h2,h4));`);
-  const FRAG = `{float k=vA.w,px=length(fwidth(vO)),nr=1.-smoothstep(.0008,.005,px);vec3 c=mix(vC1,vC2,clamp(vA.g,0.,1.));float s=vA.r,y=vO.y,x=abs(vO.x);
+  const FRAG = `{float k=vA.w,px=length(fwidth(vO)),nr=1.-smoothstep(.0002,.0007,px);vec3 c=mix(vC1,vC2,clamp(vA.g,0.,1.));float s=vA.r,y=vO.y,x=abs(vO.x);
 #define LN(d,w) (1.-smoothstep(w,w+max(px*1.2,.0008),abs(d)))
  if(k<8.6){if(k>1.5&&k<2.5){c*=1.+.10*nr*sin(vO.x*2600.)*sin(y*2600.);if(x<.30)c*=1.-.35*LN(y-.902,.0008);}
  else if(k>2.5&&k<3.5){float body=step(x,.19+.25*(y-1.2));if(hJ>.5)c=mix(c,vC2,smoothstep(1.3345,1.3355+px,y)*step(x,.30));else if(hJ<-.5)c=mix(c,vC2,smoothstep(.0,.002,x-.205-(1.42-y)*.12)*step(1.05,y));
@@ -147,16 +147,20 @@ void hSkin(){ivec4 b=ivec4(skinIndex+.5)*3;h0=hT(b.x)*skinWeight.x;h1=hT(b.x+1)*
         return { m, r, n: 0 };
       });
       this.o = new ze();
+      // мягкая тень под ногами: видна и там, где солнца нет
+      const c = new De(new Float32Array([-1, 0, -1, 1, 0, -1, 1, 0, 1, -1, 0, 1]), 3), bg = new Ce(); bg.setAttribute("position", c); bg.setIndex([0, 2, 1, 0, 3, 2]);
+      const bm = rn(new Mn({ color: "#000", transparent: !0, depthWrite: !1, polygonOffset: !0, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), (r) => { r.vertexShader = r.vertexShader.replace("#include <common>", "#include <common>\nvarying vec2 vB;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvB=position.xz;"); r.fragmentShader = r.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vB;").replace("#include <color_fragment>", "float bq=1.-min(1.,dot(vB,vB));diffuseColor.a=.5*bq*bq;"); }, "blob56");
+      const b = (this.blob = new Fr(bg, bm, rows)); b.frustumCulled = !1; b.count = 0; b.visible = !1; b.renderOrder = 1; group.add(b); this.bn = 0;
     }
-    begin() { for (const k in this.sets) for (const s of this.sets[k]) s && (s.n = 0); }
+    begin() { this.bn = 0; for (const k in this.sets) for (const s of this.sets[k]) s && (s.n = 0); }
     // краски и спрятанные части человека в строку row
     dress(row, f) {
       const o = (row * W0 + NB * 3) * 4, a = this.a; let hide = 0; for (const k of f.hide) hide |= 1 << PART[k];
       a.set([...f.skin, hide + (f.press ? 65536 : 0), ...f.hair, 0, ...f.top, 0, ...f.jacket, 0, ...f.accent, f.style || 0, ...f.pants, f.denim || 0, ...f.shoe, f.sole ?? 0.62, ...f.cap, 0], o);
     }
-    put(kind, lod, row, x, y, z, yaw, size) { const s = this.sets[kind][Math.max(lod, this.top)]; if (!s || s.n >= this.rows) return; const o = this.o; (o.position.set(x, y, z), o.rotation.set(0, yaw, 0), o.scale.setScalar(size), o.updateMatrix(), s.m.setMatrixAt(s.n, o.matrix)); s.r.array[s.n++] = row; }
-    end() { for (const k in this.sets) for (const s of this.sets[k]) if (s) { s.m.count = s.n; s.m.visible = s.n > 0; if (s.n) s.m.instanceMatrix.needsUpdate = s.r.needsUpdate = !0; } this.tex.needsUpdate = !0; }
-    dispose() { for (const k in this.sets) for (const s of this.sets[k]) if (s) { this.group.remove(s.m); s.m.geometry.dispose(); s.m.dispose(); } this.tex.dispose(); this.m.near.dispose(); this.m.mat.dispose(); this.m.dep.dispose(); }
+    put(kind, lod, row, x, y, z, yaw, size, flat = 0) { const s = this.sets[kind][Math.max(lod, this.top)]; if (!s || s.n >= this.rows) return; const o = this.o; (o.position.set(x, y, z), o.rotation.set(0, yaw, 0), o.scale.setScalar(size), o.updateMatrix(), s.m.setMatrixAt(s.n, o.matrix)); s.r.array[s.n++] = row; if (this.bn < this.rows && !flat) { o.position.y += 0.025; o.scale.set(0.34 * size, 1, 0.3 * size); o.updateMatrix(); this.blob.setMatrixAt(this.bn++, o.matrix); } }
+    end() { this.blob.count = this.bn; this.blob.visible = this.bn > 0; this.blob.instanceMatrix.needsUpdate = !0; for (const k in this.sets) for (const s of this.sets[k]) if (s) { s.m.count = s.n; s.m.visible = s.n > 0; if (s.n) s.m.instanceMatrix.needsUpdate = s.r.needsUpdate = !0; } this.tex.needsUpdate = !0; }
+    dispose() { this.group.remove(this.blob); this.blob.geometry.dispose(); this.blob.material.dispose(); this.blob.dispose(); for (const k in this.sets) for (const s of this.sets[k]) if (s) { this.group.remove(s.m); s.m.geometry.dispose(); s.m.dispose(); } this.tex.dispose(); this.m.near.dispose(); this.m.mat.dispose(); this.m.dep.dispose(); }
   }
 
   // ---------- одежда. Цвета в линейном свете
@@ -169,7 +173,7 @@ void hSkin(){ivec4 b=ivec4(skinIndex+.5)*3;h0=hT(b.x)*skinWeight.x;h1=hT(b.x+1)*
     return { hide, press, skin: of(SKIN, 4), hair: of(HAIR, 5), top: of(TOP, 6), jacket: of(JACK, 8), accent: of(ACC, 9), style: [0, 1, 0, -1][Math.floor(r(10) * 4)], pants: PANT[p], denim: p < 3 ? 1 : 0, shoe: of(SHOE, 11), sole: r(12) < 0.6 ? 0.6 : 0.04, cap: of(CAP, 13) };
   }
   // свой персонаж: тёмная куртка с оранжевым плечом, джинсы, белые кроссовки
-  const OWN = () => ({ hide: ["pack", "tee", "short", "long", "nojacket", "hood", "beanie", "cap"], skin: lin("#d2a07c"), hair: lin("#1f1713"), top: lin("#d5d6d2"), jacket: lin("#232a33"), accent: lin("#c9621f"), style: 1, pants: lin("#2f4161"), denim: 1, shoe: lin("#dcdcd8"), sole: 0.66, cap: lin("#232a33") });
+  const OWN = () => ({ hide: ["pack", "tee", "short", "long", "nojacket", "hood", "beanie", "cap"], skin: lin("#d2a07c"), hair: lin("#1f1713"), top: lin("#d5d6d2"), jacket: lin("#232a33"), accent: lin("#b4602c"), style: 1, pants: lin("#2f4161"), denim: 1, shoe: lin("#dcdcd8"), sole: 0.66, cap: lin("#232a33") });
   const COP = { hide: [], skin: [0, 0, 0], hair: [0, 0, 0], top: [0, 0, 0], jacket: [0, 0, 0], accent: [0, 0, 0], pants: [0, 0, 0], shoe: [0, 0, 0], cap: [0, 0, 0] };
   return { load, Pose, Crowd, outfit, OWN, COP, PART, lin, get ready() { return !!D; }, get clips() { return D.clips; }, get R() { return R; } };
 })();

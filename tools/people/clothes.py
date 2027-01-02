@@ -74,7 +74,10 @@ def build(**kw):
             if len(sv): dd = unit(w-e) if cut > 1 else unit(e-a); c = e+(w-e)*(cut-1) if cut > 1 else a+(e-a)*cut; P[sv] += -np.outer((P[sv]-c)@dd, dd)
         if sub: F, P, W, lb, at, nk = subdivide(F, P, M, limb, arm_t, neckw)
         else: lb, at, nk = limb, arm_t, neckw
-        N = normals(P, F); hang = np.clip((1.02-P[:, 1])/.18, 0, 1)*(1-lb); belly = np.clip(1-np.abs(P[:, 1]-1.06)/.16, 0, 1)*(1-lb); o = off*(1-lb)+arm_off*lb+hang*.013+belly*.008*np.clip(-N[:, 1]*.5+.8, 0, 1); f = folds(P, amp, sd); Q = P+N*(o+f)[:, None]; return Q, F, W, lb, at, nk, f, N
+        N = normals(P, F); hang = np.clip((1.02-P[:, 1])/.18, 0, 1)*(1-lb); belly = np.clip(1-np.abs(P[:, 1]-1.06)/.16, 0, 1)*(1-lb); o = off*(1-lb)+arm_off*lb+hang*.013+belly*.008*np.clip(-N[:, 1]*.5+.8, 0, 1); f = folds(P, amp, sd); Q = P+N*(o+f)[:, None]
+        # подол держится таза: между ног не рвётся, когда ноги врозь
+        W = W.copy(); g = [B.ix[f'{b}.{s}'] for s in 'LR' for b in ('upperleg01', 'upperleg02')]; k = np.clip((1.04-P[:, 1])/.1, 0, 1)*(.25+.65*np.clip(1-np.abs(P[:, 0])/.10, 0, 1)); mv = W[:, g]*k[:, None]; W[:, g] -= mv; W[:, B.ix['root']] += mv.sum(1)
+        return Q, F, W, lb, at, nk, f, N
     Q, F, W, lb, at, nk, f, N = upper(.885, .52, .0085, .011, .55, 26, 1, .8, 0); rib = np.clip(1-np.abs(at-.47)/.012, 0, 1)+np.clip(1-np.abs(Q[:, 1]-.905)/.0035, 0, 1); Qt_, Ft = Q, F; A, G2, W2, r_, b_ = lip(Q, F, W, 1+np.clip(f/.005*.35, -.4, .15), rib); emit('top', 'tee', A, G2, W2, r_, None, b_)
     Q, F, W, lb, at, nk, f, N = upper(.885, 1.93, .0085, .0095, .55, 26, 1, .9, 0); k_ = at[F].min(1) > .455; F = F[k_]; A, G2, W2, r_, b_ = lip(Q, F, W, 1+np.clip(f/.005*.35, -.4, .15), np.clip(1-np.abs(at-1.80)/.012, 0, 1), depth=.005); emit('top', 'long', A, G2, W2, r_, (A[:, 1]*0), b_)
     Q, F, W, lb, at, nk, f, N = upper(.835, 1.90, .0215, .0185, .42, 34, 1, 1.25, 3); x, y, z = Q.T; fr = N[:, 2] > .15

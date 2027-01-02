@@ -225,7 +225,7 @@ void main(){vec2 p=vec2(u.x*asp,u.y);vec2 A=vec2(asp*.40,-.03),B=vec2(asp*.86,-.
       const turn = I.tour && Math.abs(c.st) > 0.4 && Math.abs(c.vf) < 19;
       c.turnT = turn ? Math.min(1.2, (c.turnT || 0) + dt * 2) : Math.max(0, (c.turnT || 0) - dt);
       turn && (c.turnD = c.st > 0 ? 1 : -1);
-      const haz = (c === F && H.haz) || c.still > 3 || c.hp < 25;
+      const haz = (c === F && H.haz) || (c.still > 3 && !(c === F && Foot.on)) || c.hp < 25;
       const L = blink && (haz || (c.turnT > 0.5 && c.turnD > 0)),
         R = blink && (haz || (c.turnT > 0.5 && c.turnD < 0));
       s[0].visible = L;
