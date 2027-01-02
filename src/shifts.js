@@ -29,6 +29,14 @@ const Shifts53=(()=>{
    const post=police()?.recruitment(world,player());if(post)jobsites.set(key(post),post);
    return [...world.stops.filter(q=>roles[q.kind]),...jobsites.values()].filter(q=>roles[q.kind]);
  }
+ // Осмысленная сводка для NPC, только настоящие доступные вакансии.
+ function dialogueFacts(){
+   if(!world||I?.online)return {available:[],online:!!I?.online};
+   const available=[...new Set(places().map(q=>q.kind))].filter(k=>roles[k]).map(k=>({kind:k,title:roles[k][0],wage:wage(k),rank:rank(k).name}));
+   const k=shift?.base?.kind||ledger.employment?.kind;
+   const current=roles[k]?{title:roles[k][0],rank:rank(k).name,completed:rank(k).n,stage:shift?.stage||"arrive"}:null;
+   return {available,current,online:false};
+ }
  const root=document.createElement("div");root.id="jobs53";
  const bar=document.createElement("div"),box=document.createElement("section");
  root.append(bar,box);W("#hud").append(root);box.hidden=true;
@@ -260,5 +268,5 @@ const Shifts53=(()=>{
    target=Mind53.nearest(w,p);chat.hidden=!target;chat.textContent=target?.name||"Диалог";
    Mind53.idle(w,p,box.hidden);
  }
- return {tick,panel,btn,el,hide,gps,hire,list,places,get active(){return shift},get page(){return mode},get world(){return world},get view(){return box}};
+ return {tick,panel,btn,el,hide,gps,hire,list,places,dialogueFacts,get active(){return shift},get page(){return mode},get world(){return world},get view(){return box}};
 })();

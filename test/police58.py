@@ -19,11 +19,18 @@ with sync_playwright() as p:
     print("city started",flush=True)
     page.evaluate("()=>{__g.R.render=()=>{};__g.race.t=20;for(let i=0;i<60;i++)__g.step(1/60)}")
     print("city stepped",flush=True)
-    result=page.evaluate("""() => {
+    result=page.evaluate("""phase => {
       const g=__g, W=g.world, P=WorldPolice58, player=g.me;
       g.R.render=()=>{};
       __roam.begin({t:-1,x:2240,z:-4602,a:-Math.PI/2,v:{},k:0});W.settle(2240,-4602);
       const c=W.c;
+      // Flow is stepped many times faster than wall clock. Advance the traffic
+      // signal clock by simulated time as well; otherwise a red light stays red
+      // for the entire 60 s chase even though the simulation elapses.
+      const wallNow=Date.now, originalFlow=W.flow.bind(W);
+      let simClock=Math.floor(wallNow()/26000)*26000+phase*1000;
+      Date.now=()=>simClock;
+      W.flow=(dt,p)=>{simClock+=dt*1000;return originalFlow(dt,p)};
       function run(n,dt=.05){for(let j=0;j<n;j++)W.flow(dt,player)}
       run(20);
       const st=P.state(W), a=st.car;
@@ -78,8 +85,8 @@ with sync_playwright() as p:
        Date.now=real;
       }
       const out={redDetected,npcDetected,npcDetained,npcNoPlayerFine,npcDistance,npcState:npcCase?.state,npcFinalDistance,npcV,policeV,policeR,npcR,patrolDistance,noFalse,detected,before,after,detained,paid,unlocked,exactlyOnce,road:k,caseStates:st.cases.map(q=>[q.reason,q.state]),policeCollider:a.o.on};
-      return out;
-    }""")
+      Date.now=wallNow;W.flow=originalFlow;return out;
+    }""",float(os.environ.get("PEREVAL_TEST_PHASE","0")))
     print(json.dumps(result,ensure_ascii=False),flush=True)
     print("page errors",err,flush=True)
     assert not err and result['patrolDistance']>3 and all(result[k] for k in ['noFalse','detected','detained','paid','unlocked','exactlyOnce','policeCollider','npcDetected','npcDetained','npcNoPlayerFine','redDetected']),result

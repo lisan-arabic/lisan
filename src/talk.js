@@ -19,10 +19,29 @@ const Talk = (() => {
     pub = "",
     relay = null,
     unread = 0,
-    asking = 0;
+    asking = 0, micEpoch=0, npcSuspended=false, friendsAudio=true, autoMic=false;
   const active = () => !!(ce.room && ff && !ff.pub && ff.code === ce.room),
     name = () => xs(H.name) || "Гонщик",
     send = (t, d) => ce.send("v" + t, { f: me, ...d });
+  try{friendsAudio=localStorage.getItem("perevalFriendsAudio")!=="off";autoMic=localStorage.getItem("perevalAutoMic")==="on"}catch{}
+  const sending=()=>!!(mic&&stream&&!npcSuspended&&!document.hidden&&active());
+  const silent=p=>!friendsAudio||muted.has(p.id);
+  function silence(p){
+    if(p.el)p.el.muted=silent(p);
+    if(silent(p)){
+      for(const src of p.playing||[])try{src.stop()}catch{}
+      p.playing?.clear();p.at=0;p.lvl=0;
+      if(p.dec?.state==="configured")try{p.dec.reset();p.dec.close()}catch{}
+    }
+  }
+  function syncMic(){
+    for(const track of stream?.getAudioTracks()||[])track.enabled=sending();
+    if(!sending())relayStop();
+  }
+  function suspendForNPC(on){
+    if(npcSuspended===!!on)return;
+    npcSuspended=!!on;syncMic();hello();draw();
+  }
 
   async function myKeys() {
     if (!canRelay || keys) return;
@@ -33,13 +52,13 @@ const Talk = (() => {
     if (!active()) return;
     await myKeys().catch(() => {});
     const wrap = {};
-    if (mic && relay)
+    if (sending() && relay)
       for (const p of peers.values())
         if (!p.rtc && p.key) {
           const iv = crypto.getRandomValues(new Uint8Array(12));
           wrap[p.id] = [b64(iv), b64(await crypt.encrypt({ name: "AES-GCM", iv }, p.key, relay.raw))];
         }
-    send("h", { n: name(), m: mic, k: pub, r: wrap });
+    send("h", { n: name(), m: sending()?1:0, k: pub, r: wrap });
   }
   function peer(id) {
     let p = peers.get(id);
@@ -59,7 +78,7 @@ const Talk = (() => {
     pc.ontrack = (e) => {
       p.el ||= Object.assign(new Audio(), { autoplay: !0 });
       p.el.srcObject = new MediaStream([e.track]);
-      p.el.muted = muted.has(p.id);
+      p.el.muted = silent(p);
       p.el.play?.().catch(() => {});
     };
     pc.onconnectionstatechange = () => {
@@ -75,6 +94,8 @@ const Talk = (() => {
     p.pc = p.snd = null;
     p.rtc = !1;
     p.el && (p.el.srcObject = null);
+    for(const src of p.playing||[])try{src.stop()}catch{}
+    p.playing?.clear();p.at=0;
   }
   // Ждём, пока телефон узнает свои адреса, и отправляем всё одним письмом.
   const gather = (pc) =>
@@ -123,7 +144,7 @@ const Talk = (() => {
   const TAP = `registerProcessor("tap",class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(2880);this.n=0}process(i){const x=i[0][0];if(x)for(let k=0;k<x.length;k++){this.b[this.n++]=x[k];if(this.n===2880){this.port.postMessage(this.b.slice());this.n=0}}return true}})`;
   let starting = 0;
   async function relayStart() {
-    if (relay || starting || !canRelay || !stream) return;
+    if (relay || starting || !canRelay || !sending()) return;
     starting = 1;
     let ctx;
     try {
@@ -132,7 +153,7 @@ const Talk = (() => {
       await ctx.audioWorklet
         .addModule("data:text/javascript," + encodeURIComponent(TAP))
         .catch(() => ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([TAP], { type: "text/javascript" }))));
-      if (!stream) return void ctx.close();
+      if (!sending()) return void ctx.close();
       const R = { ctx, raw: k, key: await crypt.importKey("raw", k, "AES-GCM", !1, ["encrypt"]), pack: [], ts: 0, hang: 0, seq: 0 };
       R.enc = new AudioEncoder({
         output(c) {
@@ -147,7 +168,7 @@ const Talk = (() => {
       const src = ctx.createMediaStreamSource(stream),
         tap = new AudioWorkletNode(ctx, "tap", { numberOfOutputs: 0 });
       tap.port.onmessage = (e) => {
-        if (relay !== R || document.hidden) return;
+        if (relay !== R || !sending()) return;
         const d = e.data;
         let s = 0;
         for (let i = 0; i < d.length; i += 4) s += d[i] * d[i];
@@ -173,7 +194,7 @@ const Talk = (() => {
       iv = crypto.getRandomValues(new Uint8Array(12)),
       q = ++R.seq,
       d = await crypt.encrypt({ name: "AES-GCM", iv }, R.key, Rp.encode(list.join(".")));
-    relay === R && active() && send("w", { q, i: b64(iv), d: b64(d) });
+    relay === R && sending() && send("w", { q, i: b64(iv), d: b64(d) });
   }
   function relayStop() {
     if (!relay) return;
@@ -186,16 +207,17 @@ const Talk = (() => {
   }
   function relayNeed() {
     const now = performance.now(),
-      need = mic && stream && [...peers.values()].some((p) => !p.rtc && p.key && now - p.t < 9e3 && now - (p.first || now) > 5e3);
+      need = sending() && [...peers.values()].some((p) => !p.rtc && p.key && now - p.t < 9e3 && now - (p.first || now) > 5e3);
     need ? relayStart() : relayStop();
   }
   function hear(p, bytes) {
     const c = ms.c;
-    if (!c || p.rtc || muted.has(p.id)) return;
+    if (!c || p.rtc || silent(p)) return;
     if (!p.dec || p.dec.state === "closed") {
       p.ts = 0;
       p.dec = new AudioDecoder({
         output(a) {
+          if(silent(p)||p.rtc){a.close();return}
           const n = a.numberOfFrames,
             f = new Float32Array(n);
           a.copyTo(f, { planeIndex: 0, format: "f32-planar" });
@@ -212,6 +234,7 @@ const Talk = (() => {
           if (!(p.at > c.currentTime)) p.at = c.currentTime + 0.2;
           if (p.at > c.currentTime + 1.2) return;
           q.start(p.at);
+          (p.playing ||= new Set()).add(q);q.onended=()=>p.playing?.delete(q);
           p.at += n / b.sampleRate;
           p.got = (p.got || 0) + 1;
         },
@@ -267,7 +290,7 @@ const Talk = (() => {
         for (const x of d.split(".").slice(0, 4)) hear(p, raw(x));
       } catch {}
     } else if (t === "vt" && typeof e.x == "string") {
-      if (now - (p.said || 0) < 250 || muted.has(p.id)) return;
+      if (now - (p.said || 0) < 250) return;
       p.said = now;
       const x = clean(e.x);
       x && say(xs(e.n) || p.n, x);
@@ -278,49 +301,36 @@ const Talk = (() => {
   };
 
   // ---------- микрофон
+  function stopMic(){
+    micEpoch++;asking=0;mic=0;
+    stream?.getTracks().forEach(q=>q.stop());stream=null;
+    setTrack();relayStop();
+    try{if(navigator.audioSession)navigator.audioSession.type="auto"}catch{}
+    hello();draw();
+  }
   async function toggle() {
-    if (asking) return;
-    if (mic) {
-      mic = 0;
-      stream?.getTracks().forEach((q) => q.stop());
-      stream = null;
-      setTrack();
-      relayStop();
-      try {
-        navigator.audioSession && (navigator.audioSession.type = "auto");
-      } catch {}
-    } else {
-      const old = Upd.APP && !window.PerevalAndroid?.mic;
-      if (old || !navigator.mediaDevices?.getUserMedia) {
-        note(old ? "Для голоса нужно один раз поставить новую версию приложения" : "Здесь микрофон недоступен. Открой игру по ссылке или в приложении", old);
-        return;
-      }
-      asking = 1;
-      try {
-        try {
-          navigator.audioSession && (navigator.audioSession.type = "play-and-record");
-        } catch {}
-        stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: !0, noiseSuppression: !0, autoGainControl: !0, channelCount: 1 } });
-      } catch (x) {
-        asking = 0;
-        note(x?.name === "NotFoundError" ? "Микрофон не найден" : "Разреши игре доступ к микрофону в настройках телефона");
-        return;
-      }
-      asking = 0;
-      if (!active()) {
-        stream.getTracks().forEach((q) => q.stop());
-        return void (stream = null);
-      }
-      mic = 1;
-      // телефон сам забрал микрофон (звонок): честно показываем, что он выключен
-      stream.getAudioTracks()[0].onended = () => mic && toggle();
-      for (const p of peers.values()) ((p.first ||= performance.now()), (p.next = 0), (p.tries = 0));
-      setTrack();
-      peers.forEach(link);
+    if (mic||asking){stopMic();return;}
+    if(!active())return;
+    const old=Upd.APP&&!window.PerevalAndroid?.mic;
+    if(old||!navigator.mediaDevices?.getUserMedia){
+      note(old?"Для голоса нужно один раз поставить новую версию приложения":"Здесь микрофон недоступен. Открой игру по ссылке или в приложении",old);return;
     }
-    no(20);
-    hello();
-    draw();
+    const epoch=++micEpoch,forRoom=ce.room;
+    asking=1;draw();
+    let acquired;
+    try{
+      try{if(navigator.audioSession)navigator.audioSession.type="play-and-record"}catch{}
+      acquired=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1}});
+      if(epoch!==micEpoch||!active()||ce.room!==forRoom||document.hidden){acquired.getTracks().forEach(q=>q.stop());if(epoch===micEpoch){asking=0;draw()}return}
+      stream=acquired;mic=1;asking=0;syncMic();
+      stream.getAudioTracks()[0].onended=()=>mic&&stopMic();
+      for(const p of peers.values()){p.first ||= performance.now();p.next=0;p.tries=0}
+      setTrack();peers.forEach(link);
+    }catch(x){
+      if(epoch!==micEpoch)return;asking=0;
+      note(x?.name==="NotFoundError"?"Микрофон не найден":"Разреши игре доступ к микрофону в настройках телефона");
+    }
+    no(20);hello();draw();
   }
   let noteT = 0;
   function note(text, link2) {
@@ -385,24 +395,41 @@ const Talk = (() => {
     } else W("#tki").blur();
   }
   let last = "";
+  const speaker=ee("button");speaker.id="tklisten";
+  const speakerIcon=()=>friendsAudio?"🔊":"🔇";
+  W("#talk .tb").append(speaker);
+  speaker.onclick=()=>{ms.start();friendsAudio=!friendsAudio;try{localStorage.setItem("perevalFriendsAudio",friendsAudio?"on":"off")}catch{};peers.forEach(silence);last="";draw()};
+  const auto=ee("button");auto.id="tkauto";auto.style.cssText="min-height:40px;border:1px solid #ffffff30;border-radius:10px;background:#ffffff12;color:inherit;font:600 14px system-ui";
+  W("#tkp").insertBefore(auto,W("#tkf"));
+  auto.onclick=()=>{
+    ms.start();
+    if(!autoMic&&!confirm("При входе в комнаты друзей микрофон будет включаться автоматически, если устройство уже разрешило доступ. Все участники вашей комнаты смогут услышать вас. Включить?"))return;
+    autoMic=!autoMic;try{localStorage.setItem("perevalAutoMic",autoMic?"on":"off")}catch{}
+    if(autoMic&&!mic&&!asking)toggle();
+    if(!autoMic)stopMic();
+    draw();
+  };
   function draw() {
     const on = active();
     W("#talk").hidden = !on;
     if (!on) return void (W("#tkp").hidden || open(!1));
     document.body.classList.toggle("talkrun", en !== "menu");
     const b = W("#tkm");
-    b.setAttribute("aria-pressed", String(!!mic));
-    b.setAttribute("aria-label", mic ? "Выключить микрофон" : "Включить микрофон");
+    b.setAttribute("aria-pressed", String(sending()));
+    const label=asking?"Отменить запрос микрофона":npcSuspended&&mic?"Микрофон друзей приостановлен (NPC). Нажмите для выключения":mic?"Выключить микрофон":"Включить микрофон";
+    b.setAttribute("aria-label",label);b.title=label;
+    speaker.textContent=speakerIcon();speaker.setAttribute("aria-pressed",String(friendsAudio));speaker.setAttribute("aria-label",friendsAudio?"Отключить голоса друзей":"Включить голоса друзей");speaker.title=speaker.getAttribute("aria-label");
+    auto.textContent="Микрофон при входе: "+(autoMic?"вкл":"выкл");auto.setAttribute("aria-pressed",String(autoMic));
     const c = W("#tkc i");
     c.hidden = !unread;
     c.textContent = unread > 9 ? "9+" : unread;
     const now = performance.now(),
       list = [...peers.values()].filter((p) => now - p.t < 9e3),
-      sig = list.map((p) => p.id + p.n + p.m + (p.lvl > 0.012) + muted.has(p.id) + p.rtc).join("|");
+      sig = list.map((p) => p.id + p.n + p.m + (p.lvl > 0.012) + silent(p) + muted.has(p.id) + p.rtc).join("|");
     if (sig === last) return;
     last = sig;
     W("#tkw").replaceChildren(
-      ...list.filter((p) => p.m && !muted.has(p.id)).map((p) => ee("li", p.lvl > 0.012 ? "on" : "", p.n)),
+      ...list.filter((p) => p.m && !silent(p)).map((p) => ee("li", p.lvl > 0.012 ? "on" : "", p.n)),
     );
     W("#tkf").replaceChildren(
       ...list.map((p) => {
@@ -410,7 +437,7 @@ const Talk = (() => {
           q = ee("button", 0, muted.has(p.id) ? "Включить" : "Заглушить");
         q.onclick = () => {
           muted.has(p.id) ? muted.delete(p.id) : muted.add(p.id);
-          p.el && (p.el.muted = muted.has(p.id));
+          silence(p);
           draw();
         };
         li.append(ee("span", 0, p.n + (p.m ? " · говорит" : " · микрофон выключен")), q);
@@ -425,15 +452,17 @@ const Talk = (() => {
     if (active()) {
       gone = 0;
       if (room !== ce.room) {
-        room && (drop(), (log.length = 0), (unread = 0));
+        room && (stopMic(),drop(), (log.length = 0), (unread = 0));
         room = ce.room;
         hello();
+        if(autoMic&&!mic&&!asking&&!document.hidden)toggle();
       }
       if (n % 12 === 0) hello();
-    } else if (room && !gone) gone = now;
+    } else if (room && !gone) {gone=now;syncMic()}
+    if(active())syncMic();
     // между заездами комната на секунду закрывается, связь не рвём
     if (room && gone && now - gone > 4000) {
-      mic && toggle();
+      (mic||asking)&&stopMic();
       drop();
       log.length = unread = 0;
       room = "";
@@ -448,7 +477,7 @@ const Talk = (() => {
       if (now - p.t > 15e3 && p.t) (shut(p), peers.delete(p.id));
       else if (p.pc && !p.rtc && now - p.since > 11e3) shut(p);
       link(p);
-      p.lvl > 0.012 && !muted.has(p.id) && (loud = 1);
+      p.lvl > 0.012 && !silent(p) && (loud = 1);
     }
     // когда друг говорит, мотор звучит тише
     window.__duck = loud ? 0.4 : 1;
@@ -461,7 +490,7 @@ const Talk = (() => {
     peers.clear();
     window.__duck = 1;
   }
-  document.addEventListener("visibilitychange", () => stream?.getAudioTracks().forEach((q) => (q.enabled = !document.hidden)));
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)stopMic();else{syncMic();hello();draw()}});
 
   const stop = (e) => e.stopPropagation();
   for (const id of ["#talk", "#tkp"]) for (const k of ["pointerdown", "touchstart"]) W(id).addEventListener(k, stop);
@@ -475,6 +504,6 @@ const Talk = (() => {
       if (k === "keydown" && e.key === "Enter") (post(), en === "menu" || open(!1));
       if (k === "keydown" && e.key === "Escape") open(!1);
     });
-  return { net, toggle, peers, log, get mic() { return mic; }, get relay() { return !!relay; }, open };
+  return { net, toggle, peers, log, suspendForNPC, get mic() { return mic; }, get transmitting(){return sending()},get friendsAudio(){return friendsAudio}, get relay() { return !!relay; }, open };
 })();
 window.__talk = Talk;
