@@ -29,7 +29,7 @@ assert "@@ASSET_" not in page
 # Загрузчик файла: сначала смотрит, нет ли скачанной новой версии.
 loader = (
     "<script>(async()=>{const V=%d;try{const u=+localStorage.perevalUp||0,n=+localStorage.perevalTry||0;"
-    "if(u>V&&n<2){localStorage.perevalTry=n+1;const a=await new Promise((r,x)=>{setTimeout(x,4000);"
+    "if(u>V&&n<2){localStorage.perevalTry=n+1;const a=await new Promise((r,x)=>{setTimeout(x,15000);"
     "const q=indexedDB.open('pereval',1);q.onupgradeneeded=()=>q.result.createObjectStore('app');q.onerror=()=>x();"
     "q.onsuccess=()=>{const g=q.result.transaction('app').objectStore('app').get('app');"
     "g.onsuccess=()=>{q.result.close();r(g.result)};g.onerror=()=>x()}});"

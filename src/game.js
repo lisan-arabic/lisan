@@ -4126,7 +4126,7 @@ var Qe = [
       cost: 2e3,
       top: 39.5,
       acc: 14,
-      grip: 6.5,
+      grip: 7.2,
       steer: 1.12,
       off: 0.7,
       wr: 0.48,
@@ -4158,9 +4158,9 @@ var Qe = [
       perk: "\u0422\u0430\u0440\u0430\u043D: \u0443\u0434\u0430\u0440\u044B \u043F\u043E\u0447\u0442\u0438 \u043D\u0435 \u0441\u0431\u0438\u0432\u0430\u044E\u0442 \u0441\u043A\u043E\u0440\u043E\u0441\u0442\u044C",
       note: "\u041E\u0433\u0440\u043E\u043C\u043D\u044B\u0435 \u043A\u043E\u043B\u0451\u0441\u0430, \u0432\u0441\u0435\u0445 \u0442\u043E\u043B\u043A\u0430\u0435\u0442",
       cost: 7e3,
-      top: 40,
-      acc: 14.6,
-      grip: 7.6,
+      top: 41,
+      acc: 15.6,
+      grip: 7.9,
       steer: 0.98,
       off: 0.97,
       wr: 0.86,
@@ -4177,7 +4177,7 @@ var Qe = [
       note: "\u0428\u0435\u0441\u0442\u044C \u043A\u043E\u043B\u0451\u0441, \u0441\u0430\u043C\u044B\u0439 \u0441\u0438\u043B\u044C\u043D\u044B\u0439",
       cost: 12e3,
       top: 42.5,
-      acc: 15.6,
+      acc: 16.7,
       grip: 8.6,
       steer: 1.02,
       off: 0.96,
@@ -4231,9 +4231,9 @@ var Qe = [
       perk: "Рывок: с места до 50 км/ч разгон на четверть сильнее",
       note: "Мощное купе, любит прямые",
       cost: 5500,
-      top: 42,
-      acc: 16,
-      grip: 7.2,
+      top: 42.8,
+      acc: 16.4,
+      grip: 7.3,
       steer: 1,
       off: 0.64,
       wr: 0.37,
@@ -4307,7 +4307,7 @@ var Qe = [
       cost: 9000,
       top: 43,
       acc: 14.8,
-      grip: 8.4,
+      grip: 8.7,
       steer: 0.96,
       off: 0.72,
       wr: 0.37,
@@ -4324,7 +4324,7 @@ var Qe = [
       name: "Кочевник",
       perk: "Большой кузов: за заказы платят на 15% больше",
       note: "Фургон для дальних дорог",
-      cost: 4000,
+      cost: 500,
       top: 36.5,
       acc: 12.4,
       grip: 7.6,
@@ -8315,6 +8315,9 @@ Array.isArray(H.own) || (H.own = [0]);
 if (!H.k38) { H.k38 = 1; if (!(H.ver >= 38)) { H.own.includes(10) ? (H.pts = (+H.pts || 0) + 20000) : (H.car = 10); } }
 H.own = [...new Set([0, 10, ...H.own.filter((n) => Qe[n])])];
 var ys = (n) => H.own.includes(n);
+// Порядок в гараже: от слабых и дешёвых к сильным и дорогим. Номер машины (id) в сохранениях и сети не меняется.
+var ORD = Qe.map((_, i) => i).sort((a, b) => rating(wu(Qe[a])) - rating(wu(Qe[b])) || Qe[a].cost - Qe[b].cost),
+  bestCar = () => ORD.filter(ys).pop() ?? 0;
 ys(H.car) || (H.car = 0);
 H.color = Lt(H.color | 0, 0, Xr.length - 1);
 H.track = Lt(H.track | 0, 0, Fe.length - 1);
@@ -10998,7 +11001,7 @@ function vM(n) {
     spray = document.body.classList.contains("spray"),
     sidebar = wide && !lobby ? (spray ? -Math.min(300, fn * 0.36) : Ui42.wide ? 0 : Math.min(372, fn * 0.44)) : 0,
     model = Nn.userData.modelIndex,
-    zoom = [1.025, 1.17, 0.98, 0.99, 1.34, 1.43, 0.92, 0.98, 1, 0.92, 0.92][model],
+    zoom = [1.025, 1.17, 0.98, 0.99, 1.34, 1.43, 0.92, 0.98, 1, 0.92, 0.92, 0.92, 1.04, 1.1][model] ?? 1,
     swoop = hs ? 0 : Math.exp(-menuTime * 2.1),
     radius =
       (live ? 0.94 : inspectionZoom) *
@@ -12219,7 +12222,7 @@ function ln() {
       pe(
         "#cc",
         "" +
-          (H.car + 1) +
+          (ORD.indexOf(H.car) + 1) +
           " \u0438\u0437 " +
           Qe.length +
           (i || H.pts >= r
@@ -12685,7 +12688,7 @@ Ae("#skl button").forEach(
 );
 var Rm = (n) => () => {
   trying = null;
-  ((H.car = (H.car + n + Qe.length) % Qe.length), fe(), Gi(), ln());
+  ((H.car = ORD[(ORD.indexOf(H.car) + n + Qe.length) % Qe.length]), fe(), Gi(), ln());
 };
 W("#cp").onclick = Rm(-1);
 W("#cx").onclick = Rm(1);
@@ -12694,8 +12697,12 @@ W("#go").onclick = () => {
   let n = Qe[H.car];
   if (ti && !H.steer23 && ys(H.car)) return void (W("#cst").hidden = !1);
   if (ys(H.car)) return heavy(Qs);
-  H.pts >= n.cost && ((H.pts -= n.cost), H.own.push(H.car), fe(), no(40), ln());
+  buyCar();
 };
+function buyCar() {
+  const c = Qe[H.car];
+  !ys(H.car) && H.pts >= c.cost && ((H.pts -= c.cost), H.own.push(H.car), fe(), no(40), ln());
+}
 Ae("#cst [data-v]").forEach((b) => {
   b.onclick = () => {
     Zt.st = +b.dataset.v;
@@ -12710,7 +12717,7 @@ W("#pst").onclick = () => (W("#cst").hidden = !1);
 W("#on").onclick = () => {
   (Ql(),
     Zt.st == 3 && na(),
-    ys(H.car) || ((H.car = Math.max(...H.own)), fe(), Gi(), ln()),
+    ys(H.car) || ((H.car = bestCar()), fe(), Gi(), ln()),
     En("online"),
     (W("#nm").value = H.name),
     (W("#oe").textContent = ""),
@@ -13388,7 +13395,7 @@ const Pals = (() => {
     W("#inv").hidden = !0;
     const code = invite;
     if (!code || en !== "menu") return;
-    (Ql(), ys(H.car) || ((H.car = Math.max(...H.own)), fe(), Gi(), ln()));
+    (Ql(), ys(H.car) || ((H.car = bestCar()), fe(), Gi(), ln()));
     nc(code, !1);
   };
   W("#inn").onclick = () => (W("#inv").hidden = !0);
@@ -13756,14 +13763,14 @@ async function upGo() {
   upUI();
   try {
     fe();
-    await Upd.apply(upNew);
+    await Upd.apply(upNew, (k) => { const t = "Скачиваю версию " + upNew.v + (k ? ": " + k.toFixed(1).replace(".", ",") + " МБ" : "…"); upText(t); W("#upb").textContent = t; });
   } catch (e) {
     upBusy = false;
     upNew.bad = 1;
     upUI();
     upText(
       "Не получилось обновить: " +
-        (e.message || "нет связи") +
+        (/abort/i.test(e.name + e.message) ? "связь слишком медленная, попробуй по Wi-Fi" : e.message || "нет связи") +
         ". Игра работает как раньше.",
     );
   }

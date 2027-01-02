@@ -290,13 +290,14 @@ const partPic = (k) =>
   enginePic = (no) => partShot("eng" + no, () => engineModel(ENGINES[no - 1]));
 // Карточки деталей: снимок самой детали этой машины. Снимаем по одной, чтобы телефон не замирал.
 const PIC51 = new Set([0, 5, 6, 7, 8, 9, 14, 17, 18, 19]), todo51 = [];
+const run51 = () => todo51.length === 1 && setTimeout(function next() { const g = todo51[0]; try { g(); } catch (e) { console.warn(e); } todo51.shift(); todo51.length && setTimeout(next, 30); }, 30);
 function lookPic(h, f, look) {
   const id = H.car, color = Xr[H.color], key = ["look", id, h, f, h ? color : "", h === 5 ? 0 : look[5] | 0, h === 5 ? look[0] : ""].join("|"), c = document.createElement("canvas");
   c.className = "pic"; c.width = 168; c.height = 126;
   const put = (from) => { c.width = from.width; c.height = from.height; c.getContext("2d").drawImage(from, 0, 0); };
   if (shots[key]) return put(shots[key]), c;
   todo51.push(() => { if (!c.isConnected || H.car !== id) return; let m = Hero.part(id, h, f, look, color); m ? put(partShot(key, () => m, 0.9)) : c.replaceWith(ee("i", "none", "Без детали")); });
-  todo51.length === 1 && setTimeout(function next() { const g = todo51[0]; try { g(); } catch (e) { console.warn(e); } todo51.shift(); todo51.length && setTimeout(next, 30); }, 30);
+  run51();
   return c;
 }
 const picBox = (canvas) => {

@@ -31,6 +31,9 @@ class Skin:
         out = [e]
         for k, a, b, c in s.fe:
             if k == 'r': t = unit(np.gradient(a, axis=0)); o = np.c_[-t[:, 1], t[:, 0]]; out += [a[::2]+o[::2]*b*f for f in (0, -.45, .45, -.9, .9, -1.4, 1.4, -2, 2)]
+            else: # ряды точек вдоль края горба, иначе крутой край идёт зубцами
+                for f in (-.06, .0, .12, .28, .5, .75, 1.05):
+                    for pg in polys(a.buffer(-c*f)): out.append(np.array(pg.exterior.segmentize(.011).coords))
         return np.vstack(out)
     def lock(s):
         B = s.B; base = B.LT if s.top else B.LW
@@ -54,6 +57,10 @@ def pocket(B, S, poly, vec, shrink=.9, wall='paint2', grille=.5, back=BLK, col=N
         for tt, kk, cc in ([(grille, mk, (1, 1, 1))] if grille else [])+[(1, 'soft', back)]:
             R = ring(tt); f = t.copy(); nn = np.cross(R[f[:, 1]]-R[f[:, 0]], R[f[:, 2]]-R[f[:, 0]]); k = (nn@vec) > 0; f[k] = f[k][:, ::-1]; M.add(R, np.broadcast_to(unit(-vec), R.shape), f, kk, g, cc, name='pocket')
             if tt == 1: M.add(R, np.broadcast_to(unit(-vec), R.shape), f[:, ::-1], kk, g, cc, name='pocket') # дно видно и с изнанки: на загибе бампера взгляд сбоку проходил насквозь
+
+def tub(B, pts, h=.30, sh=.90):
+    """ванна багажника по контуру крышки: открытый багажник не просвечивает"""
+    pocket(B, B.TOP, sm(list(pts)+[(z, -x) for z, x in pts[::-1]], .004).buffer(-.006), (0, -h, 0), sh, 'soft', 0, mid=True, top=True)
 
 def region(B, S, reg, spec, g, lowdef, res=.034):
     """одна сменная панель борта: reg общий контур, spec вырезы и чёрные зоны"""
@@ -133,7 +140,7 @@ def hoods(B, hood, o, lk):
     for k in (.18, .42, .66): B.blade([S.p([[hm+.15*L-.28*L*k, hw*.46+.05*k]])[0]-[0, .006, 0], S.p([[hm+.10*L-.27*L*k, hw*.79+.05*k]])[0]-[0, .006, 0]], .055, .007, g=g, d=(0, .30, -.95))
     # горб с зевом
     S = Skin(B, True).keep(rim); w = hw*.50; h = o.get('scoop', .055); pg = Polygon([(hm+.24*L, -.1), (hm+.24*L, w*.86), (hm+.20*L, w), (z1+.10*L, w*1.25), (z1+.03*L, w*1.2), (z1+.03*L, -.1)]); mouth = sm([(hm+.245*L, -w*.72), (hm+.245*L, w*.72), (hm+.215*L, w*.80), (hm+.17*L, w*.78), (hm+.17*L, -w*.78), (hm+.215*L, -w*.80)], .006)
-    S.fe.append(('p', Polygon([(x, y) for x, y in np.array(Polygon([(hm+.27*L, -w*1.5), (hm+.27*L, w*1.1), (z1+.0*L, w*1.7), (z1+.0*L, -w*1.7)]).exterior.coords)]), h, .10)); put(2, S, reg.difference(mouth)); pocket(B, S, mouth, (0, -.05, -.16), .9, 'soft', .6, g='v.7.2.hood', mid=True, top=True); a = [S.p([[hm+.168*L, x]])[0]+[0, .004, 0] for x in np.linspace(-w*.78, w*.78, 13)]; B.tube(a, .007, 'paint2', g='v.7.2.hood', n=8, one=True)
+    S.fe.append(('p', Polygon([(x, y) for x, y in np.array(Polygon([(hm+.27*L, -w*1.5), (hm+.27*L, w*1.1), (z1+.0*L, w*1.7), (z1+.0*L, -w*1.7)]).buffer(-.075).buffer(.075, 12).exterior.coords)]), h, .10)); put(2, S, reg.difference(mouth)); pocket(B, S, mouth, (0, -.05, -.16), .9, 'soft', .6, g='v.7.2.hood', mid=True, top=True); a = [S.p([[hm+.168*L, x]])[0]+[0, .004, 0] for x in np.linspace(-w*.78, w*.78, 13)]; B.tube(a, .007, 'paint2', g='v.7.2.hood', n=8, one=True)
     # проём под нагнетатель
     bz = o.get('blow', hm-.10*L); hole = sm([(bz+.26, -.175), (bz+.26, .175), (bz-.26, .175), (bz-.26, -.175)], .03); S = Skin(B, True); put(4, S, reg.difference(hole)); g = 'v.7.4.hood'; r = np.asarray(hole.intersection(sbox(-9, 0, 9, 3)).exterior.segmentize(.03).coords)[:-1]; pocket(B, S, hole, (0, -.10, 0), .98, 'soft', 0, g=g, mid=True, top=True); y0 = float(B.T(bz, 0))
     sl = float(B.T(bz-.2, 0)-B.T(bz+.2, 0))/.4; an = np.degrees(np.arctan(sl)); n0 = len(M.parts); kw = dict(g=g, one=True)

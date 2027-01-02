@@ -397,12 +397,6 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
         }
         fixed.splice(j,1,...ix.map((X,k)=>({...p,X,g:["body","doorL","doorR"][k]})).filter(p=>p.X.length));
       }
-      if(+n===8){
-        const liner=new ye({color:0x212329,roughness:.94,side:Ge});
-        for(const [x,y,z,w,d,l] of [[0,.595,-2.02,1.37,.03,.54],[0,.748,-1.765,1.38,.34,.04],[0,.74,-2.285,1.38,.33,.04],...[-1,1].map(a=>[a*.68,.75,-2.02,.045,.34,.55])]){
-          mesh(new Ze(w,d,l).translate(x,y,z),liner,h,false)
-        }
-      }
     }
     build(fixed,h);
     }
@@ -571,7 +565,7 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
   const TINT = { glass: [0.02, 0.03, 0.035], lens: [0.5, 0.55, 0.6], mesh: [0.01, 0.01, 0.011], rim: [0.32, 0.33, 0.35], tyre: [0.02, 0.02, 0.021] };
   function part(id, slot, f, look, color) {
     const lk = [...look]; lk[slot] = f;
-    const P = (r) => CARS.wheels.lods[1].filter((p) => p.g === "rim" + r || p.g === "tyre" + CARS[id].meta.wheel.tyre), W0 = CARS[id].meta.wheel, rim = RIMS[lk[0] | 0] ?? W0.rim;
+    const P = (r) => CARS.wheels.lods[1].filter((p) => p.g === "rim" + r || p.g === "tyre" + (CARS[id].meta.wheel.tyre || "S")), W0 = CARS[id].meta.wheel, rim = RIMS[lk[0] | 0] ?? W0.rim ?? 1;
     let list;
     if (slot === 0) list = P(rim);
     else if (slot === 5) {

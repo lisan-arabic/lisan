@@ -1,0 +1,8 @@
+// обновление: старая игра (код update.js из выпусков) получает новую сборку. upd.cjs файл_старой_игры папка_сайта
+const fs=require('fs'),crypto=require('crypto').webcrypto;(async()=>{const [,,old,site]=process.argv,h=fs.readFileSync(old,'utf8');const i=h.indexOf('const Upd = (() => {'),j=h.indexOf('})();',i)+5;const code=h.slice(i,j);
+const mk=(ua,proto)=>{const store={},ls={},log=[];const idb={open(){const r={};setTimeout(()=>{const db={createObjectStore(){},close(){},transaction(){const t={objectStore:()=>({put(v,k){store[k]=v;setTimeout(()=>t.oncomplete(),1)}})};return t}};r.result=db;r.onupgradeneeded?.();r.onsuccess()},1);return r}};
+const fetch=async(u)=>{const p=new URL(u),n=p.pathname.split('/').pop();log.push(p.host+'/'+n);if(/netlify/.test(p.host))throw Error('нет');const b=fs.readFileSync(site+'/'+n);return new Response(b)};const loc={href:'https://appassets.androidplatform.net/',protocol:'https:',hostname:'x',reload(){log.push('перезапуск')}};
+return {store,ls,log,U:new Function('navigator','location','fetch','indexedDB','localStorage','crypto','window','caches',code+';return Upd')({userAgent:ua},loc,fetch,idb,ls,crypto,{},{keys:async()=>[]})}};
+const m=mk('Chrome PerevalApp');const r=await m.U.check();console.log('на телефоне',m.U.VER,'ответ',r.st,r.v);await m.U.apply(r,k=>0);const d=m.store.app;console.log('сохранено',d.v,d.h.length,'perevalUp',m.ls.perevalUp,m.log.join(' > '));
+// загрузчик старой игры запустит сохранённую
+const L=h.match(/<script>\(async\(\)=>\{const V=(\d+);/);console.log('загрузчик',L[1],'запустит',d.v>+L[1],d.h.includes('<!--PEREVAL '+d.v+'-->'))})()

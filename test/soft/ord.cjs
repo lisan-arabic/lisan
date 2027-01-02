@@ -1,0 +1,4 @@
+// листаем гараж как игрок: имя, цена, замок, видна ли машина. ord.cjs файл [очки]
+const { boot, shot } = require('./run.cjs');(async()=>{const q=await boot(process.argv[2],{ls:{gq:1,ver:48,hn:9,steer23:1,car:10,pts:+(process.argv[3]||3000),own:[0,10,3],k38:1,gas48:1,color:2},w:800,h:370}),g=q.g,R=g.R.render.bind(g.R);g.R.render=()=>{};q.W('#gar').click();await q.wait(300);const fs=require('fs');
+for(let i=0;i<15;i++){let t=0;g.car.updateWorldMatrix(true,true);g.car.traverseVisible(o=>{if(o.isMesh){const G=o.geometry;t+=(G.index?G.index.count:G.attributes.position.count)/3}});const tx=s=>{const e=q.W(s);return e?(e.textContent||'').replace(/\s+/g,' ').trim().slice(0,70):'-'};console.log(g.S.car,'|',tx('#cn'),'|',tx('#cs'),'|',tx('#go'),'|',Math.round(t/1000)+'к',g.car.position.toArray().map(x=>x.toFixed(1)).join());q.W('#g2').click();await q.wait(60)}
+console.log(__errs.slice(0,4));process.exit(0)})()

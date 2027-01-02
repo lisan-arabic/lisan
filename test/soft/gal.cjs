@@ -1,0 +1,4 @@
+// прежний гараж глазами игрока: своя камера игры, старое сохранение 48, листаем кнопкой. gal.cjs файл выход качество [garage|menu]
+const { boot, shot } = require('./run.cjs'),fs=require('fs');(async()=>{const [,,f,out,gq,where='garage']=process.argv,q=await boot(f,{ls:{gq:+gq,ver:48,hn:9,steer23:1,car:10,pts:3000,own:[0,10,3],k38:1,gas48:1,color:2},w:915,h:412}),g=q.g,R=g.R.render.bind(g.R);g.R.render=()=>{};if(where==='garage')q.W('#gar').click();await q.wait(400);
+for(let i=0;i<14;i++){q.W(where==='garage'?'#g2':'#cx').click();await q.wait(30);for(let k=0;k<50;k++)g.step(1/60);g.R.render=R;g.step(1/60);g.R.render=()=>{};fs.writeFileSync(out+i+'.jpg',shot().toBuffer('image/jpeg',90));console.log(i,g.S.car,q.W(where==='garage'?'#gn':'#cn').textContent,g.R.info.render.triangles)}
+console.log(__errs.slice(0,3));process.exit(0)})()
