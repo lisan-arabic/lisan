@@ -48,8 +48,8 @@ const Walker = (() => {
       if (!this.was) { this.was = 1; this.kept || this.feet.free(); }
       const pt = (e) => { const i = ix[e] * 3; return [P.p[i], P.p[i + 1], P.p[i + 2]]; }, nw = (this.nw = (this.nw ?? 1) + ((moving ? 1 : 0.74) - (this.nw ?? 1)) * MotionKit.part(0.1, dt)), ft = (e) => { const q = pt(e), r = P.r[0]; q[0] = r + (q[0] - r) * nw; return q; }, u = Math.floor((this.g - Math.floor(this.g)) * 32) % 32, M = K.marks[mk], HP = K.HP, IK = K.IK;
       const F2 = this.feet.solve({ x: m.x / z, z: m.z / z }, this.vy, { L: ft("toe.L"), R: ft("toe.R") }, { L: ft("foot.L"), R: ft("foot.R") }, { L: M.L[u], R: M.R[u] }, !moving, (X, Z) => Lt(m.ground(X * z, Z * z) - m.y, -0.22, 0.22) / z, dt, this.me.yaw.v);
-      let need = 0, slack = 1; this.back = (this.back || 0) + ((moving ? 0 : 0.04) - (this.back || 0)) * MotionKit.part(0.12, dt); // стоя вес над серединой стопы, а не на носках
-      const lift = { L: 0, R: 0 }, LG = IK.S.L.TL + IK.S.L.SL - (moving ? 0.006 : 0.011);
+      let need = 0, slack = 1; this.back = (this.back || 0) + ((moving ? 0 : 0.085) - (this.back || 0)) * MotionKit.part(0.12, dt); // стоя вес над серединой стопы, а не на носках
+      const lift = { L: 0, R: 0 }, LG = IK.S.L.TL + IK.S.L.SL - (moving ? 0.006 : 0.003);
       // сзади сначала поднимается пятка, и только потом опускается таз
       for (const k of ["L", "R"]) { const h = pt("upperleg01." + k), a = F2[k]; h[2] -= this.back; let w2 = h[1] - a.y - Math.sqrt(Math.max(0.05, LG * LG - (a.x - h[0]) ** 2 - (a.z - h[2]) ** 2)); if (w2 > 0 && a.z < h[2] + 0.02) w2 -= lift[k] = Math.min(0.08, w2); need = Math.max(need, w2); slack = Math.min(slack, -w2); }
       const drop = this.feet.hips(need, dt, moving ? 0.07 : 0.14), T = {}; for (const k of ["L", "R"]) T[k] = { th: new wn().fromArray(P.q, ix["upperleg01." + k] * 4), toe: Array.from(P.q.subarray(ix["toe." + k] * 4, ix["toe." + k] * 4 + 4)) };
