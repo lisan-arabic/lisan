@@ -907,14 +907,14 @@ class Town {
     const S = this.set, A = S.r, sx = (A.x1 - A.x0) / S.mw, sz = (A.z1 - A.z0) / S.mh, I = Math.max(0, Math.floor((this.r.x0 - A.x0) / sx)), J = Math.max(0, Math.floor((this.r.z0 - A.z0) / sz)), w = Math.min(S.mw, Math.ceil((this.r.x1 - A.x0) / sx)) - I, h = Math.min(S.mh, Math.ceil((this.r.z1 - A.z0) / sz)) - J, r = { x0: A.x0 + I * sx, z0: A.z0 + J * sz }, px = S.pix, F0 = [];
     for (let k = 0; k < 4; k++) { F0.push(new Float32Array(w * h).fill(-8)); yield; }
     let n = 0;
-    const put = (F1, [X, Z, hx, hz, ro, cut]) => {
+    const put = function* (F1, [X, Z, hx, hz, ro, cut]) {
       const i0 = Math.max(0, Math.floor((X - hx - 8 - r.x0) / sx)), i1 = Math.min(w - 1, Math.ceil((X + hx + 8 - r.x0) / sx)), j0 = Math.max(0, Math.floor((Z - hz - 8 - r.z0) / sz)), j1 = Math.min(h - 1, Math.ceil((Z + hz + 8 - r.z0) / sz));
       ro = Math.min(ro, hx, hz);
-      for (let j = j0; j <= j1; j++) { const dz = Math.abs(r.z0 + (j + 0.5) * sz - Z) - hz + ro; for (let i = i0; i <= i1; i++) { const dx = Math.abs(r.x0 + (i + 0.5) * sx - X) - hx + ro, d = ro - Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) - Math.min(0, Math.max(dx, dz)), e = j * w + i; cut ? d > -8 && -d < F1[e] && (F1[e] = -d) : d > F1[e] && (F1[e] = d); } }
+      for (let j = j0; j <= j1; j++) { const dz = Math.abs(r.z0 + (j + 0.5) * sz - Z) - hz + ro; for (let i = i0; i <= i1; i++) { const dx = Math.abs(r.x0 + (i + 0.5) * sx - X) - hx + ro, d = ro - Math.hypot(Math.max(dx, 0), Math.max(dz, 0)) - Math.min(0, Math.max(dx, dz)), e = j * w + i; cut ? d > -8 && -d < F1[e] && (F1[e] = -d) : d > F1[e] && (F1[e] = d); } if (i1 - i0 > 60 && (j - j0) % 50 === 49) yield; }
     };
-    for (const [k, key] of ["a", "p", "s"].entries()) for (const s of this.shapes[key]) { put(F0[k], s); if (++n % 3 === 0) yield; }
-    for (const e of this.cells) { for (const q of e.boxes) put(F0[3], [...q, 0]); yield; }
-    for (const s of this.shapes.l || []) put(F0[1], [...s.slice(0, 5), -1]);
+    for (const [k, key] of ["a", "p", "s"].entries()) for (const s of this.shapes[key]) { yield* put(F0[k], s); if (++n % 3 === 0) yield; }
+    for (const e of this.cells) { for (const q of e.boxes) yield* put(F0[3], [...q, 0]); yield; }
+    for (const s of this.shapes.l || []) { yield* put(F0[1], [...s.slice(0, 5), -1]); if (++n % 12 === 0) yield; }
     yield;
     for (let j = 0; j < h; j++) { let o = ((J + j) * S.mw + I) * 4; for (let e = j * w; e < (j + 1) * w; e++) for (let k = 0; k < 4; k++) px[o++] = Lt(F0[k][e] * 15.94 + 128, 0, 255); if (j % 40 === 39) yield; }
     S.tex.needsUpdate = !0;
@@ -1029,7 +1029,7 @@ function folkGeo(n) {
   // труба по кольцам [y, cx, cz, rx, rz]; limb: 0 тело, 1 и 2 ноги, 3 и 4 руки; part: 0 кожа, 1 верх, 2 низ, 3 волосы, 4 обувь
   const tube = (R, limb, part, cap = 1) => { const b = p.length / 3; R.forEach(([y, cx, cz, rx, rz], k) => { for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832 + 0.3, c = Math.cos(a), s = Math.sin(a), q = R[Math.min(k + 1, R.length - 1)], m = R[Math.max(k - 1, 0)], sl = (m[3] - q[3]) / (q[0] - m[0] || 1); p.push(cx + c * rx, y, cz + s * rz); const l = Math.hypot(c / rx, s / rz), N = [c / rx / l, sl, s / rz / l], L = Math.hypot(...N); nn.push(N[0] / L, N[1] / L, N[2] / L); at.push(limb, part); } }); for (let k = 0; k < R.length - 1; k++) for (let i = 0; i < n; i++) { const A = b + k * n + i, B = b + k * n + ((i + 1) % n), up = R[k + 1][0] > R[k][0]; up ? ix.push(A, A + n, B, B, A + n, B + n) : ix.push(A, B, A + n, B, B + n, A + n); } if (cap) { const t = b + (R.length - 1) * n, up = R[R.length - 1][0] > R[0][0]; for (let i = 1; i < n - 1; i++) up ? ix.push(t, t + i + 1, t + i) : ix.push(t, t + i, t + i + 1); } };
   // part: 5 длинный низ пальто, 6 рюкзак, 7 длинные волосы, 8 шапка: есть не у всех, лишнее прячет шейдер
-  tube([[0.84, 0, -0.004, 0.166, 0.122], [0.9, 0, -0.004, 0.17, 0.125], [1.02, 0, 0, 0.158, 0.115], [1.12, 0, 0.002, 0.156, 0.116], [1.25, 0, 0.008, 0.178, 0.13], [1.34, 0, 0.004, 0.194, 0.126], [1.41, 0, -0.004, 0.182, 0.105], [1.455, 0, -0.012, 0.125, 0.085], [1.49, 0, -0.012, 0.07, 0.068]], 0, 1);
+  tube([[0.83, 0, 0, 0.176, 0.158], [0.9, 0, 0, 0.173, 0.142], [1.02, 0, 0, 0.16, 0.118], [1.12, 0, 0.002, 0.156, 0.116], [1.25, 0, 0.008, 0.178, 0.13], [1.34, 0, 0.004, 0.2, 0.126], [1.4, 0, -0.004, 0.19, 0.108], [1.445, 0, -0.01, 0.14, 0.088], [1.49, 0, -0.012, 0.07, 0.068]], 0, 1);
   tube([[1.45, 0, -0.01, 0.08, 0.075], [1.5, 0, -0.014, 0.078, 0.076], [1.525, 0, -0.016, 0.066, 0.066]], 0, 1, 0);
   tube([[1.47, 0, -0.004, 0.052, 0.054], [1.545, 0, 0.002, 0.05, 0.056], [1.565, 0, 0.02, 0.052, 0.07], [1.6, 0, 0.018, 0.067, 0.086], [1.655, 0, 0.012, 0.076, 0.095], [1.71, 0, 0.006, 0.078, 0.096], [1.76, 0, 0.0, 0.064, 0.08], [1.785, 0, -0.002, 0.03, 0.04]], 0, 0);
   tube([[1.575, 0, -0.05, 0.062, 0.045], [1.62, 0, -0.036, 0.078, 0.066], [1.68, 0, -0.018, 0.086, 0.088], [1.735, 0, -0.006, 0.086, 0.1], [1.775, 0, -0.004, 0.07, 0.085], [1.805, 0, -0.006, 0.034, 0.042]], 0, 3);
@@ -1041,7 +1041,7 @@ function folkGeo(n) {
     const l = s < 0 ? 1 : 2, a = s < 0 ? 3 : 4, x = s * 0.086, X = s * 0.226;
     tube([[0.94, x * 0.9, -0.004, 0.078, 0.1], [0.8, x * 0.95, 0, 0.08, 0.094], [0.64, x, 0.004, 0.07, 0.08], [0.5, x, 0.008, 0.061, 0.069], [0.34, x, -0.006, 0.06, 0.07], [0.18, x, -0.004, 0.052, 0.058], [0.07, x, 0, 0.055, 0.062]], l, 2, 0);
     tube([[0.13, x, -0.005, 0.046, 0.055], [0.085, x, 0.02, 0.05, 0.09], [0.05, x, 0.04, 0.05, 0.128], [0.0, x, 0.042, 0.052, 0.134]], l, 4);
-    tube([[1.44, s * 0.165, -0.004, 0.05, 0.062], [1.41, s * 0.2, -0.004, 0.06, 0.066], [1.34, X, -0.004, 0.06, 0.064], [1.2, X + s * 0.01, -0.008, 0.052, 0.056], [1.06, X + s * 0.014, 0, 0.046, 0.05], [0.9, X + s * 0.016, 0.01, 0.043, 0.046], [0.875, X + s * 0.016, 0.01, 0.036, 0.04]], a, 1, 0);
+    tube([[1.415, s * 0.178, -0.004, 0.03, 0.045], [1.385, s * 0.197, -0.004, 0.047, 0.058], [1.32, s * 0.212, -0.004, 0.053, 0.06], [1.2, X + s * 0.01, -0.008, 0.052, 0.056], [1.06, X + s * 0.014, 0, 0.046, 0.05], [0.9, X + s * 0.016, 0.01, 0.043, 0.046], [0.875, X + s * 0.016, 0.01, 0.036, 0.04]], a, 1, 0);
     tube([[0.89, X + s * 0.016, 0.01, 0.026, 0.031], [0.84, X + s * 0.014, 0.014, 0.026, 0.042], [0.78, X + s * 0.008, 0.02, 0.022, 0.04], [0.735, X, 0.022, 0.014, 0.026]], a, 0);
   }
   const g = new Ce();
@@ -1063,7 +1063,7 @@ class Walkers {
  if(lm>.5){bool lg=lm<2.5;float jy=lg?.5:1.15,hy=lg?.93:1.42,k=smoothstep(jy+.05,jy-.05,position.y);vec2 q=vec2(transformed.y-jy,transformed.z);q=mix(q,rt(q,-a2),k);transformed.y=q.x+jy;transformed.z=q.y;q=vec2(transformed.y-hy,transformed.z);q=rt(q,-a1);transformed.y=q.x+hy;transformed.z=q.y;}
  else{transformed.x*=.94+.12*fh(5.);transformed.z+=(position.y-.9)*.03*am;}
  transformed.y+=abs(cos(pa.x))*.028*am-.012*am;float pt=lb.y,wm=step(.55,fh(8.)),ct=step(.62,fh(9.)),bg=step(.66,fh(10.)),cp=step(.74,fh(12.))*(1.-wm);
- if(lm<.5){if(pt>.5&&pt<1.5)transformed.x*=mix(1.,position.y>1.2?.90:position.y>.98?.93:1.03,wm);if(pt>4.5&&pt<5.5)transformed.z+=sin(pa.x*2.)*.018*am*(.95-position.y);}else if(lm>2.5)transformed.x*=mix(1.,.93,wm);
+ if(lm<.5){if(pt>.5&&pt<1.5)transformed.x*=mix(1.,position.y>1.2?.90:position.y>.98?.93:1.03,wm);if(pt>4.5&&pt<5.5)transformed.z*=1.+1.1*am*(.95-position.y);}else if(lm>2.5)transformed.x*=mix(1.,.93,wm);
  if((pt>4.5&&pt<5.5&&ct<.5)||(pt>5.5&&pt<6.5&&bg<.5)||(pt>6.5&&pt<7.5&&wm<.5)||(pt>7.5&&cp<.5)||(pt>2.5&&pt<3.5&&cp>.5&&position.y>1.7))transformed=vec3(0.,1.2,0.);
  vec3 up=fh(1.)<.2?vec3(.52,.50,.45):fh(1.)<.4?vec3(.07,.10,.16):fh(1.)<.55?vec3(.30,.07,.06):fh(1.)<.7?vec3(.10,.16,.11):fh(1.)<.85?vec3(.05,.05,.055):vec3(.36,.24,.11);
  vec3 dn=fh(2.)<.45?vec3(.045,.06,.10):fh(2.)<.75?vec3(.05,.05,.052):vec3(.22,.18,.13);

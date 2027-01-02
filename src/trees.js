@@ -31,7 +31,7 @@ const crownLight = (t, x, y, z) => { const { q } = t, m = (q.H + q.lo) / 2, e = 
 class CityGreens {
   constructor(w, rn) {
     this.w = w; this.rn = rn; this.cells = new Set(); this.eye = { value: new D(1e9, 1e9, 0) };
-    this.K = [22, 40, 70][be.tier]; this.R = [34, 50, 70][be.tier];
+    this.K = [16, 36, 70][be.tier]; this.R = [34, 50, 70][be.tier];
     const col = `vec3 lf(vec4 q,float t){return mix(vec3(dot(pow(q.rgb,vec3(2.2)),vec3(.3,.6,.1))),pow(q.rgb,vec3(2.2)),.80)*.52*(.78+.44*t)*mix(vec3(1.16,1.0,.80),vec3(.92,1.0,.98),fract(t*7.3));}`, map = mountainMaps.cityTrees;
     const H = `const float CH[4]=float[4](${CITY_TREES.map((q) => (q.H * 1.02).toFixed(3)).join()});`;
     this.far = rn(new ye({ map, alphaTest: 0.38, side: Ge, roughness: 1 }), (m) => {
