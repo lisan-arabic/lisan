@@ -27,8 +27,10 @@ model = Llama(model_path=sys.argv[1], n_ctx=4096,
               n_gpu_layers=int(os.getenv('PEREVAL_NPC_GPU_LAYERS', '0')),
               verbose=False, chat_format="chatml")
 lock = threading.Lock()
-schema = dict(type="object", properties=dict(action=dict(type="string", enum="chat follow wait cancel resume work f g w s o v p".split()+["shop"+str(i) for i in range(12)]),
-                                            reply=dict(type="string")), required=["action","reply"], additionalProperties=False)
+actions = "chat follow wait cancel resume work f g w s o v p".split()+["shop"+str(i) for i in range(12)]
+def schema_for(allowed):
+    return dict(type="object", properties=dict(reply=dict(type="string"), action=dict(type="string", enum=allowed)), required=["reply","action"], additionalProperties=False)
+
 
 class Server(BaseHTTPRequestHandler):
     def allowed(self):
@@ -85,6 +87,9 @@ class Server(BaseHTTPRequestHandler):
             if data == {'ping':True}:
                 return self.json({'ready':True})
             msgs = data['messages']
+            allowed = data.get('allowed', actions)
+            if not isinstance(allowed,list) or not 1<=len(allowed)<=len(actions) or any(not isinstance(a,str) or a not in actions for a in allowed) or 'chat' not in allowed:
+                return self.json({'error':'Недопустимые действия'},400)
             if not isinstance(msgs,list) or not 2<=len(msgs)<=11 or msgs[0]['role']!='system' or len(msgs[0]['content'])>4500 or any(m['role'] not in ('user','assistant') or not isinstance(m['content'],str) or len(m['content'])>800 for m in msgs[1:]):
                 return self.json({'error':'Неверная история'},400)
         except (KeyError,ValueError,TypeError):
@@ -93,9 +98,9 @@ class Server(BaseHTTPRequestHandler):
         if not lock.acquire(blocking=False):
             return self.json({'error':'Нейросеть занята'},429)
         try:
-            text = model.create_chat_completion(messages=msgs,max_tokens=240,temperature=.35,response_format={'type':'json_object','schema':schema})['choices'][0]['message']['content']
+            text = model.create_chat_completion(messages=msgs,max_tokens=96,temperature=.15,response_format={'type':'json_object','schema':schema_for(allowed)})['choices'][0]['message']['content']
             result = json.loads(text)
-            if result.get('action') not in schema['properties']['action']['enum'] or not isinstance(result.get('reply'),str) or len(result['reply'])>650:
+            if result.get('action') not in allowed or not isinstance(result.get('reply'),str) or len(result['reply'])>650:
                 return self.json({'error':'Неверный формат модели'},422)
             self.json(result)
         except (BrokenPipeError, ConnectionResetError):
