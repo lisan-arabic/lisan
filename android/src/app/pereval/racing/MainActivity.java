@@ -9,6 +9,15 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import android.media.AudioAttributes;
+import java.util.ArrayList;
+import java.util.Locale;
+import org.json.JSONObject;
 import android.view.View;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
@@ -69,6 +78,7 @@ public class MainActivity extends Activity {
             }
         });
         checkEngine(agent);
+        initNpcTts();
         web.loadUrl("https://" + HOST + "/");
     }
 
@@ -119,6 +129,111 @@ public class MainActivity extends Activity {
     }
 
     private PermissionRequest asked;
+    private SpeechRecognizer npcRecognizer;
+    private int npcPending = -1;
+    private int npcGrantReady = -1;
+    private TextToSpeech npcTts;
+    private boolean npcTtsReady = false;
+    private String npcUtterance;
+    private int npcUtteranceCounter;
+    private int npcSpeechId = -1;
+    private boolean resumed = true;
+
+    // Текстовые события с ID запроса. Никакого eval пользовательского текста.
+    private void npcEvent(final int id, final String type, final String message) {
+        runOnUiThread(() -> {
+            if (web != null) web.evaluateJavascript("window.__npcVoiceEvent&&window.__npcVoiceEvent("
+                + id + "," + JSONObject.quote(type) + "," + JSONObject.quote(message == null ? "" : message) + ")", null);
+        });
+    }
+    private void stopNpcListen() {
+        npcPending = -1; npcGrantReady = -1;
+        SpeechRecognizer old = npcRecognizer;
+        npcRecognizer = null;
+        if (old != null) {
+            try { old.cancel(); old.destroy(); } catch (Exception ignored) { }
+        }
+    }
+    private void startNpcListen(final int id) {
+        stopNpcListen();
+        if (!resumed) { npcEvent(id, "listen-error", "Игра неактивна."); return; }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            npcPending = id;
+            requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO}, 8);
+            return;
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            npcEvent(id, "listen-error", "Нет службы распознавания речи Android. Введите текст."); return;
+        }
+        try {
+            final SpeechRecognizer r = SpeechRecognizer.createSpeechRecognizer(this);
+            npcRecognizer = r;
+            r.setRecognitionListener(new RecognitionListener() {
+                private void end(String type, String text) {
+                    if (npcRecognizer != r) return;
+                    stopNpcListen(); npcEvent(id, type, text);
+                }
+                @Override public void onReadyForSpeech(Bundle p) { }
+                @Override public void onBeginningOfSpeech() { }
+                @Override public void onRmsChanged(float rms) { }
+                @Override public void onBufferReceived(byte[] b) { }
+                @Override public void onEndOfSpeech() { }
+                @Override public void onError(int error) {
+                    String message = error == SpeechRecognizer.ERROR_NO_MATCH || error == SpeechRecognizer.ERROR_SPEECH_TIMEOUT
+                        ? "no-speech" : error == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS
+                        ? "Разрешите микрофон в настройках Android." : "Служба распознавания речи не ответила.";
+                    end("listen-error", message);
+                }
+                @Override public void onResults(Bundle data) {
+                    ArrayList<String> words = data.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                    end(words == null || words.isEmpty() ? "listen-error" : "result",
+                        words == null || words.isEmpty() ? "no-speech" : words.get(0));
+                }
+                @Override public void onPartialResults(Bundle b) { }
+                @Override public void onEvent(int t, Bundle b) { }
+            });
+            Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ru-RU");
+            i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false);
+            i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+            r.startListening(i);
+        } catch (Exception e) { stopNpcListen(); npcEvent(id, "listen-error", "Не удалось включить микрофон."); }
+    }
+    private void initNpcTts() {
+        npcTts = new TextToSpeech(this, status -> {
+            if (npcTts == null || status != TextToSpeech.SUCCESS) return;
+            int lang = npcTts.setLanguage(Locale.forLanguageTag("ru-RU"));
+            npcTtsReady = lang != TextToSpeech.LANG_MISSING_DATA && lang != TextToSpeech.LANG_NOT_SUPPORTED;
+            npcTts.setSpeechRate(.95f);
+            npcTts.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
+            npcTts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+                @Override public void onStart(String u) { }
+                private void ended(final String u, final String type) {
+                    runOnUiThread(() -> {
+                        if (!u.equals(npcUtterance)) return;
+                        int id = npcSpeechId; npcUtterance = null; npcSpeechId = -1; npcEvent(id, type, "");
+                    });
+                }
+                @Override public void onDone(String u) { ended(u, "spoken"); }
+                @Override public void onError(String u) { ended(u, "speak-error"); }
+            });
+        });
+    }
+    private void stopNpcSpeak() {
+        npcUtterance = null; npcSpeechId = -1;
+        if (npcTts != null) npcTts.stop();
+    }
+    private void speakNpc(int id, String text) {
+        stopNpcSpeak();
+        if (!resumed || !npcTtsReady || text == null || text.length() > 800) { npcEvent(id, "speak-error", ""); return; }
+        npcSpeechId = id;
+        npcUtterance = "npc-" + (++npcUtteranceCounter);
+        if (npcTts.speak(text, TextToSpeech.QUEUE_FLUSH, null, npcUtterance) == TextToSpeech.ERROR) {
+            stopNpcSpeak(); npcEvent(id, "speak-error", "");
+        }
+    }
 
     /** Микрофон для разговора с друзьями: только нашей странице и только после согласия человека. */
     private class Mic extends WebChromeClient {
@@ -142,6 +257,15 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] names, int[] got) {
+        super.onRequestPermissionsResult(code, names, got);
+        if (code == 8) {
+            int id = npcPending; npcPending = -1;
+            if (id >= 0) {
+                if (got.length > 0 && got[0] == PackageManager.PERMISSION_GRANTED) { if (resumed) startNpcListen(id); else npcGrantReady = id; }
+                else npcEvent(id, "listen-error", "Разрешите микрофон в настройках Android.");
+            }
+            return;
+        }
         if (code != 7 || asked == null) return;
         if (got.length > 0 && got[0] == PackageManager.PERMISSION_GRANTED) asked.grant(new String[] { PermissionRequest.RESOURCE_AUDIO_CAPTURE });
         else asked.deny();
@@ -152,6 +276,14 @@ public class MainActivity extends Activity {
         /** Страница проверяет, что приложение умеет давать микрофон. */
         @JavascriptInterface
         public boolean mic() { return true; }
+        @JavascriptInterface
+        public void npcListen(final int id) { runOnUiThread(() -> startNpcListen(id)); }
+        @JavascriptInterface
+        public void npcStopListen() { runOnUiThread(() -> stopNpcListen()); }
+        @JavascriptInterface
+        public void npcSpeak(final int id, final String text) { runOnUiThread(() -> speakNpc(id, text)); }
+        @JavascriptInterface
+        public void npcStopSpeak() { runOnUiThread(() -> stopNpcSpeak()); }
 
         @JavascriptInterface
         public void share(final String text) {
@@ -192,19 +324,23 @@ public class MainActivity extends Activity {
     @Override
     protected void onPause() {
         super.onPause();
+        resumed = false; if (npcPending < 0) stopNpcListen(); stopNpcSpeak();
         web.onPause();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        web.onResume();
+        resumed = true; web.onResume();
+        if (npcGrantReady >= 0) startNpcListen(npcGrantReady);
         hideBars();
     }
 
     @Override
     protected void onDestroy() {
-        web.destroy();
+        stopNpcListen(); stopNpcSpeak();
+        if (npcTts != null) npcTts.shutdown(); npcTts = null;
+        web.destroy(); web = null;
         super.onDestroy();
     }
 }
