@@ -1,0 +1,6 @@
+Перевал 50 · Патруль 04
+Базовая форма тела — MakeHuman (CC0).
+Походка — CMU Graphics Lab, запись 16_15, адаптация к игровому скелету. BVH conversion by Bruce Hahne.
+The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+https://mocap.cs.cmu.edu/
+https://github.com/una-dinosauria/cmu-mocap
