@@ -1086,7 +1086,6 @@ class Walkers {
   // появление, движение и дела жителей: класс Folk53 в src/people.js
   dispose() {
     this.closed=true;
-    if(this.patrol){const m=this.patrol.mesh;this.w.group.remove(m);m.geometry.dispose();m.material.dispose();}
     this.w.group.remove(this.mesh); this.mesh.dispose(); this.geo.dispose(); this.mat.dispose();
   }
 }

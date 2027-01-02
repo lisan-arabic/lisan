@@ -81,6 +81,6 @@ const Man = (() => {
     C.update(0.016, { wheel: 0 });
     return { g, C, step: (dt, x) => C.update(dt, x), event: C.event, hit: C.hit, head(on) { for (const k of hm) k.visible = on; }, off() { tex.dispose(); m.dispose(); } };
   }
-  return { load, has, seat, get ready() { return !!data; } };
+  return { load, has, seat, SEAT, get ready() { return !!data; }, get R() { return R; }, get T() { return T; } };
 })();
 window.__man = Man;

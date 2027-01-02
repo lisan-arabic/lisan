@@ -112,7 +112,7 @@ class CityCab51 {
       if(this.events.length>12)this.events.shift();
     }
     this.hunger=Math.min(1,this.hunger+dt/130);
-    if(this.w.folk?.patrol?.mesh.visible){
+    if(this.w.folk?.officer){
       this.patrolSeconds=(this.patrolSeconds||0)+dt;
       if(this.patrolSeconds>=60){this.patrolSeconds-=60;this.patrolPay=(this.patrolPay||0)+75;}
     }

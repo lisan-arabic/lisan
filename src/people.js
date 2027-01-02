@@ -229,7 +229,7 @@ class Folk53 extends Walkers {
   born(a, p, far) {
     const w = this.w, c = w.c, R = City53.res;
     this.release(a); a.on = 0;
-    let r = R[0].body || !this.patrol ? null : R[0], door = null;
+    let r = R[0].body || !this.crowd ? null : R[0], door = null;
     if (!r) for (const q of R) { if (q.body || q.cop || q.at !== "in" || q.until > City53.clock + 3 || !City53.SHOP[q.errand?.id ?? -1]) continue; const d = this.doors.find((v) => v.id === q.errand.id && Math.hypot(v.x - p.x, v.z - p.z) > 9 && Math.hypot(v.x - p.x, v.z - p.z) < 95); if (d) { r = q; door = d; break; } }
     if (!r) { const l = R.filter((q) => !q.body && !q.cop && q.at !== "in"); r = l[Math.floor(Math.random() * l.length)]; }
     if (!r) return;
@@ -360,11 +360,11 @@ class Folk53 extends Walkers {
     // сотрудники ближайших остановок есть и за городом
     if ((this.look = (this.look || 0) - dt) < 0) { this.look = 0.6; this.venues(); this.staff = (w.stops || []).filter((q) => City53.WORK[q.kind] && Math.hypot(q.x - p.x, q.z - p.z) < 130).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 4).map((q) => this.post(q)).filter(Boolean); }
     const show = city || this.staff.length > 0; this.mesh.visible = show;
-    if (this.patrol) this.patrol.mesh.visible = false;
-    if (city && !this.requested && typeof DecompressionStream !== "undefined") { this.requested = true; patrol50().then((obj) => { const m = obj.mesh; if (this.closed) { m.geometry.dispose(); m.material.dispose(); return; } m.visible = false; w.group.add(m); this.patrol = obj; }).catch((err) => console.warn("Патруль", err)); }
+    if (show && !this.requested) { this.requested = true; Human.load().then(() => { if (!this.closed) { this.crowd = new Human.Crowd(w.group, this.n + 5, { top: be.tier ? 0 : 1, shadow: be.tier > 0 }); this.worn = []; this.acts = []; } }).catch((e) => console.warn("Люди", e)); }
+    const crowd = this.crowd; if (crowd) { crowd.begin(); this.mesh.visible = false; }
     this.crossers.length = 0;
     const act = city ? this.n * (1 - 0.45 * Lt(lampK, 0, 1)) * (1 - 0.4 * be.wet.value) : 0, hide = (k) => { o.position.set(0, -500, 0); o.rotation.set(0, 0, 0); o.scale.setScalar(0.001); o.updateMatrix(); this.mesh.setMatrixAt(k, o.matrix); };
-    const put = (k, a, size) => { o.position.set(a.x, a.y, a.z); o.rotation.set(0, a.yaw, 0); o.scale.setScalar(size); o.updateMatrix(); this.mesh.setMatrixAt(k, o.matrix); this.pa.setXYZ(k, (a.ph || 0) % 628.32, a.sp || a.move ? 1 : 0, a.seed ?? a.res?.seed ?? 0.5); };
+    const put = (k, a, size) => { if (crowd) return this.show(k, a, size, dt, p); o.position.set(a.x, a.y, a.z); o.rotation.set(0, a.yaw, 0); o.scale.setScalar(size); o.updateMatrix(); this.mesh.setMatrixAt(k, o.matrix); this.pa.setXYZ(k, (a.ph || 0) % 628.32, a.sp || a.move ? 1 : 0, a.seed ?? a.res?.seed ?? 0.5); };
     this.officer = null;
     for (const a of this.list) {
       if (a.k >= act && !a.ai53 && !Mind53.with(a)) { if (a.on && Math.hypot(a.x - p.x, a.z - p.z) > 30) { this.release(a); a.on = 0; } }
@@ -375,13 +375,31 @@ class Folk53 extends Walkers {
       a.ph += (a.sp * dt * 6.2832) / 1.45;
       if (!a.y || (w.frame + a.k) % 3 === 0) a.y = w.h(a.x, a.z);
       put(a.k, a, a.h);
-      if (a.res.cop) { this.officer = a; if (this.patrol && Math.hypot(a.x - p.x, a.z - p.z) <= 55) { const m = this.patrol.mesh; m.visible = true; m.position.set(a.x, a.y, a.z); m.rotation.y = a.yaw; this.distance = (this.distance || 0) + a.sp * dt; this.patrol.step(this.distance); hide(a.k); } }
+      if (a.res.cop) this.officer = a;
     }
     this.chats(dt, p); this.drawTags(dt, p);
     const actor = w.cab51?.walk; actor ? put(this.n, { ...actor, seed: 0.49 }, 1) : hide(this.n);
     for (let i = 0; i < 4; i++) { const a = this.staff[i]; if (!a) { hide(this.n + 1 + i); continue; } const d = Math.hypot(a.x - p.x, a.z - p.z); if (d < 30) { const t = Math.atan2(p.x - a.x, p.z - a.z), q = Math.atan2(Math.sin(t - a.yaw), Math.cos(t - a.yaw)); a.yaw += Lt(q, -2.5 * dt, 2.5 * dt); } d < 1.7 ? hide(this.n + 1 + i) : put(this.n + 1 + i, a, 0.98); }
     this.warm = (this.warm || 0) + 1;
-    this.mesh.instanceMatrix.needsUpdate = this.pa.needsUpdate = !0;
+    crowd ? crowd.end() : (this.mesh.instanceMatrix.needsUpdate = this.pa.needsUpdate = !0);
   }
-  dispose() { for (const a of this.list) this.release(a); for (const t of this.tags) { this.w.group.remove(t.m); t.m.material.map.dispose(); t.m.material.dispose(); } super.dispose(); }
+  // человек k: одежда по зерну, походка по скорости, беседа, взгляд на игрока
+  show(k, a, size, dt, p) {
+    const C = this.crowd, s = (this.acts[k] ||= { P: new Human.Pose(), g: Math.random(), t: Math.random() * 9, m: 0, c: 0, n: k, yaw: a.yaw, lean: 0, look: 0 }), cop = a.res?.cop ? 1 : 0, seed = a.seed ?? a.res?.seed ?? 0.5, id = cop ? -1 : seed, d = Math.hypot(a.x - p.x, a.z - p.z);
+    if (this.worn[k] !== id) { this.worn[k] = id; C.dress(k, cop ? Human.COP : Human.outfit(seed)); s.walk = cop ? "walk" : ["walk", "walk2", "walk3"][Math.floor(seed * 97) % 3]; C.tex.needsUpdate = !0; }
+    const sp = a.staff ? 0 : a.sp ?? (a.move ? 1.1 : 0), q = Human.clips, lod = d < 8 ? 0 : d < 24 ? 1 : 2, every = d < 30 ? 1 : d < 60 ? 2 : 3;
+    s.dt = (s.dt || 0) + dt; s.t += dt;
+    const run = Lt((sp - 1.9) / 0.9, 0, 1), w = q[s.walk], stride = Wt(w.v * w.T, q.run.v * q.run.T, run) * size;
+    s.g += (sp * dt) / stride; s.m += Lt((sp > 0.05 ? 1 : 0) - s.m, -dt * 4, dt * 4.5); const talk = a.chat || (a.ai53 && a.ai53 !== "follow") || Mind53.with(a); s.c += Lt((talk && !sp ? 1 : 0) - s.c, -dt * 2, dt * 2);
+    const turn = Math.atan2(Math.sin(a.yaw - s.yaw), Math.cos(a.yaw - s.yaw)); s.yaw = a.yaw; s.lean += (Lt((turn / (dt || 1)) * sp * 0.035, -0.12, 0.12) - s.lean) * Math.min(1, dt * 6);
+    if (!s.ok || (this.w.frame + k) % every === 0) {
+      s.ok = 1; const P = s.P.begin(), m = s.m * s.m * (3 - 2 * s.m), c = s.c * (1 - m), me = a.chat ? a.chat.talk === a : 1, tk = (s.say = (s.say || 0) + Lt((me ? 1 : 0.15) - (s.say || 0), -s.dt * 2, s.dt * 2));
+      P.add(s.walk, s.g, m * (1 - run)).add("run", s.g, m * run).add("idle", s.t / q.idle.T, (1 - m) * (1 - c * tk)).add(seed > 0.5 ? "talk" : "talk2", s.t / q.talk.T, (1 - m) * c * tk).end();
+      // поворачивает голову к игроку, если он рядом
+      const t = Math.atan2(p.x - a.x, p.z - a.z) - a.yaw, e = Math.atan2(Math.sin(t), Math.cos(t)), want = d < 7 && Math.abs(e) < 1.5 ? Lt(e, -0.9, 0.9) : 0; s.look += (want - s.look) * Math.min(1, s.dt * 4);
+      P.turn(8, 0, s.look * 0.45, 0); P.turn(9, 0, s.look * 0.5, 0); P.turn(0, 0, 0, -s.lean); P.fk().write(C.a, k); s.dt = 0;
+    }
+    C.put(cop ? "cop" : "civil", lod, k, a.x, a.y, a.z, a.yaw, size * (cop ? 1.05 : 1.03));
+  }
+  dispose() { this.crowd?.dispose(); for (const a of this.list) this.release(a); for (const t of this.tags) { this.w.group.remove(t.m); t.m.material.map.dispose(); t.m.material.dispose(); } super.dispose(); }
 }
