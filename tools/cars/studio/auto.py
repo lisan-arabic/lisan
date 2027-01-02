@@ -33,12 +33,28 @@ class Body:
         th = np.radians(np.arange(-28, 209, 12)); s.row([(z0+r*np.cos(t), y0+r*np.sin(t), d) for t in th], w); r2 = r+lip; th = np.radians(np.arange(8, 173, 10)); s.row([(z0+r2*np.cos(t), min(y0+r2*np.sin(t), s.ysk(z0+r2*np.cos(t))-.012), d-.006) for t in th], 1)
     def wall(s, k=60):
         s.W.solve(k)
-        def fw(a, y): a = np.asarray(a, float); nx, nz = s.Bn(a); d = s.W(a, y); return np.c_[s.bx(a)+nx*d, y, s.bz(a)+nz*d]
+        rd = getattr(s, 'rd', None); gx, gw = np.polynomial.legendre.leggauss(8); gx, gw = (gx+1)/2, gw/2
+        def fw(a, y):
+            a = np.asarray(a, float); y = np.asarray(y, float); nx, nz = s.Bn(a); d = s.W(a, y); h = y
+            if rd: H = s.ys(a)-s.ybot; e = (y-s.ybot)/H-.60; d = d-rd[3](a)*np.where(e < 0, (e/.60)**2, (e/.40)**2*.35) # бочка: борт нигде не плоский
+            if rd: # борт у плеча закругляется внутрь: y остаётся местом на чертеже, высота и вылет идут по дуге
+                R, th = rd[0](a), rd[1](a); y0 = s.ys(a)-R; t = np.clip((y-y0)/R, 0, 1.15); q = th[..., None]*(t[..., None]*gx)**1.25; h = np.where(t > 0, y0+R*t*(np.cos(q)@gw), y); d = d-R*t*(np.sin(q)@gw)
+            return np.c_[s.bx(a)+nx*d, h, s.bz(a)+nz*d]
         s.WALL = Surf(fw); s.WALL.flip = False; n = s.WALL.n([[s.K(0.), (s.ybot+s.ysk(0.))/2]])[0, 0]; s.WALL.flip = n < 0
         s.sa = np.linspace(0, s.AL, 261); s.SP = fw(s.sa, s.ys(s.sa)); s.SP[[0, -1], 0] = 0
     def tl(s, pts, w=1., crease=None): s.T.line([(z, x, y) for x, z, y in pts], w, crease)
     def top(s, k=60):
-        s.T.P.append(np.c_[s.SP[:, 2], s.SP[:, 0], s.SP[:, 1], np.full(len(s.SP), 6.)]); s.T.solve(k); s.TOP = Surf(lambda z, x: np.c_[x, s.T(z, np.abs(x)), z]); s.TOP.flip = s.TOP.n([[0, .3]])[0, 1] < 0
+        if getattr(s, 'rd', None): # линии, оставшиеся за новым краем, тянули бы кромку вверх
+            g = Polygon(np.vstack([s.SP[:, [2, 0]], [[s.SP[-1, 2], -1], [s.SP[0, 2], -1]]])); s.T.P = [p[contains_xy(g, p[:, 0], p[:, 1]) & (nearest(s.SP[:, [2, 0]], p[:, :2].copy()) > .035)] for p in s.T.P]
+        s.T.P.append(np.c_[s.SP[:, 2], s.SP[:, 0], s.SP[:, 1], np.full(len(s.SP), 6.)]); s.T.solve(k); getattr(s, 'rd', None) and s.roll(); s.TOP = Surf(lambda z, x: np.c_[x, s.T(z, np.abs(x)), z]); s.TOP.flip = s.TOP.n([[0, .3]])[0, 1] < 0
+    def roll(s):
+        """верх у плеча скатывается к борту: наклон на кромке продолжает борт, дальше тонкая пластина сама переходит в общий изгиб"""
+        P = s.SP[:, [2, 0]]; ins = Polygon(np.vstack([P, [[P[-1, 0], -1], [P[0, 0], -1]]])); a = s.sa; th, L = s.rd[1](a), s.rd[2](a); c = 1/np.tan(th); n = 2.2; f = lambda d, i: c[i]*L[i]/n*(1-(1-np.clip(d/L[i], 0, 1))**n)
+        t = np.gradient(P, axis=0); t[[0, -1]] = [[0, 1], [0, -1]]; t = unit(t); N = np.c_[t[:, 1], -t[:, 0]]; N = N*np.sign(((P[130]*[1, 0]-P[130])*N[130]).sum()); F = Field(s.T.u[0], s.T.u[-1], s.T.v[0], s.T.v[-1], .0165, True); I = np.arange(261)
+        for k, w in ((-.045, 2), (-.02, 4), (0, 12), (.02, 8), (.04, 4), (.065, 2), (.09, 1)):
+            q = P+N*k; o = np.abs(nearest(P, q)-abs(k)) < .002; o &= q[:, 1] > -1e-6; F.P.append(np.c_[q[o], f(k, I[o]) if k > 0 else k*c[o], np.full(o.sum(), float(w))])
+        Z, X = np.meshgrid(np.arange(P[:, 0].min(), P[:, 0].max(), .06), np.arange(0, 1.1, .06), indexing='ij'); G = np.c_[Z.ravel(), X.ravel()]; G = G[contains_xy(ins, G[:, 0], G[:, 1])]; d2 = np.sqrt(((G[:, None]-P[None])**2).sum(2)); d = d2.min(1); w = np.exp(-(d2-d[:, None])/.10); h = (w*(c*L/n)).sum(1)/w.sum(1); o = d > .15; F.P.append(np.c_[G[o], h[o], np.full(o.sum(), .6)])
+        F.solve(60); g = np.meshgrid(s.T.u, s.T.v, indexing='ij'); s.T.z = s.T.z+F(g[0].ravel(), g[1].ravel()).reshape(s.T.z.shape); s.T.f = RectBivariateSpline(s.T.u, s.T.v, s.T.z, kx=3, ky=3)
     def canopy(s, ST, edge=.035, bulge=.018):
         """станции спереди назад: z, пояс x,y, рейка x,y, центр y"""
         ST = np.array(ST, float)[::-1]; z = ST[:, 0]; cv = [CubicSpline(z, ST[:, i]) for i in range(1, 6)]; NS = 61; u = np.linspace(0, 1, NS); zz = np.linspace(z[0], z[-1], 260); s.SC = 1.0; G = []

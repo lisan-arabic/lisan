@@ -1,0 +1,2 @@
+// старое сохранение в новой сборке: машины, деньги, детали, цвет. sav.cjs файл
+const { boot } = require('./run.cjs');(async()=>{const q=await boot(process.argv[2],{ls:{gq:1,ver:51,hn:9,steer23:1,car:7,pts:4321,own:[0,10,3,7,11],k38:1,gas48:1,color:3,up:{7:[2,1,0,0,0,0,0,0]},lk:{7:{v:[0,0,0,0,0,0,2,1,0,0,0,0,0,0,0,0,0,0,1,0],o:{'6_2':1,'7_1':1,'18_1':1}}},eng:{7:{on:2,o:{2:1}}}},w:400,h:190}),S=q.g.S;console.log(JSON.stringify({car:S.car,pts:S.pts,own:S.own,color:S.color,up:S.up?.[7],lk:S.lk?.[7],eng:S.eng?.[7]}),__errs.slice(0,2));process.exit(0)})()
