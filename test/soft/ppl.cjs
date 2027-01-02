@@ -1,0 +1,7 @@
+// Жители вблизи: node ppl.cjs файл кадры
+const { boot, shot } = require('./run.cjs'), fs = require('fs');
+(async () => { const q = await boot(process.argv[2], { ls: { gq: +(process.env.GQ || 2), ver: 99, hn: 9, steer23: 1, car: 10, own: [10], k38: 1, gas48: 1, ctl: { st: 2, gas: 1, gasc: 1 } }, w: 1000, h: 700 }), g = q.g, R = g.R.render.bind(g.R); g.R.render = () => {}; g.S.wx = 0; q.W('#big48').click(); await q.wait(700); const W = g.world; __roam.begin({ t: -1, x: 2090, z: -4602, a: -1.57, v: {}, k: 0 }); g.race.t = 20; for (let i = 0; i < 60; i++) g.step(1 / 60); await q.wait(900); for (let i = 0; i < 900 && !(i > 260 && W.folk.officer); i++) g.step(1 / 60);
+  const f = W.folk; console.log('люди', __human.ready, !!f.crowd, f.list.filter((a) => a.on).length, !!f.officer, __errs.slice(0, 4));
+  const on = f.list.filter((a) => a.on && a !== f.officer).sort((a, b) => Math.hypot(a.x - 2090, a.z + 4602) - Math.hypot(b.x - 2090, b.z + 4602)), l = [f.officer, ...on].filter(Boolean).slice(0, 4); let n = 0;
+  for (const a of l) { g.R.render = (S, c) => { if (S.children.length > 8) { const A = a.yaw + 0.6 + n * 0.5, e = f.acts[a.k]; c.fov = 40; c.updateProjectionMatrix(); c.position.set(a.x + Math.sin(A) * 3.1, a.y + 1.45, a.z + Math.cos(A) * 3.1); c.up.set(0, 1, 0); c.lookAt(a.x, a.y + 0.92, a.z); c.updateMatrixWorld(); } R(S, c); }; for (let i = 0; i < 3; i++) g.step(1e-5); fs.writeFileSync(process.argv[3] + n++ + '.jpg', shot().toBuffer('image/jpeg', 92)); }
+  console.log(__errs.slice(0, 5)); process.exit(0); })();

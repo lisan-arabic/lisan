@@ -4,8 +4,10 @@
 #f56s { position: absolute; left: calc(92px + var(--sl)); top: calc(100% - 96px - var(--sb)); width: 116px; height: 116px; margin: -58px 0 0 -58px; border-radius: 50%; border: 1.5px solid #ffffff59; background: #0b0e1330; pointer-events: none; }
 #f56s.on { border-color: #ffffffa6; }
 #f56s i { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: #ffffffb0; }
-#f56r { position: absolute; right: calc(22px + var(--sr)); bottom: calc(26px + var(--sb)); width: 68px; height: 68px; border-radius: 50%; border: 1.5px solid #ffffff66; background: #0b0e1352; color: #fff; font-size: 14px; font-weight: 650; }
+#f56r { position: absolute; right: calc(22px + var(--sr)); bottom: calc(26px + var(--sb)); width: 68px; height: 68px; border-radius: 50%; border: 1.5px solid #ffffff66; background: #0b0e1352; color: #fff; font-size: 14px; font-weight: 600; }
 #f56r[aria-pressed="true"] { background: #ffffffd0; color: #0b0e13; }
-#f56go { position: absolute; left: 50%; bottom: calc(20px + var(--sb)); transform: translateX(-50%); z-index: 3; min-height: 46px; padding: 0 22px; border-radius: 12px; border: 1.5px solid #ffffff55; background: #0b0e13c9; color: #fff; font-size: 15px; font-weight: 650; pointer-events: auto; }
+#f56go { position: absolute; right: calc(10px + var(--sr)); top: calc(156px + var(--st)); z-index: 3; height: 42px; min-width: 72px; padding: 0 14px; border-radius: 12px; border: 1.5px solid #ffffff66; background: #0b0e13a8; color: #fff; font-size: 14px; font-weight: 600; pointer-events: auto; }
+html.onfoot #f56go { right: auto; top: auto; left: 50%; bottom: calc(20px + var(--sb)); transform: translateX(-50%); height: 48px; padding: 0 22px; background: #0b0e13c9; font-size: 15px; }
 html body:not(.touch) #f56s, html body:not(.touch) #f56r { display: none; }
-html.onfoot #pad, html.onfoot #sp, html.onfoot #srv43 { visibility: hidden; pointer-events: none; }
+html.onfoot #pad, html.onfoot #sp, html.onfoot #srv43 { display: none !important; }
+html body:not(.touch) #f56go::after { content: " (E)"; opacity: .6; }

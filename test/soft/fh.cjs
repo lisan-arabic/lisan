@@ -1,0 +1,5 @@
+// Раскладка кнопок: node fh.cjs файл выход ширина высота
+const { boot, shot } = require('./run.cjs'), { hud } = require('./hud.cjs');
+(async () => { const [, , f, out, w, h] = process.argv, q = await boot(f, { ls: { gq: 1, ver: 99, hn: 9, steer23: 1, car: 10, own: [10], k38: 1, gas48: 1, ctl: { st: 2, gas: 0 } }, w: +w, h: +h }), g = q.g, R = g.R.render.bind(g.R), F = __foot; g.R.render = () => {}; document.documentElement.classList.add('touch'); document.body.classList.add('touch'); q.W('#big48').click(); await q.wait(700); __roam.begin({ t: -1, x: 2090, z: -4602, a: -1.57, v: {}, k: 0 }); g.race.t = 20; for (let i = 0; i < 60; i++) g.step(1/60); await q.wait(1200); for (let i = 0; i < 60; i++) g.step(1/60);
+ const pic = (n) => { g.R.render = R; for (let i = 0; i < 3; i++) g.step(1e-5); g.R.render = () => {}; const l = hud(shot(), +w, +h, out + n + '.jpg'); const me = l.filter((e) => /f56|^sp$|^hbk|^sr43|^gs$|^bk$|^goal|^mm/.test(e[0])); console.log(n, JSON.stringify(me)); };
+ pic(0); F.act(); for (let i = 0; i < 330; i++) g.step(1/60); pic(1); process.exit(0); })();

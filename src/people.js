@@ -359,7 +359,7 @@ class Folk53 extends Walkers {
     City53.step(dt);
     // сотрудники ближайших остановок есть и за городом
     if ((this.look = (this.look || 0) - dt) < 0) { this.look = 0.6; this.venues(); this.staff = (w.stops || []).filter((q) => City53.WORK[q.kind] && Math.hypot(q.x - p.x, q.z - p.z) < 130).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)).slice(0, 4).map((q) => this.post(q)).filter(Boolean); }
-    const show = city || this.staff.length > 0; this.mesh.visible = show;
+    const show = city || this.staff.length > 0; this.shown = this.mesh.visible = show;
     if (show && !this.requested) { this.requested = true; Human.load().then(() => { if (!this.closed) { this.crowd = new Human.Crowd(w.group, this.n + 5, { top: be.tier ? 0 : 1, shadow: be.tier > 0 }); this.worn = []; this.acts = []; } }).catch((e) => console.warn("Люди", e)); }
     const crowd = this.crowd; if (crowd) { crowd.begin(); this.mesh.visible = false; }
     this.crossers.length = 0;

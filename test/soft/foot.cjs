@@ -1,0 +1,21 @@
+// Персонаж игрока: node foot.cjs файл кадры машина режим(out|in|walk|drive)
+const { boot, shot } = require('./run.cjs'), fs = require('fs');
+(async () => {
+  const ID = +(process.argv[4] || 10), MODE = process.argv[5] || 'out', VW = (process.env.V || 'side,back,front').split(','), q = await boot(process.argv[2], { ls: { gq: +(process.env.GQ || 2), ver: 99, hn: 9, steer23: 1, car: ID, own: [0,1,2,3,4,5,6,7,8,9,10,11,12,13], k38: 1, gas48: 1, ctl: { st: 2, gas: 1, gasc: 1 } }, w: 520, h: 420 }), g = q.g;
+  const R = g.R.render.bind(g.R); g.R.render = () => {}; q.W('#big48').click(); await q.wait(700); __roam.begin({ t: -1, x: 2090, z: -4602, a: -1.57, v: {}, k: 0 }); g.race.t = 20;
+  for (let i = 0; i < 40; i++) g.step(1 / 60); await q.wait(1200); for (let i = 0; i < 60; i++) g.step(1 / 60);
+  const F = __foot, me = g.me; console.log('готов', !!F.mesh, 'дверь', !!me.mesh.userData.door, 'кнопка', q.W('#f56go').textContent, q.W('#f56go').hidden, __errs.slice(0, 4));
+  let n = 0; const views = { side: [1.57, 3.4, 1.1], back: [2.5, 3.4, 1.5], front: [0.75, 3.4, 1.3], over: [1.7, 2.2, 2.9], cab: [-1.2, 2.2, 1.5], tall: [1.3, 5.2, 2.0, 1.3], rear: [3.14, 3.4, 1.4], w1: [0.5, 1.5, 1.1, 0.95], w2: [2.5, 1.5, 1.2, 0.95], f1: [0, 1.1, 1.62, 1.58], f2: [0.7, 1.1, 1.62, 1.58], f3: [1.57, 1.1, 1.62, 1.58], f4: [2.6, 1.1, 1.75, 1.58] };
+  const snap = (v, X, Y, Z, yaw) => { g.R.render = (S, c) => { if (S.children.length > 8) { const [A, r, h, L = 0.85] = views[v], a = yaw + A; c.fov = 40; c.near = .05; c.updateProjectionMatrix(); c.position.set(X + Math.sin(a) * r, Y + h, Z + Math.cos(a) * r); c.up.set(0, 1, 0); c.lookAt(X, Y + L, Z); c.updateMatrixWorld(); } R(S, c); }; for (let i = 0; i < 3; i++) g.step(1e-5); g.R.render = () => {}; fs.writeFileSync(process.argv[3] + String(n++).padStart(2, '0') + '.jpg', shot().toBuffer('image/jpeg', 90)); };
+  const own = () => { g.R.render = (S, c) => R(S, c); for (let i = 0; i < 3; i++) g.step(1e-5); g.R.render = () => {}; fs.writeFileSync(process.argv[3] + String(n++).padStart(2, '0') + '.jpg', shot().toBuffer('image/jpeg', 90)); };
+  const key = (c, d) => dispatchEvent(Object.assign(new Event(d ? 'keydown' : 'keyup'), { code: c, key: c }));
+  const seat = () => { const u = me.mesh.userData, c = u.door.box; const x = (c.min.x + c.max.x) / 2, z = (c.min.z + c.max.z) / 2, s = Math.sin(me.yaw), k = Math.cos(me.yaw); return [me.x + x * k + z * s, me.y, me.z - x * s + z * k, me.yaw]; };
+  const T = (process.env.TT || '0.2,0.6,1,1.4,1.7,2,2.3,2.6,3,3.45').split(',').map(Number);
+  if (MODE === 'drive') { for (let i = 0; i < 90; i++) { me.inp && 0; key('KeyW', 1); g.step(1 / 60); } console.log('едет', me.vf.toFixed(1)); for (const v of VW) { if (v === 'in') { g.S.view = 1; for (let i = 0; i < 30; i++) g.step(1 / 60); own(); } else v === 'own' ? own() : snap(v, ...(/^[wf]\d/.test(v) ? [F.man.x, F.man.y, F.man.z, F.man.yaw] : seat())); } }
+  else {
+    F.act(); console.log('выход', F.S.st); 
+    if (MODE === 'out') { for (const t of T.slice().reverse()) { while (F.S.st === 'out' && F.S.t > t) g.step(1 / 60); for (const v of VW) v === 'own' ? own() : snap(v, ...(/^[wf]\d/.test(v) ? [F.man.x, F.man.y, F.man.z, F.man.yaw] : seat())); } }
+    else { while (F.S.st === 'out') g.step(1 / 60); for (let i = 0; i < 20; i++) g.step(1 / 60); console.log('стоит', F.man.x - me.x, F.man.y - me.y, F.man.z - me.z);
+      if (MODE === 'in') { F.act(); let k = 0; while (F.S.st === 'go' && k++ < 900) g.step(1 / 60); console.log('подошёл', k, F.S.st); for (const t of T) { while (F.S.st === 'in' && F.S.t < t) g.step(1 / 60); for (const v of VW) v === 'own' ? own() : snap(v, ...(/^[wf]\d/.test(v) ? [F.man.x, F.man.y, F.man.z, F.man.yaw] : seat())); } for (let i = 0; i < 90; i++) g.step(1 / 60); console.log('сел', F.S.st); }
+      else { F.S.cy = me.yaw + 1.2; key('KeyW', 1); process.env.RUN && key('ShiftLeft', 1); for (let i = 0; i < 70; i++) g.step(1 / 60); for (let k = 0; k < +(process.env.N || 4); k++) { for (let i = 0; i < 9; i++) g.step(1 / 60); for (const v of VW) v === 'own' ? own() : snap(v, F.man.x, F.man.y, F.man.z, F.man.yaw); } console.log('скорость', F.man.vf.toFixed(2), F.S.st); } } }
+  console.log(__errs.slice(0, 5)); process.exit(0); })().catch((e) => { console.log('ОШИБКА', e); process.exit(1); });

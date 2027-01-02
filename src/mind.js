@@ -19,7 +19,7 @@ const Mind53=(()=>{
      const dist=Math.hypot(obj.x-p.x,obj.z-p.z);
      if(dist<=28)list.push({obj,res,name:res.name,walk,person:res,dist,birth:obj.birth53});
    }
-   if(folk?.mesh.visible)for(const a of folk.list)if(a.on&&a.res)add(a,a.res,true);
+   if(folk?.shown)for(const a of folk.list)if(a.on&&a.res)add(a,a.res,true);
    if(cab?.a.car.mesh.visible)add(cab.a.car,C.guest("Тимур","Таксист"));
    if(cab?.walk&&cab.stop)add(cab.walk,cab.stop.type==="food"?C.guest("Саид","Продавец кофе"):C.guest(cab.stop.job?.person.name||cab.rider?.person.name||"Амир","Пассажир"));
    for(const q of w.stops||[])if(places[q.kind]){const post=w.big?q.post53:null;if(!w.big||post)add(post||q,C.staff(q))}

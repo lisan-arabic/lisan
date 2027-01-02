@@ -160,7 +160,7 @@ void hSkin(){ivec4 b=ivec4(skinIndex+.5)*3;h0=hT(b.x)*skinWeight.x;h1=hT(b.x+1)*
     }
     put(kind, lod, row, x, y, z, yaw, size, flat = 0) { const s = this.sets[kind][Math.max(lod, this.top)]; if (!s || s.n >= this.rows) return; const o = this.o; (o.position.set(x, y, z), o.rotation.set(0, yaw, 0), o.scale.setScalar(size), o.updateMatrix(), s.m.setMatrixAt(s.n, o.matrix)); s.r.array[s.n++] = row; if (this.bn < this.rows && !flat) { o.position.y += 0.025; o.scale.set(0.34 * size, 1, 0.3 * size); o.updateMatrix(); this.blob.setMatrixAt(this.bn++, o.matrix); } }
     end() { this.blob.count = this.bn; this.blob.visible = this.bn > 0; this.blob.instanceMatrix.needsUpdate = !0; for (const k in this.sets) for (const s of this.sets[k]) if (s) { s.m.count = s.n; s.m.visible = s.n > 0; if (s.n) s.m.instanceMatrix.needsUpdate = s.r.needsUpdate = !0; } this.tex.needsUpdate = !0; }
-    dispose() { this.group.remove(this.blob); this.blob.geometry.dispose(); this.blob.material.dispose(); this.blob.dispose(); for (const k in this.sets) for (const s of this.sets[k]) if (s) { this.group.remove(s.m); s.m.geometry.dispose(); s.m.dispose(); } this.tex.dispose(); this.m.near.dispose(); this.m.mat.dispose(); this.m.dep.dispose(); }
+    dispose() { this.group.remove(this.blob); this.blob.geometry.dispose(); this.blob.material.dispose(); this.blob.dispose(); for (const k in this.sets) for (const s of this.sets[k]) if (s) { s.m.removeFromParent(); s.m.geometry.dispose(); s.m.dispose(); } this.tex.dispose(); this.m.near.dispose(); this.m.mat.dispose(); this.m.dep.dispose(); }
   }
 
   // ---------- одежда. Цвета в линейном свете

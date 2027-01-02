@@ -723,7 +723,7 @@ var Big = class {
       if (halt) want = Math.min(want, red < 1 ? 0 : Math.sqrt(5.6 * (red - 0.8)));
       const fs = Math.sin(car.yaw), fc = Math.cos(car.yaw);
       let brake = halt ? 1 : 0;
-      for (const q of [p, ...Array.from(Qn.values(), (r) => r.car), ...this.auto.map((b) => b.car), ...(this.folk?.crossers || [])]) {
+      for (const q of [p, ...(p.foot ? [F] : []), ...Array.from(Qn.values(), (r) => r.car), ...this.auto.map((b) => b.car), ...(this.folk?.crossers || [])]) {
         if (q === car || !Number.isFinite(q.x)) continue;
         const X = q.x - car.x, Z = q.z - car.z, l = X * fs + Z * fc, w = Math.abs(X * fc - Z * fs);
         if (l > 0 && w < 2.3 && l < 9 + a.v * 1.6) { const qv = Math.max(0, (q.vx || 0) * fs + (q.vz || 0) * fc); want = Math.min(want, qv + Math.max(0, l - 8) * 0.55); brake = 1; }

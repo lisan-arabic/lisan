@@ -12179,6 +12179,7 @@ function En(n) {
 }
 function Jl() {
   let n = !!Ot;
+  Foot.reset();
   (Ku(),
     n && (js(), yi()),
     qu(H.track) || (H.track = 0),

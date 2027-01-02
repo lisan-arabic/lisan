@@ -448,7 +448,7 @@ function places33(w) {
         const dt=last===null?0:Lt(now-last,0,.1);last=now;
         // часы движения останавливаются, пока впереди машины стоит игрок
         let stop=0;
-        for(const {o} of cars)if(o.on){const X=player.x-o.x,Z=player.z-o.z,l=X*o.s+Z*o.c;if(l>0&&l<7.4&&Math.abs(X*o.c-Z*o.s)<2.1)stop=1}
+        for(const {o} of cars)if(o.on)for(const q of player.foot?[player,F]:[player]){const X=q.x-o.x,Z=q.z-o.z,l=X*o.s+Z*o.c;if(l>0&&l<7.4&&Math.abs(X*o.c-Z*o.s)<2.1)stop=1}
         flow+=Lt((stop?0:1)-flow,-dt*3.2,dt*1.1);
         clock+=dt*flow;
         const time=last===now&&dt===0&&clock===0?now:clock;

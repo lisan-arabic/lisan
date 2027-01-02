@@ -44,7 +44,7 @@ const Foot = (() => {
     F.mesh.updateMatrixWorld(!0);
     const inv = u.pilot.matrixWorld.clone().invert(), w = P3(hi.x + 0.5, 0, h.z).applyMatrix4(u.pilot.matrixWorld), gy = P3(w.x, ne.h(w.x, w.z, F.y + 1), w.z).applyMatrix4(inv).y, C = u.man.C.P, wing = (d.swing.x || 0) > 0.5;
     return { wing, u, lo, hi, piv, h, gy, seat: C.p[0].clone(), fL: C.p[R().ix["foot.L"]].clone(), fR: C.p[R().ix["foot.R"]].clone(), qL: C.q[R().ix["foot.L"]].clone(), qR: C.q[R().ix["foot.R"]].clone(),
-      O: [h.x + 0.44, h.z - 0.26, -1.12], E: wing ? [hi.x + 0.46, C.p[0].z - 0.02, -0.5] : [hi.x + 0.21, Math.min(C.p[0].z + 0.2, piv.z - (piv.z - lo.z) * 0.5 - 0.2), -0.32], inn: P3(lo.x - 0.005, lo.y + (hi.y - lo.y) * 0.72, lo.z + (hi.z - lo.z) * 0.4) };
+      O: [h.x + 0.5, h.z - 0.26, -1.12], E: wing ? [hi.x + 0.46, C.p[0].z - 0.02, -0.5] : [hi.x + 0.21, Math.min(C.p[0].z + 0.2, piv.z - (piv.z - lo.z) * 0.5 - 0.2), -0.32], inn: P3(lo.x - 0.005, lo.y + (hi.y - lo.y) * 0.72, lo.z + (hi.z - lo.z) * 0.4) };
   }
   const R = () => Human.R, eu = new ze();
   const doorQ = (a) => { const s = G.u.door.swing; eu.rotation.set((s.x || 0) * a, (s.y || 0) * a, (s.z || 0) * a); return eu.quaternion; };
@@ -66,7 +66,7 @@ const Foot = (() => {
     const q0 = new wn(pose.l[0], pose.l[1], pose.l[2], pose.l[3]).premultiply(yawQ(yaw)); q0.toArray(pose.l, 0);
     const legs = at(t, 1.55, 2.4), body = at(t, 1.9, 2.6), arms = at(t, 1.75, 2.7);
     pose.mix(seat, (i) => { const n = r.B[i].name; return /leg|foot|toe|root/.test(n) ? legs : /spine|neck|head/.test(n) ? body : arms; });
-    const duck = Math.sin(Math.PI * (W1 ? Lt((t - 1.2) / 1.4, 0, 1) : Lt((t - 1.4) / 1.25, 0, 1))) ** (W1 ? 0.9 : 1.3) * (W1 ? 1.25 : 1), reach = Math.sin(Math.PI * Lt(t / 1.1, 0, 1));
+    const duck = Math.sin(Math.PI * (W1 ? Lt((t - 1.2) / 1.4, 0, 1) : Lt((t - 1.4) / 1.25, 0, 1))) ** (W1 ? 0.9 : 1.3) * (W1 ? 1.4 : g.seat.y - g.gy < 0.36 ? 1.2 : 1), reach = Math.sin(Math.PI * Lt(t / 1.1, 0, 1));
     for (const b of [2, 3, 4, 5]) pose.turn(b, duck * 0.165 + reach * 0.02, 0, duck * 0.07);
     pose.turn(8, duck * 0.10 - 0.02, 0, duck * 0.06); pose.turn(9, duck * 0.12, duck * -0.1, duck * 0.04);
     pose.r[0] = px + duck * 0.02; pose.r[1] = py; pose.r[2] = pz - duck * 0.05;
@@ -134,7 +134,7 @@ const Foot = (() => {
     if (S.st === "go") {
       if (top > 0) S.st = "walk"; // сам пошёл: посадку отменил
       else {
-        const [p, last] = goal(), d = Math.hypot(p[0] - man.x, p[1] - man.z); S.t += dt; want = Math.atan2(p[0] - man.x, p[1] - man.z); top = Math.min(last ? 1.6 : 2.4, 0.5 + d * 2.2);
+        const [p, last] = goal(), d = Math.hypot(p[0] - man.x, p[1] - man.z); S.t += dt; want = Math.atan2(p[0] - man.x, p[1] - man.z); top = Math.min(last ? 2.1 : 3.1, 0.5 + d * 2.2);
         if (last && (d < 0.13 || S.t > 9)) { const a = F.yaw + G.O[2]; S.fix = (S.fix || 0) + dt; want = a; top = 0; man.x += (p[0] - man.x) * Math.min(1, dt * 7); man.z += (p[1] - man.z) * Math.min(1, dt * 7); if (Math.abs(ang(a - man.yaw)) < 0.12 || S.fix > 0.8) { G = measure(); S.st = "in"; S.t = 0; S.fix = 0; S.from = [man.x, man.z, man.yaw]; return; } }
       }
     } else if (top > 0) want = S.cy + Math.atan2(-mx, my);
