@@ -838,7 +838,7 @@ const Roam = (() => {
   const GOODS=[["kit","Ремкомплект","Чинит машину на месте до 70 %",300],["n2o","Баллон нитро","Полный запас нитро сразу",200],["can","Канистра 20 л","Долить бак в дороге",100]];
   const shop49=ee("div","");shop49.id="shop49";shop49.hidden=true;W("#srv43").after(shop49);
   const bag=()=>(H.bag&&typeof H.bag==="object"?H.bag:(H.bag={}));
-  function buy49(k){const g=GOODS.find(q=>q[0]===k);if(!g||H.pts<g[3]||(bag()[k]|0)>=5)return;H.pts-=g[3];bag()[k]=(bag()[k]|0)+1;fe();jn(g[1]+" в багажнике",1.6);draw49()}
+  function buy49(k){const g=GOODS.find(q=>q[0]===k);if(!g||H.pts<g[3]||(bag()[k]|0)>=5)return;H.pts-=g[3];City53.sale("s",g[3]);bag()[k]=(bag()[k]|0)+1;fe();jn(g[1]+" в багажнике",1.6);draw49()}
   function draw49(){const list=GOODS.filter(g=>g[0]!=="can"||H.fuel43);shop49.replaceChildren();const h=ee("b","","Автомагазин"),m=ee("span","",rub51(H.pts)),x=ee("button","x","Закрыть");x.onclick=()=>{shop49.hidden=true};shop49.append(h,m);for(const [k,n,d,c] of list){const q=ee("button","g"),have=bag()[k]|0;q.append(ee("b","",n+(have?" · есть "+have:"")),ee("i","",d),ee("u","",have>=5?"Полно":rub51(c)));q.disabled=H.pts<c||have>=5;q.onclick=()=>buy49(k);shop49.append(q)}shop49.append(x)}
   function town49(dt,busy){
     const t=busy?null:ne.town?.serve?.(F.x,F.z),w=I.wash49,slow=Math.abs(F.vf)<1;
@@ -847,7 +847,7 @@ const Roam = (() => {
     let label="",run=null;
     if(t?.code==="shop"){label="Автомагазин";run=()=>{draw49();shop49.hidden=!shop49.hidden}}
     else if(t?.code==="wash"){
-      if(I.wash49){const q=I.wash49,own=F.mesh.userData.own;q.t+=dt;const u=Math.min(1,q.t/8);ne.town.turn(q.t,Math.min(1,u*6,(1-u)*6));label=(u<.3?"Пена":u<.75?"Щётки и вода":"Сушка")+" · "+Math.floor(u*100)+"%";if(own?.g){q.d??=own.g.value;own.g.value=q.d*(1-u)}run=()=>{I.wash49=null;ne.town.turn(0,0)};if(u>=1){H.pts=Math.max(0,H.pts-t.price);fe();jn("Машина чистая · −"+t.price,2);I.wash49=null;I.clean49=t;ne.town.turn(0,0)}}
+      if(I.wash49){const q=I.wash49,own=F.mesh.userData.own;q.t+=dt;const u=Math.min(1,q.t/8);ne.town.turn(q.t,Math.min(1,u*6,(1-u)*6));label=(u<.3?"Пена":u<.75?"Щётки и вода":"Сушка")+" · "+Math.floor(u*100)+"%";if(own?.g){q.d??=own.g.value;own.g.value=q.d*(1-u)}run=()=>{I.wash49=null;ne.town.turn(0,0)};if(u>=1){H.pts=Math.max(0,H.pts-t.price);City53.sale("w",t.price);fe();jn("Машина чистая · −"+t.price,2);I.wash49=null;I.clean49=t;ne.town.turn(0,0)}}
       else if(I.clean49!==t){label=H.pts<t.price?"Мойка · нужно "+rub51(t.price):slow?t.label:"Мойка · остановись внутри";run=()=>{if(H.pts>=t.price&&Math.abs(F.vf)<1)I.wash49={t:0}}}
     }else{
       I.clean49=null;const b=bag(),use=(k,f,n)=>()=>{if((b[k]|0)<1)return;b[k]--;f();fe();jn(n,1.6)};

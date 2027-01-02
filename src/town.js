@@ -213,7 +213,7 @@ class Town {
   *build() {
     const w = this.w, c = w.c, r = this.r, g = (this.group = new qe());
     this.mat ||= townMats(rn, c_(), w.mat.night);
-    this.parts = []; this.cells = []; this.shapes = { a: [], p: [], s: [], l: [] }; this.serves = [];
+    this.parts = []; this.cells = []; this.shapes = { a: [], p: [], s: [], l: [] }; this.serves = []; this.signs53 = [];
     this.rnd = Bn(4801);
     for (const _ of this.blocks()) yield;
     // дорожку могли провести после посадки: такие деревья убираем вместе со стволом
@@ -276,6 +276,7 @@ class Town {
     const g = new TownFrame(this.cell.sg, f.x, f.y, f.z, 0);
     g.s = f.s; g.k = f.k;
     const txt = TOWN_SIGNS[n], c = townHex(hex);
+    { const q = f.P(u, 0, v), d = f.N(0, 0, 1); (this.signs53 ||= []).push([q[0], q[2], n, d[0], d[2]]); } // двери для жителей, src/people.js
     bg && f.box(u, y - h * 0.3, v, txt.length * h * 0.78 + h * 0.8, h * 1.6, 0.14, bg);
     // буквы объёмные: контуры из шрифта штрихами
     townText(txt, h).forEach(([a, b, e, d]) => { const L = Math.hypot(e - a, d - b), t = h * 0.075, nx = (-(d - b) / L) * t, ny = ((e - a) / L) * t, z = v + 0.12, P = (X, Y) => g.P(u + X, y + Y, z), ex = ((e - a) / L) * t * 0.8, ey = ((d - b) / L) * t * 0.8; this.cell.sg.quad(P(a - nx - ex, b - ny - ey), P(e - nx + ex, d - ny + ey), P(e + nx + ex, d + ny + ey), P(a + nx - ex, b + ny - ey), g.N(0, 0, 1), c); });
@@ -806,11 +807,11 @@ function folkGeo(n) {
   return g;
 }
 class Walkers {
-  constructor(w) {
+  constructor(w, more = 0) {
     this.w = w;
-    const n = (this.n = [10, 16, 24][be.tier]);
+    const n = (this.n = [10, 16, 24][be.tier]), all = n + more;
     this.geo = folkGeo(be.tier ? 8 : 6);
-    this.pa = new Ds(new Float32Array(n * 3), 3);
+    this.pa = new Ds(new Float32Array(all * 3), 3);
     this.geo.setAttribute("pa", this.pa);
     this.mat = rn(new ye({ color: 0xffffff, roughness: 0.9 }), (m) => {
       m.vertexShader = "attribute vec2 lb;attribute vec3 pa;varying vec3 vC;\nfloat fh(float k){return fract(sin(pa.z*12.989+k*78.23)*43758.5);}\nvec2 rt(vec2 v,float a){float c=cos(a),s=sin(a);return vec2(c*v.x-s*v.y,s*v.x+c*v.y);}\n" + m.vertexShader
@@ -825,84 +826,13 @@ class Walkers {
  vC=pt<.5?mix(vec3(.62,.38,.26),vec3(.28,.15,.09),fh(3.)*.8):pt<1.5?up*(.8+.5*fh(7.)):pt<2.5?dn:pt<3.5?mix(vec3(.02,.015,.012),vec3(.14,.075,.035),fh(4.)):vec3(.03)+.25*step(.7,fh(6.));`);
       m.fragmentShader = "varying vec3 vC;\n" + m.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb=vC;");
     }, "folk");
-    const m = (this.mesh = new Fr(this.geo, this.mat, n));
+    const m = (this.mesh = new Fr(this.geo, this.mat, all));
     m.frustumCulled = !1; m.castShadow = be.tier > 0; m.receiveShadow = !1;
     this.list = Array.from({ length: n }, (_, k) => ({ on: 0, k, seed: (k * 0.617) % 1, h: 0.93 + ((k * 0.377) % 1) * 0.14 }));
     w.group.add(m);
     this.o = new ze();
   }
-  born(a, p, far) {
-    const w = this.w, c = w.c, runs = [];
-    for (const s of w.sectors.values()) for (const q of s.runs || []) if (w.isTown[c.pr[q[1]]] && q[2] - q[1] > 6) runs.push(q);
-    a.on = 0;
-    for (let n = 0; n < 16 && runs.length; n++) {
-      const [r, i0, i1] = runs[Math.floor(Math.random() * runs.length)], i = i0 + Math.floor(Math.random() * (i1 - i0)), d = Math.hypot(c.px[i] - p.x, c.pz[i] - p.z), sd = Math.random() < 0.5 ? 1 : 0;
-      if (d > (n < 11 ? 80 : 125) || d < far || w.curb[sd][i] < 0.9) continue;
-      Object.assign(a, { birth53:(a.birth53||0)+1, ai53:null, wait53:0, on: 1, r, s: c.ps[i], i, sd, d: Math.random() < 0.5 ? 1 : -1, off: 1 + Math.random() * 1.7, push: 0, v: 1.1 + Math.random() * 0.5, still: Math.random() < 0.16 ? 1 : 0, ph: Math.random() * 6, seed: Math.random(), turn: Math.random() * 6 });
-      return;
-    }
-  }
-  step(dt, p) {
-    const w = this.w, c = w.c, o = this.o, city = c.info.city.some((t) => Math.abs(p.x - t.x) < t.w + 200 && Math.abs(p.z - t.z) < t.h + 200);
-    this.mesh.visible = city;
-    if (this.patrol) this.patrol.mesh.visible=false;
-    if (city && !this.requested && typeof DecompressionStream!=="undefined") {
-      this.requested=true;
-      patrol50().then(obj=>{
-        const m=obj.mesh;
-        if(this.closed){m.geometry.dispose();m.material.dispose();return;}
-        m.visible=false; w.group.add(m); this.patrol=obj;
-      }).catch(err=>console.warn("Патруль",err));
-    }
-    if (!city) return;
-    if(this.patrol && (!this.officer?.on || Math.hypot(this.officer.x-p.x,this.officer.z-p.z)>55)){
-      this.officer=null;
-      let best=45;
-      for(const q of this.list)if(q.on&&!q.still){
-        const d=Math.hypot(q.x-p.x,q.z-p.z);
-        if(d<best){best=d;this.officer=q;}
-      }
-    }
-    const act = this.n * (1 - 0.45 * Lt(lampK, 0, 1)) * (1 - 0.4 * be.wet.value);
-    for (const a of this.list) {
-      if (a.k >= act) a.on = 0;
-      else if (!a.on || Math.hypot(a.x - p.x, a.z - p.z) > 130) this.born(a, p, this.warm > 90 ? 45 : 8);
-      if (!a.on) { o.position.set(0, -500, 0); o.scale.setScalar(0.001); o.updateMatrix(); this.mesh.setMatrixAt(a.k, o.matrix); continue; }
-      const r = a.r, hw = c.HW[r.k], sg = a.sd ? 1 : -1;
-      const waiting53=Mind53.hold(a,p);
-      a.still || waiting53 || (a.s += a.d * a.v * dt);
-      while (a.i < r.i0 + r.n - 2 && c.ps[a.i + 1] < a.s) a.i++;
-      while (a.i > r.i0 && c.ps[a.i] > a.s) a.i--;
-      if (w.jz[a.i] < 8 || w.curb[a.sd][a.i] < 0.5) { const q = a.i + (w.jz[Math.min(a.i + 1, r.i0 + r.n - 1)] > w.jz[a.i] || a.d < 0 ? 1 : -1); if (!a.back) { a.d = -a.d; a.back = 1; } } else a.back = 0;
-      const f = Lt((a.s - c.ps[a.i]) / (c.ps[a.i + 1] - c.ps[a.i] || 1), 0, 1), X0 = Wt(c.px[a.i], c.px[a.i + 1], f), Z0 = Wt(c.pz[a.i], c.pz[a.i + 1], f), tx = c.tx[a.i], tz = c.tz[a.i], k = (hw + a.off + a.push) * sg;
-      a.x = X0 - tz * k; a.z = Z0 + tx * k;
-      // машина рядом: отходит к домам; вплотную не остаётся
-      const dx = a.x - p.x, dz = a.z - p.z, near = Math.hypot(dx, dz), fast = Math.hypot(p.vx || 0, p.vz || 0);
-      if (near < 7 + fast * 0.25 && w.c.road(p.x, p.z).d > -1.6) { a.push = Math.min(3.4 - a.off + 1.2, a.push + dt * 4.5); a.run = 1; } else { a.push = Math.max(0, a.push - dt * 0.6); a.run = 0; }
-      if (near < 2.3) { a.on = 0; continue; }
-      const sp = waiting53 || a.still && !a.run ? 0 : a.v * (a.run ? 1.6 : 1), yaw = waiting53 ? Math.atan2(-dx,-dz) : a.still ? a.turn : Math.atan2(tx * a.d, tz * a.d);
-      a.ph += (sp * dt * 6.2832) / 1.45;
-      this.pa.setXYZ(a.k, a.ph % 628.32, sp ? 1 : 0, a.seed);
-      if (!a.y || (w.frame + a.k) % 3 === 0) a.y = w.h(a.x, a.z);
-      o.position.set(a.x, a.y, a.z); o.rotation.set(0, yaw, 0); o.scale.setScalar(a.h); o.updateMatrix();
-      if(a===this.officer && !a.still && near<=55){
-        const m=this.patrol.mesh;
-        m.visible=true; m.position.copy(o.position); m.rotation.y=yaw;
-        this.distance=(this.distance||0)+sp*dt;
-        this.patrol.step(this.distance);
-        o.position.y=-500; o.updateMatrix();
-      }
-      this.mesh.setMatrixAt(a.k, o.matrix);
-    }
-    const actor=w.cab51?.walk;
-    if(actor){
-      const k=this.officer?.k===this.n-1?this.n-2:this.n-1;
-      o.position.set(actor.x,actor.y,actor.z);o.rotation.set(0,actor.yaw,0);o.scale.setScalar(1);o.updateMatrix();
-      this.mesh.setMatrixAt(k,o.matrix);this.pa.setXYZ(k,actor.ph,+actor.move,.49);
-    }
-    this.warm = (this.warm || 0) + 1;
-    this.mesh.instanceMatrix.needsUpdate = this.pa.needsUpdate = !0;
-  }
+  // появление, движение и дела жителей: класс Folk53 в src/people.js
   dispose() {
     this.closed=true;
     if(this.patrol){const m=this.patrol.mesh;this.w.group.remove(m);m.geometry.dispose();m.material.dispose();}
