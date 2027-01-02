@@ -19,20 +19,28 @@ const Foot = (() => {
   const press = (b, f) => b.addEventListener("click", (e) => { e.stopPropagation(); f(); });
   press(go, () => act()); press(runB, () => { S.run = S.run ? 0 : 1; runB.setAttribute("aria-pressed", String(!!S.run)); });
   box.addEventListener("pointerdown", (e) => {
-    if (e.target === runB) return;
-    e.preventDefault(); const [x, y] = XY(e), wide = Di ? innerHeight : innerWidth;
-    if (x < wide * 0.45 && sid === null && e.pointerType !== "mouse") { sid = e.pointerId; sx = x; sy = y; jx = jy = 0; stick.style.left = x + "px"; stick.style.top = y + "px"; show(); }
-    else if (lid === null) { lid = e.pointerId; lx = x; ly = y; }
+    if(e.target.closest?.("button") || driveModal59() || box.hidden || (e.pointerType==='mouse'&&e.button!==0))return;
+    e.preventDefault();const [x,y]=XY(e),wide=Di?innerHeight:innerWidth,high=Di?innerWidth:innerHeight,moveSide=Zt.hd===1?x>wide*.52:x<wide*.48;
+    // Один палец для движения, другой для камеры. Второй палец в зоне джойстика не меняет ракурс.
+    if(moveSide&&e.pointerType!=="mouse"){
+      if(sid!==null)return;sid=e.pointerId;sx=x;sy=y;jx=jy=0;
+      stick.style.left=Lt(x,60,wide-60)+"px";stick.style.top=Lt(y,60,high-60)+"px";show();
+    }else if(lid===null){lid=e.pointerId;lx=x;ly=y;}
+    else return;
+    try{box.setPointerCapture(e.pointerId);}catch{}
   });
   addEventListener("pointermove", (e) => {
     if (e.pointerId === sid) { const [x, y] = XY(e), d = Math.hypot(x - sx, y - sy), k = d > 58 ? 58 / d : 1; jx = ((x - sx) * k) / 58; jy = (-(y - sy) * k) / 58; show(); }
     else if (e.pointerId === lid) { const [x, y] = XY(e), q = [0.0045, 0.0075, 0.012][Zt.cs] ?? 0.0075; S.cy = ang(S.cy - (x - lx) * q); S.cp = Lt(S.cp + (y - ly) * q * 0.7, -0.35, 0.95); lx = x; ly = y; S.idle = 0; }
   });
-  for (const k of ["pointerup", "pointercancel"]) addEventListener(k, (e) => { if (e.pointerId === sid) { sid = null; jx = jy = 0; stick.style.left = stick.style.top = ""; show(); } if (e.pointerId === lid) lid = null; });
-  const MOVE = { KeyW: "f", ArrowUp: "f", KeyS: "b", ArrowDown: "b", KeyA: "l", ArrowLeft: "l", KeyD: "r", ArrowRight: "r", ShiftLeft: "s", ShiftRight: "s" };
-  addEventListener("keydown", (e) => { if (en !== "race" || !I?.tour || !ne?.big || e.target.tagName === "INPUT") return; if (e.code === "KeyE" && !e.repeat && !go.hidden) return act(); if (S.st !== "car" && MOVE[e.code]) { key.add(MOVE[e.code]); e.preventDefault(); } });
-  addEventListener("keyup", (e) => key.delete(MOVE[e.code]));
-  addEventListener("blur", () => { key.clear(); sid = lid = null; jx = jy = 0; show(); });
+  function release(id){if(id===sid){sid=null;jx=jy=0;stick.style.left=stick.style.top="";show();}if(id===lid)lid=null;}
+  for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) addEventListener(k,e=>release(e.pointerId));
+  const MOVE = { KeyW: "f", ArrowUp: "f", KeyS: "b", ArrowDown: "b", KeyA: "l", ArrowLeft: "l", KeyD: "r", ArrowRight: "r", ShiftLeft: "s", ShiftRight: "s" },keyCodes=new Set();
+  addEventListener("keydown", (e) => { if (en !== "race" || !I?.tour || !ne?.big || driveModal59() || e.target.closest?.("input,textarea,select,[contenteditable=true]")) return; if (e.code === "KeyE" && !e.repeat && !go.hidden) return act(); if (S.st !== "car" && MOVE[e.code]) { keyCodes.add(e.code);key.add(MOVE[e.code]); e.preventDefault(); } });
+  addEventListener("keyup", (e) => {keyCodes.delete(e.code);if(![...keyCodes].some(k=>MOVE[k]===MOVE[e.code]))key.delete(MOVE[e.code]);});
+  function cancelInput(){const ids=[sid,lid].filter(v=>v!==null);key.clear();keyCodes.clear();sid=lid=null;jx=jy=0;stick.style.left=stick.style.top="";show();for(const id of ids)try{if(box.hasPointerCapture?.(id))box.releasePointerCapture(id);}catch{}}
+  addEventListener("blur",cancelInput);
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)cancelInput();});
 
   // ---------- место и двери. Всё в осях водителя (u.pilot): x влево, z вперёд
   const U = () => F.mesh.userData, ready = () => !!(crowd && U().man?.C && U().door);
@@ -140,11 +148,12 @@ const Foot = (() => {
     return [L(w + 0.62, ez), 0];
   }
   function walk(dt) {
+    const modal=driveModal59();if(modal){cancelInput();if(S.st==="go")S.st="walk";}
     if(Police58.locked(ne)&&S.st==="go"){S.st="walk";S.sp=0;}
     let mx = jx + (key.has("r") ? 1 : 0) - (key.has("l") ? 1 : 0), my = jy + (key.has("f") ? 1 : 0) - (key.has("b") ? 1 : 0), pad = $u();
     if (pad) { const [a, b] = pad.axes; Math.hypot(a, b) > 0.16 && ((mx += a), (my -= b)); const c = pad.axes[2] || 0, d = pad.axes[3] || 0; if (Math.hypot(c, d) > 0.16) { S.cy = ang(S.cy - c * dt * 2.6); S.cp = Lt(S.cp + d * dt * 1.6, -0.35, 0.95); S.idle = 0; } }
     let k = Math.min(1, Math.hypot(mx, my)), want = null, top = k < 0.12 ? 0 : key.size ? (key.has("s") || S.run ? 4.3 : 1.55) : S.run ? Wt(1.6, 4.3, k) : Wt(0.9, 2.9, smooth((k - 0.25) / 0.75));
-    if (!W("#wmap").hidden || !W("#pause").hidden) top = 0;
+    if(modal)top=0;
     if (S.st === "go") {
       if (top > 0) S.st = "walk"; // сам пошёл: посадку отменил
       else {
@@ -182,7 +191,7 @@ const Foot = (() => {
     if (S.st === "car" && S.cam <= 0) return !1;
     if (S.st === "car") { S.cam = 0; return !1; }
     const first = !S.cam; S.cam = 1; S.idle += dt;
-    if (S.st === "walk" && S.idle > 1.4 && man.vf > 0.5) S.cy = ang(S.cy + ang(man.yaw - S.cy) * (1 - Math.exp(-dt * 0.9)));
+    if (S.st === "walk" && lid===null && S.idle > 1.4 && man.vf > 0.5) S.cy = ang(S.cy + ang(man.yaw - S.cy) * (1 - Math.exp(-dt * 0.9)));
     const tall = zl() < 0.8, rideNow = S.st === "in" || S.st === "out", far = (rideNow ? 4.2 : 2.9 + man.vf * 0.17) * (tall ? 1.3 : 1), h = 1.42, fx = man.x, fz = man.z, R0 = Solid.sight(ne, fx, fz, S.cy, far + 0.4), d = Math.min(far, Math.max(1.1, R0 - 0.3)), c = Math.cos(S.cp), k = 1 - Math.exp(-dt * (rideNow ? 5 : 14));
     const off = rideNow ? 0 : 0.28, X = fx - Math.sin(S.cy) * d * c - Math.cos(S.cy) * off, Z = fz - Math.cos(S.cy) * d * c + Math.sin(S.cy) * off, Y = Math.max(man.y + h + Math.sin(S.cp) * d, ne.h(X, Z, man.y + 2) + 0.35, over(X, Z));
     if (first) { cp.copy(Xt.position); ct.set(fx, man.y + h, fz); }
@@ -194,8 +203,8 @@ const Foot = (() => {
 
   // ---------- главное
   function act() {
-    if (!ready() || Police58.locked(ne)) return;
-    if (S.st === "car") { if (Math.abs(F.vf) > 0.8 || F.air > 0.1) return; G = measure(); if (blocked()) return jn("Дверь не открыть: рядом стена", 1.6); S.st = "out"; S.ri = 0; S.sh = null; S.t = SEC; S.cy = F.yaw - 0.75; S.cp = 0.2; S.cam = 0; S.blend = 1.2; S.sp = 0; S.idle = 0; F.vx = F.vz = 0; document.documentElement.classList.add("onfoot"); mark(); }
+    if (!ready() || Police58.locked(ne) || driveModal59()) return;
+    if (S.st === "car") { if (Math.abs(F.vf) > 0.8 || F.air > 0.1) return; G = measure(); if (blocked()) return jn("Дверь не открыть: рядом стена", 1.6); cancelDrive59();S.st = "out"; S.ri = 0; S.sh = null; S.t = SEC; S.cy = F.yaw - 0.75; S.cp = 0.2; S.cam = 0; S.blend = 1.2; S.sp = 0; S.idle = 0; F.vx = F.vz = 0; document.documentElement.classList.add("onfoot"); mark(); }
     else if (S.st === "walk" && hint === "in") { G = measure(); S.st = "go"; S.t = S.fix = 0; }
     else if (S.st === "go") S.st = "walk";
   }
@@ -207,8 +216,8 @@ const Foot = (() => {
   }
   const spot = () => P3(G.O[0], G.gy, G.O[1]).applyMatrix4(G.u.pilot.matrixWorld);
   function blocked() { const p = spot(), o = Solid.inside(ne, p.x, p.z, 0.18); return !!o && !o.on; }
-  function mark() { const m = S.st !== "car" ? 1 : 0; box.hidden = S.st !== "walk" && S.st !== "go"; if (box.hidden) { sid = lid = null; jx = jy = 0; show(); } S.on = m; }
-  function back() { S.st = "car"; S.cam = 0; G && (swing(0), G.u.ajar(!1)); document.documentElement.classList.remove("onfoot"); mark(); if (en === "race" && F) { Yn.copy(Xt.position); as.set(F.x, F.y + 1.35, F.z); Wr = Xt.fov - H.pvview; } Pilot.reset(1); }
+  function mark() { const m = S.st !== "car" ? 1 : 0; box.hidden = S.st !== "walk" && S.st !== "go"; if (box.hidden&&(sid!==null||lid!==null||key.size))cancelInput(); S.on = m; }
+  function back() { cancelInput(); S.run=0;runB.setAttribute("aria-pressed","false");S.st = "car"; S.cam = 0; G && (swing(0), G.u.ajar(!1)); document.documentElement.classList.remove("onfoot"); mark(); if (en === "race" && F) { Yn.copy(Xt.position); as.set(F.x, F.y + 1.35, F.z); Wr = Xt.fov - H.pvview; } Pilot.reset(1); }
   function reset() { if (S.st !== "car") back(); go.hidden = !0; if (crowd && world !== ne) { crowd.dispose(); crowd = mesh = null; asked = 0; world = null; } }
   function step(dt) {
     if (!I?.tour || !ne?.big || Ot || F.fin) return reset();
@@ -221,7 +230,7 @@ const Foot = (() => {
     else if (S.st === "walk" || S.st === "go") { walk(dt); mark(); }
     // кнопка: выйти или сесть
     const p = U().pilot?.position, far = Math.hypot(man.x - F.x, man.z - F.z); hint = S.st === "car" ? (ready() && Math.abs(F.vf) < 0.6 && !I.service43 && !I.wash49 && I.t > 0.6 && !Tune.on ? "out" : "") : S.st === "walk" && far < 4.6 && Math.abs(man.y - F.y) < 1.6 ? "in" : S.st === "go" ? "stop" : "";
-    const busy = !W("#wmap").hidden || !W("#pause").hidden; go.hidden = !hint || busy; const label = { out: "Выйти", in: "Сесть в машину", stop: "Отмена", "": "" }[hint]; if (go.textContent !== label) go.textContent = label;
+    const busy=driveModal59(); go.hidden = !hint || busy; const label = { out: "Выйти", in: "Сесть в машину", stop: "Отмена", "": "" }[hint]; if (go.textContent !== label) go.textContent = label;
   }
   // после камеры: собрать позу и поставить модель
   function draw(dt) {
@@ -238,7 +247,7 @@ const Foot = (() => {
     } else { mesh.parent !== ne.group && ne.group.add(mesh); body(dt); pose.write(crowd.a, 0); crowd.put("civil", 0, 0, man.x, man.y, man.z, S.vy ?? man.yaw, 1); }
     crowd.end();
   }
-  return { man, step, draw, cam, act, reset, S, get on() { return S.st !== "car" ? 1 : 0; }, get cab() { return S.st === "in" || S.st === "out" ? 1 : 0; }, get pose() { return pose; }, get walker() { return me; }, get mesh() { return mesh; }, get G() { return G; }, SEC };
+  return { man, step, draw, cam, act, reset,cancelInput,S,get input(){return {move:sid,look:lid,x:jx,y:jy};}, get on() { return S.st !== "car" ? 1 : 0; }, get cab() { return S.st === "in" || S.st === "out" ? 1 : 0; }, get pose() { return pose; }, get walker() { return me; }, get mesh() { return mesh; }, get G() { return G; }, SEC };
 })();
 // кто сейчас игрок: машина или человек
 const Me = () => (Foot.on ? Foot.man : F);

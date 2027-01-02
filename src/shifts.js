@@ -265,7 +265,7 @@ const Shifts53=(()=>{
    bar.hidden=!stopped; if(!stopped&&!box.hidden)hide();
    if(shift&&(H.job||I.online))quit();
    jobs.textContent=!shift?"Работа":roles[shift.base.kind][0]+" · "+(near(shift.point)?"Смена":Roam.dist(dist(shift.point)));
-   target=Mind53.nearest(w,p);chat.hidden=!target;chat.textContent=target?.name||"Диалог";
+   target=Mind53.nearest(w,p);if(target?.obj?.driver59)target={...target,walk:false};chat.hidden=!target;chat.textContent=target?.name||"Диалог";
    Mind53.idle(w,p,box.hidden);
  }
  return {tick,panel,btn,el,hide,gps,hire,list,places,dialogueFacts,get active(){return shift},get page(){return mode},get world(){return world},get view(){return box}};

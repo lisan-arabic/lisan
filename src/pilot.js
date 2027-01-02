@@ -4,8 +4,9 @@ const Pilot = (() => {
   const KMH = 1 / 3.6, LIM = [0, 60, 90, 120], free = () => !!I?.tour,
     // 0 сам, 1 педаль, 2 педаль с силой, 3 помощник
     mode = () => (free() ? Zt.gasc : Zt.gas), pedal = () => mode() > 0, lever = () => pedal() && !Zt.td && Zt.rev === 1 && !Ot && I?.gm !== 4, ORDER = "PRND";
+  const pressures=new Map();
   const strip = W("#prnd"), say = (t) => jn(t, 1.4);
-  function reset(all) { press = null; ga = foot = 0; lookId = null; if (all) { sel = "D"; cruise = park = held = armed = look = 0; } paint(); }
+  function reset(all) { pressures.clear();press=null;ga=foot=0;lookId=null;look=lookBack=cruise=armed=0;lift();if(all){sel="D";park=held=0;}paint(); }
   function paint() {
     strip.hidden = !lever() || Zt.gb === 1;
     strip.classList.toggle("open", open > 0 || !F || Math.abs(F.vf) < 3.4);
@@ -53,10 +54,12 @@ const Pilot = (() => {
   function force(ev) {
     if (mode() !== 2) return;
     const r = W("#gs").getBoundingClientRect(), v = Di ? (ev.clientX - r.left) / r.width : (r.bottom - ev.clientY) / r.height;
-    press = Lt((v - 0.06) / 0.84, 0, 1);
-    W("#gs").style.setProperty("--v", (press * 100).toFixed(0) + "%");
+    if(!r.width||!r.height)return;
+    pressures.set(ev.pointerId,Lt((v-0.06)/0.84,0,1));pressure();
   }
-  const lift = () => { press = null; W("#gs").style.setProperty("--v", "0%"); };
+  function pressure(){press=pressures.size?Math.max(...pressures.values()):null;W("#gs").style.setProperty("--v",((press??0)*100).toFixed(0)+"%");}
+  const lift = () => { pressures.clear();pressure(); };
+  function release(id){pressures.delete(id);pressure();if(id===lookId){lookId=null;lookBack=.9;}}
   // до ближайшей преграды по ходу, метры
   function ahead() {
     const s = Math.sin(F.yaw), c = Math.cos(F.yaw);
@@ -86,6 +89,9 @@ const Pilot = (() => {
     if (cruise) { if (K.b || K.hb || sel !== "D") setCruise(0); else if (!want) want = Lt((cruise - v) * 0.4 + 0.12, 0, 1); }
     if (free() && Zt.lim && m !== 3) { const L = LIM[Zt.lim] * KMH; want *= Lt((L - v) * 0.6, 0, 1); }
     if (park) { K.pk = 1; want *= Lt((10 * KMH - Math.abs(v)) * 0.9, 0, 0.5); }
+    // Газ и тормоз остаются независимыми жестами, но тормоз имеет приоритет тяги.
+    // Особенно важно в R: физика заднего хода иначе ускоряла машину при торможении.
+    if(K.b||K.hb){want=0;K.g=K.n=0;}
     ga = want > ga ? Math.min(want, ga + n * up) : want;
     if (m === 0 && !want) return void paintSoon(n);
     K.g = ga > 0.02 || K.n ? 1 : 0;
@@ -106,11 +112,11 @@ const Pilot = (() => {
   const paintSoon = (n) => { (open = Math.max(0, open - n)); (pt -= n) < 0 && ((pt = 0.25), strip.hidden || strip.classList.toggle("open", open > 0 || Math.abs(F.vf) < 3.4), pe("#crs47", cruise ? "круиз " + Math.round(cruise * 3.6) : park ? "парковка" : "")); };
   // осмотр: палец по свободному месту справа поворачивает камеру
   addEventListener("pointermove", (ev) => { if (ev.pointerId !== lookId) return; const x = um(ev); look = Lt(look - (x - lookX) * [0.0045, 0.0075, 0.012][Zt.cs], -3.1, 3.1); lookX = x; lookBack = 0; });
-  for (const k of ["pointerup", "pointercancel"]) addEventListener(k, (ev) => { if (ev.pointerId === lookId) ((lookId = null), (lookBack = 0.9)); [...gs.values()].includes("g") || lift(); });
-  document.addEventListener("visibilitychange", () => { if (document.hidden) { gs.clear(); Ks.clear(); on = null; Vi = 0; cruise = 0; reset(); rf(); tc(); } });
-  addEventListener("blur", () => { cruise = 0; reset(); });
+  // Очистка при системном жесте, сворачивании приложения, потере захвата и меню.
+  for (const k of ["pointerup", "pointercancel", "lostpointercapture"]) addEventListener(k, (ev) => release(ev.pointerId));
+  document.addEventListener("visibilitychange", () => { if(document.hidden)cancelDrive59(); });
   return {
-    mode, pedal, lever, apply, force, reset, paint, shift,
+    mode, pedal, lever, apply, force, release, reset, paint, shift,
     sticky: (id) => mode() === 2 && gs.get(id) === "g",
     grab(ev) { if (en !== "race" || lookId !== null || !F) return; lookId = ev.pointerId; lookX = um(ev); },
     lever48, gear, label,

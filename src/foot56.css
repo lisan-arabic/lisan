@@ -11,3 +11,10 @@ html.onfoot #f56go { right: auto; top: auto; left: 50%; bottom: calc(20px + var(
 html body:not(.touch) #f56s, html body:not(.touch) #f56r { display: none; }
 html.onfoot #pad, html.onfoot #sp, html.onfoot #srv43 { display: none !important; }
 html body:not(.touch) #f56go::after { content: " (E)"; opacity: .6; }
+
+/* Левая/правая рука: движение на стороне руля, осмотр и бег на стороне педалей. */
+.touch.lefty #f56s { left: calc(100% - 92px - var(--sr)); }
+.touch.lefty #f56r { right:auto; left:calc(22px + var(--sl)); }
+#f56r { touch-action:manipulation; }
+#f56s i { transition:transform .06s ease-out; }
+#f56s.on i { transition:none; }

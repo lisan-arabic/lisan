@@ -9952,7 +9952,9 @@ addEventListener("keydown", (n) => {
     lo();
     return;
   }
-  if (n.target.tagName == "INPUT" || en != "race" || !W("#ctl").hidden) return;
+  if (n.target.closest?.("input,textarea,select,[contenteditable=true]") || en != "race") return;
+  if (H.keys[n.code] === "p" && !n.repeat && W("#ctl").hidden) { n.preventDefault(); sa(); return; }
+  if (driveModal59() || window.__foot?.on || (n.code==="KeyE"&&window.__foot?.mesh&&!W("#f56go").hidden)) return;
   heldCodes.add(n.code);
   let t = H.keys[n.code];
   (Ot && (Nl[n.code] || af[n.code]) && (t = Nl[n.code]),
@@ -9972,28 +9974,20 @@ addEventListener("keyup", (n) => {
   for (let code of heldCodes) if (rM.get(code) === action) return;
   Ks.delete(action);
 });
-addEventListener("blur", () => {
-  (heldCodes.clear(),
-    Ks.clear(),
-    gs.clear(),
-    (on = null),
-    (Vi = 0),
-    (Kn = null),
-    rf(),
-    tc());
-});
+addEventListener("blur", () => { Kn = null; cancelDrive59(); });
 let edLast = null;
 var jo = W("#pad"),
-  hm = (n, t) => {
-    let e = null,
-      i = 26;
-    for (let s of jo.querySelectorAll("[data-k]")) {
-      if (s.hidden) continue;
-      let r = s.getBoundingClientRect(),
-        o =
-          Math.hypot(n - r.x - r.width / 2, t - r.y - r.height / 2) -
-          r.width / 2;
-      o < i && ((i = o), (e = s.dataset.k));
+  hm = (n, t, target = null) => {
+    // Прямое касание прямоугольной педали важнее соседнего элемента.
+    const direct=target?.closest?.("[data-k]");
+    if(direct&&jo.contains(direct)&&!direct.hidden&&direct.getBoundingClientRect().width>0)return direct.dataset.k;
+    let e=null,best=Infinity;
+    for(const el of jo.querySelectorAll("[data-k]")){
+      if(el.hidden)continue;const r=el.getBoundingClientRect();if(!r.width||!r.height)continue;
+      const dx=Math.max(r.left-n,0,n-r.right),dy=Math.max(r.top-t,0,t-r.bottom),outside=Math.hypot(dx,dy);
+      if(outside>10)continue;
+      const score=outside*10+Math.hypot((n-r.x-r.width/2)/r.width,(t-r.y-r.height/2)/r.height);
+      if(score<best){best=score;e=el.dataset.k;}
     }
     return e;
   },
@@ -10007,6 +10001,13 @@ var jo = W("#pad"),
     let t = n.getBoundingClientRect();
     return [t.x + t.width / 2, t.y + t.height / 2, Math.max(t.width, t.height)];
   };
+// Диалог/магазин/карта не должны оставлять газ или руление нажатыми.
+function driveModal59(){return ["#ctl","#pause","#res","#wmap","#shop49","#tune51","#jobs53>section"].some(q=>{const e=W(q);return e&&!e.hidden;});}
+function cancelDrive59(){
+  const ids=[...gs.keys(),on?.id].filter(v=>v!=null);gs.clear();heldCodes.clear();Ks.clear();on=null;Vi=0;W("#jst").classList.remove("on");
+  for(const id of ids)try{if(jo.hasPointerCapture?.(id))jo.releasePointerCapture(id);}catch{}
+  rf();tc();ef();window.__pilot?.reset();window.__foot?.cancelInput?.();
+}
 function tc() {
   ((W("#whl svg").style.transform = `rotate(${(-Vi * 105).toFixed(1)}deg)`),
     (W("#jst i").style.transform =
@@ -10032,14 +10033,20 @@ function fm(n) {
 var tf = () => [0.84, 1, 1.22][Zt.sz] * (Ot ? 0.7 : 1) * Lt(Ve / 390, 0.8, 1.12),
   dm = (n) => {
     if (on && on.id === n.pointerId) return fm(n);
-    if (n.type != "pointerdown" && Pilot.sticky(n.pointerId)) return Pilot.force(n);
-    (n.type == "pointerdown" || gs.has(n.pointerId)) &&
-      (gs.set(n.pointerId, hm(n.clientX, n.clientY)), rf(), gs.get(n.pointerId) === "g" ? Pilot.force(n) : n.type == "pointerdown" && gs.get(n.pointerId) == null && Pilot.grab(n));
+    if(n.type === "pointerdown"){
+      const k=hm(n.clientX,n.clientY,n.target);gs.set(n.pointerId,k);rf();
+      if(k==="g")Pilot.force(n);else if(k==null)Pilot.grab(n);return;
+    }
+    if(!gs.has(n.pointerId))return;
+    const k=gs.get(n.pointerId);
+    // У пальца одна роль до отрыва. Камера не превращается в газ, а тормоз — в газ.
+    if(k==="g")Pilot.force(n);
+    else if(k==="l"||k==="r"){const q=hm(n.clientX,n.clientY);if((q==="l"||q==="r")&&q!==k){gs.set(n.pointerId,q);rf();}}
   };
 jo.addEventListener("pointerdown", (n) => {
-  try {
-    n.target.releasePointerCapture(n.pointerId);
-  } catch {}
+  if(Kn===null&&(en!=="race"||driveModal59()||window.__foot?.on))return;
+  if(n.pointerType==='mouse'&&n.button!==0)return;
+  try {jo.setPointerCapture(n.pointerId);} catch {}
   if ((n.preventDefault(), Kn !== null)) {
     let e = n.target.closest("#pad>*");
     if (e) {
@@ -10052,7 +10059,7 @@ jo.addEventListener("pointerdown", (n) => {
   if (n.target.closest("#prnd")) return Pilot.lever48(n.target.closest("button"));
   {
     // короткое касание тоже переключает передачу
-    const k = hm(n.clientX, n.clientY);
+    const k = hm(n.clientX, n.clientY,n.target);
     F && (k === "u" || k === "d") && Pilot.gear((F.gearKey = k === "u" ? 1 : -1));
   }
   let t = oM();
@@ -10060,7 +10067,7 @@ jo.addEventListener("pointerdown", (n) => {
     // Ползунок появляется под пальцем в любом месте своей половины экрана.
     const x = Di ? n.clientY : n.clientX,
       y = Di ? innerWidth - n.clientX : n.clientY;
-    if ((Zt.hd == 1 ? x > fn * 0.52 : x < fn * 0.48) && y > Ve * 0.24 && hm(n.clientX, n.clientY) == null) {
+    if ((n.target.closest?.("#jst")||(Zt.hd == 1 ? x > fn * 0.52 : x < fn * 0.48) && y > Ve * 0.24) && hm(n.clientX, n.clientY,n.target) == null) {
       on = { id: n.pointerId, x: um(n), y: 0, a: 0, v: 0 };
       const w = t.offsetWidth / 2,
         q = t.offsetHeight / 2;
@@ -10073,7 +10080,7 @@ jo.addEventListener("pointerdown", (n) => {
     let [e, i, s] = Fp(t);
     if (
       Math.hypot(n.clientX - e, n.clientY - i) < s / 2 + 30 &&
-      hm(n.clientX, n.clientY) == null
+      hm(n.clientX, n.clientY,n.target) == null
     ) {
       ((on = {
         id: n.pointerId,
@@ -10107,7 +10114,7 @@ addEventListener("pointermove", (n) => {
   }
   dm(n);
 });
-for (let n of ["pointerup", "pointercancel"])
+for (let n of ["pointerup", "pointercancel", "lostpointercapture"])
   addEventListener(n, (t) => {
     if (Kn && Kn.id === t.pointerId) {
       ((Kn = 0), fe());
@@ -10117,7 +10124,7 @@ for (let n of ["pointerup", "pointercancel"])
       ((on = null), (Vi = 0), tc(), W("#jst").classList.remove("on"), ef());
       return;
     }
-    (gs.delete(t.pointerId), rf());
+    (gs.delete(t.pointerId), Pilot.release(t.pointerId), rf());
   });
 function ef() {
   for (let n of jo.children) {
@@ -10128,6 +10135,7 @@ function ef() {
   }
 }
 function js() {
+  cancelDrive59();
   let n = document.body.classList;
   (n.toggle("ped", Pilot.pedal()),
     n.toggle("lefty", Zt.hd == 1),
@@ -10321,14 +10329,15 @@ var rf = () => {
 document.addEventListener(
   "touchmove",
   (n) => {
-    en == "race" && !n.target.closest(".sheet") && n.preventDefault();
+    // Блокируем прокрутку экрана игры, не прокручиваемые панели и ввод текста.
+    en == "race" && !n.target.closest?.(".sheet,.scr,#jobs53>section,#shop49,#tune51,#talk input,#talk textarea,input,textarea,select") && n.preventDefault();
   },
   { passive: !1 },
 );
 for (const q of ["touchend", "touchcancel"])
   document.addEventListener(q, (n) => {
-    if (n.touches?.length || !gs.size && !on) return;
-    (gs.clear(), on && ((on = null), (Vi = 0), tc(), W("#jst").classList.remove("on"), ef()), rf());
+    if (n.touches?.length) return;
+    if(gs.size||on)cancelDrive59();else if(window.__foot?.input&&(window.__foot.input.move!==null||window.__foot.input.look!==null))window.__foot.cancelInput();
   });
 for (const q of ["contextmenu", "selectstart", "dragstart"])
   document.addEventListener(q, (n) => /^(INPUT|TEXTAREA)$/.test(n.target?.tagName || "") || n.preventDefault());
@@ -10347,6 +10356,10 @@ var Jr = (n) => {
   },
   kp = 0;
 function cM(n) {
+  if(driveModal59()){
+    if(gs.size||on||Ks.size||Pilot.state.ga||Pilot.state.cruise)cancelDrive59();
+    Object.assign(F.inp,{s:0,raw:0,g:0,ga:0,b:1,ba:1,n:0,rv:0,rev:0,nu:0,hb:0,hold:1,nr:1});return;
+  }
   let t = F.inp,
     e = [0.72, 1, 1.3][Zt.sen],
     i = Jr("l") - Jr("r"),
@@ -12139,10 +12152,7 @@ function sa() {
   let n = W("#pause").hidden;W("#wmo").hidden = !I.tour;
   ((W("#pause").hidden = !n),
     (fs = n && !I.online),
-    heldCodes.clear(),
-    Ks.clear(),
-    gs.clear(),
-    rf(),
+    cancelDrive59(),
     (W("#pn").textContent = I.online
       ? "\u041E\u043D\u043B\u0430\u0439\u043D-\u0433\u043E\u043D\u043A\u0430 \u043F\u0440\u043E\u0434\u043E\u043B\u0436\u0430\u0435\u0442\u0441\u044F, \u043F\u043E\u043A\u0430 \u043E\u0442\u043A\u0440\u044B\u0442\u043E \u043C\u0435\u043D\u044E."
       : ""),
@@ -12168,6 +12178,7 @@ W("#again").onclick = () => {
         : heavy(() => Qs(ju));
 };
 function En(n) {
+  if(n&&en==="race")cancelDrive59();
   n !== "garage" && document.body.classList.contains("spray") && Spray.show(0);
   if(n!=="garage"&&inspection29)inspect29(false);
   W("#showTools").hidden = W("#quickPaint").hidden = n !== "garage";
@@ -13466,6 +13477,7 @@ function yi() {
     (Qu.uniforms.k.value = Ve * pxNow * 0.75));
 }
 addEventListener("resize", yi);
+addEventListener("resize",()=>{if(gs.size||on||window.__foot?.input?.move!=null||window.__foot?.input?.look!=null)cancelDrive59();});
 addEventListener("orientationchange", () => setTimeout(yi, 250));
 document.addEventListener("focusout", () => setTimeout(yi, 350));
 function Lm() {
@@ -13861,6 +13873,8 @@ window.__g = {
     return ne;
   },
   R: he,
+  // Диагностика действий: тесты читают, но не записывают реальные жесты.
+  get input(){return {steer:Vi,steerPointer:on?.id??null,touches:[...gs.values()]};},
   load: oo,
 };
 (async () => {

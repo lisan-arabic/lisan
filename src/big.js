@@ -677,7 +677,9 @@ var Big = class {
     const dt = this.tT === undefined ? 0 : Lt(t - this.tT, 0, 0.05);
     this.tT = t;
     this.flow(dt, p);
-    (this.folk ||= new Folk53(this)).step(dt, p);
+    this.folk ||= new Folk53(this);
+    WorldInteraction59.step(this,p,dt);
+    this.folk.step(dt, p);
     President58.step(this, p, dt);
   }
   // ---------- машины на дорогах: едут по своей полосе, притормаживают в поворотах и перед машиной впереди
@@ -700,8 +702,8 @@ var Big = class {
     for (const [k, a] of drivers.entries()) {
       const { car, o } = a, away = Math.hypot(car.x - p.x, car.z - p.z);
       const cab=k===0&&!a.police58?(this.cab51 ||= new CityCab51(this,a)):null;
-      if (k >= N && !a.police58) { cab?.reset(); o.on = 0; car.mesh.visible = !1; continue; }
-      if (a.r < 0 || away > 560) { cab?.reset(); if(!a.police58)Police58.recycle(this,a); a.police58?Police58.spawn(this,a,p):this.born(a, p);
+      if (k >= N && !a.police58) { WorldInteraction59.cancel(this,a);cab?.reset(); o.on = 0; car.mesh.visible = !1; continue; }
+      if (a.r < 0 || away > 560) { WorldInteraction59.cancel(this,a);cab?.reset(); if(!a.police58)Police58.recycle(this,a); a.police58?Police58.spawn(this,a,p):this.born(a, p);
         if(cab){
           const j=c.road(p.x,p.z).i,r=c.roads[c.pr[j]];
           if(r&&this.isTown[c.pr[j]]){
@@ -732,7 +734,7 @@ var Big = class {
         const X = q.x - car.x, Z = q.z - car.z, l = X * fs + Z * fc, w = Math.abs(X * fc - Z * fs);
         if (l > 0 && w < 2.3 && l < 9 + a.v * 1.6) { const qv = Math.max(0, (q.vx || 0) * fs + (q.vz || 0) * fc); want = Math.min(want, qv + Math.max(0, l - 8) * 0.55); brake = 1; }
       }
-      want=Math.min(want,limit);
+      want=Math.min(want,limit,WorldInteraction59.limit(this,a,p,halt,drivers,dt));
       a.v += Lt(want - a.v, -9 * dt, 3.2 * dt);
       a.v < 0.05 && want < 0.1 && (a.v = 0);
       const turn = Math.atan2(t[0] - car.x, t[1] - car.z) - car.yaw, dy = Math.atan2(Math.sin(turn), Math.cos(turn));let step = a.v * dt;
@@ -795,7 +797,7 @@ var Big = class {
     }
   }
   dispose() {
-    President58.dispose(this); Police58.dispose(this);
+    WorldInteraction59.dispose(this);President58.dispose(this); Police58.dispose(this);
     this.town?.clear(1); this.folk?.dispose(); this.cab51?.dispose();
     for (const a of this.auto || []) (this.group.remove(a.car.mesh), releaseVehicle(a.car.mesh));
     for (const s of this.sectors.values()) this.freeSector(s);
