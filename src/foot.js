@@ -96,9 +96,11 @@ const Foot = (() => {
     if (w1 > 0.001 || w2 > 0.001) {
       const out = w1 > w2, dq = doorQ(a).clone(), H = r.hands.L, fw = (out ? P3(-0.25, 0.18, 0.95) : P3(0.45, 0.05, 0.9)).normalize().applyQuaternion(dq), pn = (out ? P3(-0.9, -0.3, -0.2) : P3(0.9, -0.2, -0.4)).applyQuaternion(dq); pn.addScaledVector(fw, -pn.dot(fw)).normalize();
       // распашная дверь: рука переходит с ручки на её край и держится за него, пока человек садится
-      const ed = out && !W1 ? at(t, 0.9, 1.3) : 0; if (ed > 0) { const e1 = P3(0.9, 0.1, -0.1).normalize().applyQuaternion(dq), e2 = P3(0.1, 0, 1).applyQuaternion(dq); fw.lerp(e1, ed).normalize(); pn.lerp(e2, ed); pn.addScaledVector(fw, -pn.dot(fw)).normalize(); }
-      const hq = r.between(H._f, H._p, fw, pn, new wn()), tip = onDoor(out ? g.h.clone().lerp(P3(g.h.x + 0.02, g.h.y + 0.02, g.lo.z - 0.01), ed) : g.inn, a), wrist = tip.clone().addScaledVector(fw, -0.115).addScaledVector(pn, -0.032), WR = ix["wrist.L"], w = out ? w1 : w2;
-      wrist.lerpVectors(HP.p[WR], wrist, w); hq.slerpQuaternions(HP.q[WR], hq, w);
+      // ладонь ложится на дверь изнутри, пальцы к краю, большой палец вверх
+      const ed = out && !W1 ? at(t, 0.9, 1.3) : 0, hq = r.between(H._f, H._p, fw, pn, new wn()), tip = onDoor(out ? g.h : g.inn, a), WR = ix["wrist.L"], w = out ? w1 : w2;
+      if (ed > 0) { const e1 = P3(0.12, -0.3, -1).normalize().applyQuaternion(dq), e2 = P3(1, 0, 0).applyQuaternion(dq); e2.addScaledVector(e1, -e2.dot(e1)).normalize(); hq.slerp(r.between(H._f, H._p, e1, e2, new wn()), ed); fw.lerp(e1, ed).normalize(); pn.lerp(e2, ed); tip.lerp(onDoor(P3(g.inn.x, g.h.y + 0.02, g.lo.z), a), ed).addScaledVector(P3(0, 0, -1).applyQuaternion(dq), 0.1 * Math.sin(Math.PI * ed)); }
+      const wrist = tip.clone().addScaledVector(fw, -0.115).addScaledVector(pn, -0.032);
+      wrist.lerpVectors(HP.p[WR], wrist, w); hq.slerp(HP.q[WR], 1 - w);
       IK.arm(HP, "L", wrist, hq, P3(0.5, -1, -0.35).applyQuaternion(f));
       FG.apply(HP, "L", FG.mix(Human.HAND, [[20, 22, 20, 0], [38, 48, 30, 0], [40, 50, 30, 0], [42, 50, 30, 0], [44, 50, 30, 0]], w));
     }

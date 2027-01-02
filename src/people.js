@@ -233,7 +233,7 @@ class Folk53 extends Walkers {
     if (!r) for (const q of R) { if (q.body || q.cop || q.at !== "in" || q.until > City53.clock + 3 || !City53.SHOP[q.errand?.id ?? -1]) continue; const d = this.doors.find((v) => v.id === q.errand.id && Math.hypot(v.x - p.x, v.z - p.z) > 9 && Math.hypot(v.x - p.x, v.z - p.z) < 95); if (d) { r = q; door = d; break; } }
     if (!r) { const l = R.filter((q) => !q.body && !q.cop && q.at !== "in"); r = l[Math.floor(Math.random() * l.length)]; }
     if (!r) return;
-    const base = { on: 1, res: r, birth53: (a.birth53 || 0) + 1, ai53: null, wait53: 0, off: 1.45 + Math.random() * 1.15, v: (1.15 + Math.random() * 0.4) * MotionKit.persona(r.seed).pace, ph: Math.random() * 6, seed: r.seed, path: null, plan: null, goal: null, hold: 0, wt: 0, chat: null, push: 0, sp: 0, y: 0, cool: 6 + Math.random() * 20, still: 0 };
+    const base = { on: 1, res: r, birth53: (a.birth53 || 0) + 1, ai53: null, wait53: 0, off: 1.45 + Math.random() * 1.15, v: (1.15 + Math.random() * 0.4) * MotionKit.persona(r.seed).pace, ph: Math.random() * 6, seed: r.seed, path: null, plan: null, goal: null, land: null, cross: 0, enter: 0, hold: 0, wt: 0, chat: null, push: 0, sp: 0, y: 0, cool: 6 + Math.random() * 20, still: 0 };
     if (door) { City53.finish(r); Object.assign(a, base, { k0: door.p.k, s: door.p.s, sd: door.p.sd, x: door.x, z: door.z }); const q = this.ways.point(a.k0, a.s, a.sd, a.off); a.path = [[q[0], q[1]]]; a.yaw = Math.atan2(q[0] - a.x, q[1] - a.z); }
     else {
       const runs = []; for (const s of w.sectors.values()) for (const q of s.runs || []) if (w.isTown[c.pr[q[1]]] && q[2] - q[1] > 6) runs.push(q);
