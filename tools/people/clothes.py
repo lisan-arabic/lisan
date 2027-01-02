@@ -10,6 +10,8 @@ def sh(d, L):
 def build(**kw):
     B = Body(**{**dict(height=1.74), **kw}); P0, F0, M, N0, H, col = B.P, B.F, B.M, B.N, B.H, B.col; parts = []
     def emit(k, m, P, F, W, r=None, g=None, b=None, N=None):
+        # шея короче на 1,4 см: голова опускается вместе с волосами и шапками
+        if k in ('skin', 'hair', 'cap'): P = P-np.outer(.014*np.clip((P[:, 1]-1.44)/.07, 0, 1)*(np.abs(P[:, 0]) < .2), [0, 1, 0])
         N = normals(P, F) if N is None else N; u, inv = np.unique(F, return_inverse=True); F = inv.reshape(F.shape); f = lambda a, d: np.full(len(u), float(d)) if a is None else np.broadcast_to(a, (len(P),))[u].astype(float)
         W = W[u]; i = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, i, 1); w /= np.maximum(w.sum(1, keepdims=True), 1e-9)
         T = np.vstack([F[:, [0, 1, 2]], F[:, [0, 2, 3]]]); T = T[(T[:, 0] != T[:, 1]) & (T[:, 1] != T[:, 2]) & (T[:, 0] != T[:, 2])]
@@ -18,6 +20,8 @@ def build(**kw):
     fore = {}; arm_t = np.full(len(P0), -9.)  # t вдоль руки: 0 плечо, 1 локоть, 2 запястье
     for s in 'LR':
         a, e, w = H('upperarm01.'+s), H('lowerarm01.'+s), H('wrist.'+s); on = col(*[f'{b}.{s}' for b in sb.SIDE[1:]]) > .5; d1, d2 = unit(e-a), unit(w-e); t1, t2 = (P0-a)@d1/np.linalg.norm(e-a), (P0-e)@d2/np.linalg.norm(w-e); bis = unit(d1+d2); t = np.where((P0-e)@bis > 0, 1+np.maximum(t2, 0), np.minimum(t1, 1)); arm_t = np.where(on, t, arm_t)
+    # плечи шире: дельта и верх рукава наружу, к локтю сходит на нет
+    sw = np.clip((np.abs(P0[:, 0])-.09)/.08, 0, 1)*np.exp(-np.clip((1.30-P0[:, 1])/.13, 0, 9)**2)*np.clip(1-(P0[:, 1]-1.44)/.05, 0, 1)*np.clip(1-hnd, 0, 1); sw = sw*sw*(3-2*sw); P0 = P0+np.stack([np.sign(P0[:, 0])*.021*sw, .005*sw, 0*sw], 1); N0 = normals(P0, F0); B.P, B.N = P0, N0
     def lip(P, F, W, *c, depth=.007, up=.012, N=None):
         """Край одежды с толщиной: подгиб внутрь"""
         e = np.stack([F, np.roll(F, -1, 1)], -1).reshape(-1, 2); e = e[e[:, 0] != e[:, 1]]; key = np.sort(e, 1); u, inv, n = np.unique(key, axis=0, return_inverse=True, return_counts=True); be = e[n[inv.ravel()] == 1]; be = be[P[be[:, 0], 1] < 1.36]
@@ -45,7 +49,7 @@ def build(**kw):
     emit('skin', 'all', V, quad, np.repeat(hw, len(V), 0), 1-.18*np.clip((1.56-V[:, 1])/.04, 0, 1)*np.clip(V[:, 2]*12, 0, 1)); headV, headF = V, quad
     ef = F0[ear[F0].all(1)]; Pe = P0.copy(); Pe[bverts(ef), 0] *= .90; emit('skin', 'all', Pe, ef, np.repeat(hw, len(P0), 0), np.clip(.62+.5*(np.abs(P0[:, 0])-.070)/.02, .55, 1), N=N0)
     neck = F0[(P0[F0][:, :, 1].max(1) < 1.60) & (col('neck01', 'neck02', 'neck03', 'head', 'spine01', 'clavicle.L', 'clavicle.R')[F0].min(1) > .25) & (P0[F0][:, :, 1].min(1) > 1.40) & (np.abs(P0[F0][:, :, 0]).max(1) < .13) & (P0[F0][:, :, 2].max(1) < .105)]
-    Pn = smooth(P0, neck, 1., 6, .5); dn = Pn-C; rn = np.linalg.norm(dn, axis=1); lim_ = sh(dn/rn[:, None], 7)@co*.93; inn = np.clip((P0[:, 1]-1.495)/.02, 0, 1)*(dn[:, 2] > -.02); Pn = np.where(((rn > lim_) & (inn > 0))[:, None], Pn+(C+dn/rn[:, None]*lim_[:, None]-Pn)*inn[:, None], Pn); nax = np.stack([np.zeros(len(P0)), P0[:, 1], np.interp(P0[:, 1], [1.42, 1.50, 1.60], [-.008, .010, .035])], 1); rr_ = Pn-nax; rl = np.linalg.norm(rr_, axis=1); wide = np.clip((rl-.066)/.03, 0, 1)*np.clip((1.505-P0[:, 1])/.03, 0, 1); Pn = Pn-rr_/np.maximum(rl, 1e-9)[:, None]*(wide*.016)[:, None]-np.outer(wide*.012, [0, 1, 0]); emit('skin', 'all', Pn, neck, M, .78+.22*np.clip((Pn[:, 1]-1.42)/.07, 0, 1)*np.clip(1-(Pn[:, 1]-1.50)*5, .3, 1))
+    Pn = smooth(P0, neck, 1., 6, .5); dn = Pn-C; rn = np.linalg.norm(dn, axis=1); lim_ = sh(dn/rn[:, None], 7)@co*.93; inn = np.clip((P0[:, 1]-1.495)/.02, 0, 1)*(dn[:, 2] > -.02); Pn = np.where(((rn > lim_) & (inn > 0))[:, None], Pn+(C+dn/rn[:, None]*lim_[:, None]-Pn)*inn[:, None], Pn); nax = np.stack([np.zeros(len(P0)), P0[:, 1], np.interp(P0[:, 1], [1.42, 1.50, 1.60], [-.008, .010, .035])], 1); rr_ = Pn-nax; rl = np.linalg.norm(rr_, axis=1); wide = np.clip((rl-.066)/.03, 0, 1)*np.clip((1.505-P0[:, 1])/.03, 0, 1); Pn = Pn+rr_/np.maximum(rl, 1e-9)[:, None]*(.006*np.clip((1.56-P0[:, 1])/.05, 0, 1)*np.clip((P0[:, 1]-1.46)/.03, 0, 1))[:, None]-rr_/np.maximum(rl, 1e-9)[:, None]*(wide*.016)[:, None]-np.outer(wide*.012, [0, 1, 0]); emit('skin', 'all', Pn, neck, M, .78+.22*np.clip((Pn[:, 1]-1.42)/.07, 0, 1)*np.clip(1-(Pn[:, 1]-1.50)*5, .3, 1))
     # ---------- волосы: шапка от черепа с линией роста, короткая стрижка
     def cap(nu, nv, edge, pow_=1.):
         a = np.linspace(0, 2*np.pi, nu, endpoint=False); aa = np.abs((a+np.pi) % (2*np.pi)-np.pi); e0 = np.arcsin(edge(aa)); t = np.linspace(0, 1, nv)**pow_; E = e0[None]+(np.pi/2-.012-e0[None])*t[:, None]; A = np.repeat(a[None], nv, 0); u = np.stack([np.cos(E)*np.sin(A), np.sin(E), np.cos(E)*np.cos(A)], -1).reshape(-1, 3); G = np.array([[i*nu+j, i*nu+(j+1) % nu, (i+1)*nu+(j+1) % nu, (i+1)*nu+j] for i in range(nv-1) for j in range(nu)]); return u, G, np.repeat(t, nu), A.ravel(), np.maximum(sh(u, 7)@co, .05)
@@ -105,7 +109,9 @@ def build(**kw):
     # ---------- штаны
     F = F0[(P0[F0][:, :, 1].max(1) < .995) & (np.maximum(foot['L'], foot['R'])[F0].min(1) < .5) & (P0[F0][:, :, 1].min(1) > .050) & (arm_t[F0].max(1) < -5)]; gro = np.exp(-(np.linalg.norm((P0-[0, .845, .02])/[.11, .11, .14], axis=1))**2)
     P = smooth(P0, F, np.clip(gro*1.6, 0, 1), 60, .5); P = smooth(P, F, np.clip(.35+(P0[:, 1] < .46)*.35+(P0[:, 1] > .8)*.5, 0, 1), 14, .5); P = over(P, -.004*np.clip(1-gro*3, 0, 1)-.03*np.clip(gro*3, 0, 1)) if 0 else P; bv = bverts(F); P[bv[P[bv, 1] > .9], 1] = .985; lo = bv[P[bv, 1] < .2]; P[lo, 1] = .050+.012*np.clip((P[lo, 2]-.0)/.05, 0, 1); F, P, W = subdivide(F, P, M); N = normals(P, F); y = P[:, 1]; t = np.clip((.93-y)/.85, 0, 1)
-    o = np.interp(y, [.05, .18, .45, .60, .82, .90, .99], [.0205, .019, .014, .0125, .0105, .0045, .0]); f = folds(P, 1.1, 5); Q = P+N*(o+f)[:, None]; seam = np.zeros(len(Q))
+    o = np.interp(y, [.05, .14, .30, .45, .60, .78, .86, .92, .99], [.0250, .0300, .0265, .0225, .0240, .0215, .0140, .0045, .0])
+    # прямые джинсы: зазор 2 см, внутри бедра меньше, чтобы штанины не входили друг в друга
+    o = o*(1-.62*np.clip(-N[:, 0]*np.sign(P[:, 0])*1.6-.3, 0, 1)*np.clip((y-.50)/.2, 0, 1)); N = unit(smooth(N, F, 1., 4, .5)); f = folds(P, 1.25, 5)+.0045*np.exp(-((y-.125)/.045)**2)*np.sin(y*190+noise(P*14)*5)*np.clip(noise(P*6+4)*2-.4, 0, 1)+.0040*np.exp(-((y-.455)/.055)**2)*np.clip(-N[:, 2]+.35, 0, 1)*np.sin(y*150+noise(P*12)*4); Q = P+N*(o+f)[:, None]; seam = np.zeros(len(Q))
     for s, sg in (('L', 1), ('R', -1)):
         a, k_, c = H('upperleg01.'+s), H('lowerleg01.'+s), H('foot.'+s); cx = np.interp(y, [c[1], k_[1], a[1]], [c[0], k_[0], a[0]]); cz = np.interp(y, [c[1], k_[1], a[1]], [c[2], k_[2], a[2]]); w = np.sign(P[:, 0]) == sg; seam = np.maximum(seam, w*np.clip(1-np.abs(P[:, 2]-cz)/.0045, 0, 1)*((P[:, 0]-cx)*sg > 0)); 
         seam = np.maximum(seam, w*np.clip(1-np.abs((y-.895)-(np.abs(P[:, 0])-.13)*-.9)/.004, 0, 1)*(N[:, 2] > .2)*(np.abs(P[:, 0]) > .075)*(y > .83)); bx, by = np.abs(np.abs(P[:, 0])-.082), np.abs(y-.865); seam = np.maximum(seam, w*(N[:, 2] < -.3)*np.clip(1-np.abs(np.maximum(bx/.052, by/.058)-1)/.07, 0, 1))

@@ -5,6 +5,7 @@ const Human = (() => {
   const NB = 74, SLOT = 8, W0 = NB * 3 + SLOT;
   // части, которые можно спрятать (номера из tools/people/clothes.py)
   const PART = { hair: 1, tee: 2, short: 3, long: 4, jacket: 5, beanie: 6, cap: 7, hood: 8, pack: 9, nojacket: 10, head: 11 };
+  const HAND = [[10, 18, 14, 0], [16, 24, 14, 0], [22, 30, 18, 0], [28, 36, 22, 0], [33, 40, 24, 0]];
   let D = null, wait = null, R = null, mats = null;
   const rest = new Float32Array(NB * 3), off = new Float32Array(NB * 3), par = new Int16Array(NB);
   const load = () => (wait ||= (async () => {
@@ -31,6 +32,8 @@ const Human = (() => {
       clips[k] = { f, T, v, C, a };
     }
     D = { lods, clips, act: h.act, relax: h.relax };
+    // расслабленная кисть: от указательного к мизинцу пальцы согнуты всё сильнее
+    { const p = R.pose(), F = FingerGrip(Man.T, R); p.fk(); for (const k of ["L", "R"]) F.apply(p, k, HAND); let n = 0; for (let b = 0; b < NB; b++) if (!h.act.includes(b)) { /finger|metacarpal/.test(R.B[b].name) && (D.relax[n] = [p.l[b].x, p.l[b].y, p.l[b].z, p.l[b].w]); n++; } }
     return D;
   })());
 
@@ -38,6 +41,7 @@ const Human = (() => {
   // ---------- поза: местные повороты l, мировые q и точки p без создания объектов
   class Pose {
     constructor() { this.l = new Float32Array(NB * 4); this.q = new Float32Array(NB * 4); this.p = new Float32Array(NB * 3); this.r = [0, 0, 0]; let n = 0; for (let b = 0; b < NB; b++) { this.l[b * 4 + 3] = 1; D.act.includes(b) || this.l.set(D.relax[n++], b * 4); } }
+    rest() { let n = 0; for (let b = 0; b < NB; b++) D.act.includes(b) || this.l.set(D.relax[n++], b * 4); return this; }
     begin() { this.w = 0; this.r[0] = this.r[1] = this.r[2] = 0; for (const b of D.act) this.l.fill(0, b * 4, b * 4 + 4); return this; }
     // u доля цикла 0..1, w вес
     add(name, u, w) {
@@ -175,6 +179,6 @@ void hSkin(){ivec4 b=ivec4(skinIndex+.5)*3;h0=hT(b.x)*skinWeight.x;h1=hT(b.x+1)*
   // свой персонаж: тёмная куртка с оранжевым плечом, джинсы, белые кроссовки
   const OWN = () => ({ hide: ["pack", "tee", "short", "long", "nojacket", "hood", "beanie", "cap"], skin: lin("#d2a07c"), hair: lin("#1f1713"), top: lin("#d5d6d2"), jacket: lin("#232a33"), accent: lin("#b4602c"), style: 1, pants: lin("#2f4161"), denim: 1, shoe: lin("#dcdcd8"), sole: 0.66, cap: lin("#232a33") });
   const COP = { hide: [], skin: [0, 0, 0], hair: [0, 0, 0], top: [0, 0, 0], jacket: [0, 0, 0], accent: [0, 0, 0], pants: [0, 0, 0], shoe: [0, 0, 0], cap: [0, 0, 0] };
-  return { load, Pose, Crowd, outfit, OWN, COP, PART, lin, get ready() { return !!D; }, get clips() { return D.clips; }, get R() { return R; } };
+  return { HAND, load, Pose, Crowd, outfit, OWN, COP, PART, lin, get ready() { return !!D; }, get clips() { return D.clips; }, get R() { return R; } };
 })();
 window.__human = Human;

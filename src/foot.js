@@ -56,10 +56,11 @@ const Foot = (() => {
   const yawQ = (y) => new wn().setFromAxisAngle(P3(0, 1, 0), y);
 
   // поза в момент t посадки; выход идёт по тем же точкам назад
+  let RI = null; const ZERO = P3(0, 0, 0);
   function ride(t, dt) {
     const g = G, r = R(), ix = r.ix, C = g.u.man.C.P;
     C.q.length && seat.from(C).local();
-    pose.begin().add("idle", S.tm / Human.clips.idle.T, 1).end();
+    pose.rest().begin().add("idle", S.tm / Human.clips.idle.T, 1).end();
     const go1 = at(t, 0.72, 1.42), W1 = g.wing, sit = at(t, 1.62, 2.52), low = at(t, 1.34, 2.12), yaw = Wt(Wt(g.O[2], g.E[2], go1), 0, at(t, 1.6, 2.35)), stand = g.gy + pose.r[1];
     const px = Wt(Wt(g.O[0], g.E[0], go1), g.seat.x, sit), pz = Wt(Wt(g.O[1], g.E[1], go1), g.seat.z, at(t, 1.5, 2.35)), climb = Math.max(0, g.seat.y - stand), py = Wt(stand, g.seat.y, climb > 0.05 ? at(t, 1.46, 2.1) : low) + 0.03 * Math.sin(Math.PI * at(t, 1.5, 2.3));
     // стоячая поза повёрнута к машине, сидячая берётся у водителя
@@ -67,8 +68,11 @@ const Foot = (() => {
     const legs = at(t, 1.55, 2.4), body = at(t, 1.9, 2.6), arms = at(t, 1.75, 2.7);
     pose.mix(seat, (i) => { const n = r.B[i].name; return /leg|foot|toe|root/.test(n) ? legs : /spine|neck|head/.test(n) ? body : arms; });
     const duck = Math.sin(Math.PI * (W1 ? Lt((t - 1.2) / 1.4, 0, 1) : Lt((t - 1.4) / 1.25, 0, 1))) ** (W1 ? 0.9 : 1.3) * (W1 ? 1.4 : g.seat.y - g.gy < 0.36 ? 1.2 : 1), reach = Math.sin(Math.PI * Lt(t / 1.1, 0, 1));
-    for (const b of [2, 3, 4, 5]) pose.turn(b, duck * 0.165 + reach * 0.02, 0, duck * 0.07);
-    pose.turn(8, duck * 0.10 - 0.02, 0, duck * 0.06); pose.turn(9, duck * 0.12, duck * -0.1, duck * 0.04);
+    // наклон идёт от таза, спина почти прямая, голова смотрит в машину
+    if (S.ri) { RI ||= new MotionKit.Inertia(Array.from({ length: r.n }, (_, i) => i).slice(1), r.n); if (S.ri === 1) { RI.p0.set(S.rl); RI.p1.set(S.rl); RI.seen = 2; RI.start(pose, dt || 1 / 60); S.ri = 2; } RI.r.fill(0); RI.apply(pose, 0.1, dt); RI.r.fill(0); }
+    const q1 = new wn(pose.l[0], pose.l[1], pose.l[2], pose.l[3]).premultiply(new wn().setFromEuler(new ze().rotation.set(duck * 0.44 + reach * 0.04, 0, duck * 0.13))); q1.toArray(pose.l, 0);
+    for (const b of [2, 3, 4, 5]) pose.turn(b, duck * 0.062 + reach * 0.012, 0, duck * 0.035);
+    pose.turn(8, duck * 0.03 - 0.02, duck * -0.06, duck * 0.03); pose.turn(9, duck * 0.03, duck * -0.1, duck * 0.02);
     // руки идут вперёд, к рулю и порогу, а не висят за спиной
     for (const k of ["L", "R"]) { const a = (1 - arms) * duck; pose.turn(ix["upperarm01." + k], -a * (k === "R" || W1 ? 1.15 : 0.6), 0, a * (k === "L" ? (W1 ? 0.12 : -0.1) : -0.12)); pose.turn(ix["lowerarm01." + k], -a * (k === "R" || W1 ? 0.5 : 0.15), 0, 0); }
     pose.r[0] = px + duck * 0.02; pose.r[1] = py; pose.r[2] = pz - duck * 0.05;
@@ -76,22 +80,27 @@ const Foot = (() => {
     // стопы: два шага к проёму, правая внутрь, левая внутрь
     const plant = (c, side, lat) => { const y = c[2]; return P3(c[0] + Math.cos(y) * lat * side, g.gy + 0.073, c[1] - Math.sin(y) * lat * side + 0.02); }, sill = Math.max(g.lo.y + 0.03, g.fL.y - 0.02);
     const foot = (side, a0, a1, b0, b1, end, qe1) => {
-      const A = plant(g.O, side, 0.1), B = plant(g.E, side, 0.095), u1 = at(t, a0, a1), u2 = at(t, b0, b1), p = A.lerp(B, u1); p.y += Math.sin(Math.PI * u1) * 0.07;
+      const A = plant(g.O, side, 0.1).add(S.sh ? S.sh[side > 0 ? 0 : 1] : ZERO), B = plant(g.E, side, 0.095), u1 = at(t, a0, a1), u2 = at(t, b0, b1), p = A.lerp(B, u1); p.y += Math.sin(Math.PI * u1) * 0.07;
       // высокая машина: левая нога сначала на подножку
       if (side > 0 && climb > 0.3) { const v = at(t, 1.16, 1.5); B.set(g.hi.x - 0.02, Math.min(g.lo.y - 0.2, g.gy + 0.6) + 0.073, B.z - 0.04); p.lerp(B, v); p.y += Math.sin(Math.PI * v) * 0.1; }
       if (u2 > 0) { const m = P3((g.lo.x + g.hi.x) / 2 + 0.04, sill + 0.17, Wt(B.z, end.z, 0.45)), k = 1 - u2; p.set(k * k * p.x + 2 * k * u2 * m.x + u2 * u2 * end.x, 0, k * k * p.z + 2 * k * u2 * m.z + u2 * u2 * end.z); p.y = k * k * k * B.y + 3 * k * k * u2 * (m.y + 0.08) + 3 * k * u2 * u2 * (m.y + 0.02) + u2 * u2 * u2 * end.y; }
-      const q = yawQ(Wt(g.O[2], g.E[2], u1) + side * 0.12).multiply(new wn().setFromAxisAngle(P3(1, 0, 0), Math.sin(Math.PI * u2) * 0.35)); q.slerp(qe1, smooth(u2 * 1.3 - 0.3)); return [p, q];
+      const q = yawQ(Wt(g.O[2], g.E[2], u1) + side * 0.12 + (S.sh ? S.sh[side > 0 ? 2 : 3] * (1 - u1) : 0)).multiply(new wn().setFromAxisAngle(P3(1, 0, 0), Math.sin(Math.PI * u2) * 0.35)); q.slerp(qe1, smooth(u2 * 1.3 - 0.3)); return [p, q];
     };
     const [pR, qR] = foot(-1, 1.02, 1.4, 1.5, 2.1, g.fR, g.qR), [pL, qL] = foot(1, 0.74, 1.1, climb > 0.3 ? 2.12 : 2.0, climb > 0.3 ? 2.66 : 2.6, g.fL, g.qL), f = yawQ(Wt(yaw, 0, legs));
     IK.leg(HP, "R", pR, qR, P3(-0.18, 0.12 + legs * 0.9, 1 - legs * 0.9).applyQuaternion(f)); IK.leg(HP, "L", pL, qL, P3(0.18, 0.12 + legs * 0.9, 1 - legs * 0.9).applyQuaternion(f));
     // левая рука: ручка снаружи, потом ручка изнутри
-    const a = doorA(t), w1 = at(t, 0.02, 0.36) * (1 - at(t, 0.9, 1.15)), w2 = at(t, 2.25, 2.55) * (1 - at(t, 3.0, 3.3));
+    if (t < 0.75) { const Q = g.u.pilot.matrixWorld, o = (p, y) => { const w = p.clone().applyMatrix4(Q); return [w.x, w.z, F.yaw + y]; }; const tl = P3(0, 0, 1).applyQuaternion(qL).setY(0).multiplyScalar(0.13), tr = P3(0, 0, 1).applyQuaternion(qR).setY(0).multiplyScalar(0.13); S.rf = { L: o(pL.clone().add(tl), g.O[2] + 0.12), R: o(pR.clone().add(tr), g.O[2] - 0.12) }; }
+    // правая рука находит руль, как только он в досягаемости
+    { const w = at(t, 1.8, 2.25); if (w > 0.001) { const b = ix["wrist.R"]; IK.arm(HP, "R", HP.p[b].clone().lerp(P3(seat.p[b * 3], seat.p[b * 3 + 1], seat.p[b * 3 + 2]), w), HP.q[b].clone().slerp(new wn().fromArray(seat.q, b * 4), w), P3(-0.5, -1, -0.35).applyQuaternion(f)); } }
+    const a = doorA(t), w1 = at(t, 0.02, 0.36) * (1 - (W1 ? at(t, 0.9, 1.15) : at(t, 1.75, 2.05))), w2 = at(t, 2.25, 2.55) * (1 - at(t, 3.0, 3.3));
     if (w1 > 0.001 || w2 > 0.001) {
       const out = w1 > w2, dq = doorQ(a).clone(), H = r.hands.L, fw = (out ? P3(-0.25, 0.18, 0.95) : P3(0.45, 0.05, 0.9)).normalize().applyQuaternion(dq), pn = (out ? P3(-0.9, -0.3, -0.2) : P3(0.9, -0.2, -0.4)).applyQuaternion(dq); pn.addScaledVector(fw, -pn.dot(fw)).normalize();
-      const hq = r.between(H._f, H._p, fw, pn, new wn()), tip = onDoor(out ? g.h : g.inn, a), wrist = tip.clone().addScaledVector(fw, -0.115).addScaledVector(pn, -0.032), WR = ix["wrist.L"], w = out ? w1 : w2;
+      // распашная дверь: рука переходит с ручки на её край и держится за него, пока человек садится
+      const ed = out && !W1 ? at(t, 0.9, 1.3) : 0; if (ed > 0) { const e1 = P3(0.9, 0.1, -0.1).normalize().applyQuaternion(dq), e2 = P3(0.1, 0, 1).applyQuaternion(dq); fw.lerp(e1, ed).normalize(); pn.lerp(e2, ed); pn.addScaledVector(fw, -pn.dot(fw)).normalize(); }
+      const hq = r.between(H._f, H._p, fw, pn, new wn()), tip = onDoor(out ? g.h.clone().lerp(P3(g.h.x + 0.02, g.h.y + 0.02, g.lo.z - 0.01), ed) : g.inn, a), wrist = tip.clone().addScaledVector(fw, -0.115).addScaledVector(pn, -0.032), WR = ix["wrist.L"], w = out ? w1 : w2;
       wrist.lerpVectors(HP.p[WR], wrist, w); hq.slerpQuaternions(HP.q[WR], hq, w);
       IK.arm(HP, "L", wrist, hq, P3(0.5, -1, -0.35).applyQuaternion(f));
-      FG.apply(HP, "L", FG.mix(FG.OPEN, [[20, 22, 20, 0], [38, 48, 30, 0], [40, 50, 30, 0], [42, 50, 30, 0], [44, 50, 30, 0]], w));
+      FG.apply(HP, "L", FG.mix(Human.HAND, [[20, 22, 20, 0], [38, 48, 30, 0], [40, 50, 30, 0], [42, 50, 30, 0], [44, 50, 30, 0]], w));
     }
     pose.from(HP);
     // последние мгновения: полностью поза водителя
@@ -137,10 +146,11 @@ const Foot = (() => {
       if (top > 0) S.st = "walk"; // сам пошёл: посадку отменил
       else {
         const [p, last] = goal(), d = Math.hypot(p[0] - man.x, p[1] - man.z); S.t += dt; want = Math.atan2(p[0] - man.x, p[1] - man.z); top = Math.min(last ? 2.1 : 3.1, 0.5 + d * 2.2);
-        if (last && (d < 0.13 || S.t > 9)) { const a = F.yaw + G.O[2]; S.fix = (S.fix || 0) + dt; want = a; top = 0; man.x += (p[0] - man.x) * Math.min(1, dt * 7); man.z += (p[1] - man.z) * Math.min(1, dt * 7); if (Math.abs(ang(a - man.yaw)) < 0.12 || S.fix > 0.8) { G = measure(); S.st = "in"; S.t = 0; S.fix = 0; S.from = [man.x, man.z, man.yaw]; return; } }
+        if (last && (d < 0.13 || S.t > 9)) { const a = F.yaw + G.O[2]; S.fix = (S.fix || 0) + dt; want = a; top = 0; man.x += (p[0] - man.x) * Math.min(1, dt * 7); man.z += (p[1] - man.z) * Math.min(1, dt * 7); if (Math.abs(ang(a - man.yaw)) < 0.12 || S.fix > 0.8) { G = measure(); S.st = "in"; S.t = 0; S.fix = 0; enter(); S.from = [man.x, man.z, man.yaw]; return; } }
       }
     } else if (top > 0) want = S.cy + Math.atan2(-mx, my);
-    if (want !== null) { const t = ang(want - man.yaw), rate = S.sp > 2.2 ? 7 : 9, y = Lt(t * 9, -rate, rate) * dt; man.yaw = ang(man.yaw + (Math.abs(y) > Math.abs(t) ? t : y)); man.yr = y / (dt || 1); if (Math.abs(t) > 1.9) top = Math.min(top, 1.2); } else man.yr = 0;
+    S.want = want;
+    if (want !== null) { const t = ang(want - man.yaw), rate = S.sp > 2.2 ? 7 : S.sp < 0.9 && Math.abs(t) > 1.2 ? 7.5 : 9, y = Lt(t * 9, -rate, rate) * dt; man.yaw = ang(man.yaw + (Math.abs(y) > Math.abs(t) ? t : y)); man.yr = y / (dt || 1); if (Math.abs(S.pivot ? ang(want - (S.vy ?? man.yaw)) : t) > (S.pivot ? 0.8 : 1.9)) { S.pivot = 1; top = 0; } else { S.pivot = 0; if (S.sp < 1.6) top *= Math.max(0.3, Math.cos(t)) ** 2; } } else man.yr = S.pivot = 0;
     S.sp += Lt(top - S.sp, -11 * dt, 6.5 * dt); if (!top && S.sp < 0.06) S.sp = 0;
     const x0 = man.x, z0 = man.z; man.x += Math.sin(man.yaw) * S.sp * dt; man.z += Math.cos(man.yaw) * S.sp * dt;
     clear(dt);
@@ -150,19 +160,14 @@ const Foot = (() => {
     const v = Math.hypot(man.x - x0, man.z - z0) / (dt || 1); man.vx = (man.x - x0) / (dt || 1); man.vz = (man.z - z0) / (dt || 1); man.vf = Math.min(v, S.sp);
     S.sp = Math.min(S.sp, v * 1.5 + 0.35);
   }
+  // ---------- тело пешком: src/walker.js
+  let me = null;
   function body(dt) {
-    const c = Human.clips, v = man.vf, run = Lt((v - 1.75) / 0.9, 0, 1), fast = Lt((v - 3) / 0.9, 0, 1), st = Wt(c.walk.v * c.walk.T, Wt(c.run.v * c.run.T, c.sprint.v * c.sprint.T, fast), run);
-    S.g += (v * dt) / st; S.m += Lt((v > 0.08 ? 1 : 0) - S.m, -dt * 5, dt * 6); S.tm += dt;
-    const m = smooth(S.m), P = pose.begin(); P.add("walk", S.g, m * (1 - run)).add("run", S.g, m * run * (1 - fast)).add("sprint", S.g, m * run * fast).add("idle", S.tm / c.idle.T, 1 - m).end();
-    S.lean += (Lt(man.yr * v * 0.03, -0.2, 0.2) - S.lean) * Math.min(1, dt * 7); P.turn(0, 0, 0, -S.lean);
-    // смотрит, куда смотрит камера, пока стоит
-    const look = S.st === "walk" && v < 0.3 ? Lt(ang(S.cy - man.yaw), -0.8, 0.8) : Lt(man.yr * 0.06, -0.35, 0.35); S.look = (S.look || 0) + (look - (S.look || 0)) * Math.min(1, dt * 4); P.turn(8, 0, S.look * 0.4, 0); P.turn(9, 0, S.look * 0.5, 0);
-    P.fk();
-    // стопы по земле: бордюр и склон
-    const ix = R().ix, s = Math.sin(man.yaw), q = Math.cos(man.yaw); let dip = 0; const h = {};
-    for (const k of ["L", "R"]) { const e = ix["foot." + k] * 3, X = P.p[e], Z = P.p[e + 2] + 0.05; h[k] = Lt(ne.h(man.x + X * q + Z * s, man.z - X * s + Z * q, man.y + 0.6) - man.y, -0.22, 0.22); dip = Math.min(dip, h[k]); }
-    S.dip = (S.dip || 0) + (dip - (S.dip || 0)) * Math.min(1, dt * 10);
-    if (Math.abs(h.L) + Math.abs(h.R) + Math.abs(S.dip) > 0.012) { P.r[1] += S.dip; P.fk().to(HP); for (const k of ["L", "R"]) { const b = ix["foot." + k]; S["h" + k] = (S["h" + k] || 0) + (h[k] - (S["h" + k] || 0)) * Math.min(1, dt * 14); const a = HP.p[b].clone(); a.y += S["h" + k] - S.dip; IK.leg(HP, k, a, HP.q[b].clone(), P3(k === "L" ? 0.1 : -0.1, 0, 1)); } P.from(HP); }
+    me ||= new Walker(0.5, { who: { arm: 1.02, chest: 0.02, head: 0.02, wait: 5.5, calm: 1, toe: 0.07 } });
+    if (S.fresh) { S.fresh = 0; me.fresh = 1; if (S.rf) { me.plant(S.rf); me.from(pose); } pose.rest(); }
+    const cam = ang(S.cy - man.yaw), still = man.vf < 0.1;
+    me.step(pose, dt, { x: man.x, y: man.y, z: man.z, yaw: man.yaw, v: man.vf, want: S.want, look: S.st !== "walk" ? null : Math.abs(cam) > 2.1 ? 0 : cam, nod: still ? (S.cp - 0.16) * 0.5 : 0, full: 1, ground: (X, Z) => ne.h(X, Z, man.y + 0.6) });
+    S.vy = me.vy;
   }
 
   // ---------- камера за спиной
@@ -186,9 +191,15 @@ const Foot = (() => {
   // ---------- главное
   function act() {
     if (!ready()) return;
-    if (S.st === "car") { if (Math.abs(F.vf) > 0.8 || F.air > 0.1) return; G = measure(); if (blocked()) return jn("Дверь не открыть: рядом стена", 1.6); S.st = "out"; S.t = SEC; S.cy = F.yaw - 0.75; S.cp = 0.2; S.cam = 0; S.blend = 1.2; S.sp = 0; S.idle = 0; F.vx = F.vz = 0; document.documentElement.classList.add("onfoot"); mark(); }
+    if (S.st === "car") { if (Math.abs(F.vf) > 0.8 || F.air > 0.1) return; G = measure(); if (blocked()) return jn("Дверь не открыть: рядом стена", 1.6); S.st = "out"; S.ri = 0; S.sh = null; S.t = SEC; S.cy = F.yaw - 0.75; S.cp = 0.2; S.cam = 0; S.blend = 1.2; S.sp = 0; S.idle = 0; F.vx = F.vz = 0; document.documentElement.classList.add("onfoot"); mark(); }
     else if (S.st === "walk" && hint === "in") { G = measure(); S.st = "go"; S.t = S.fix = 0; }
     else if (S.st === "go") S.st = "walk";
+  }
+  // встал у двери: поза и стопы продолжаются, а не переставляются
+  function enter() {
+    S.rl = pose.l.slice(); S.ri = 1; S.sh = null; if (!me) return; const M = G.u.pilot.matrixWorld.clone().invert(), o = [];
+    for (const [k, side] of [["L", 1], ["R", -1]]) { const f = me.feet.f[k], w = P3(f.x, man.y, f.z).applyMatrix4(M), y = ang(f.yaw - F.yaw), t = G.O[2] + side * 0.12, x = G.O[0] + Math.cos(G.O[2]) * 0.1 * side, z = G.O[1] - Math.sin(G.O[2]) * 0.1 * side + 0.02; const d = P3(w.x - Math.sin(y) * 0.13 - x, 0, w.z - Math.cos(y) * 0.13 - z), dy = ang(y - t); o.push(d.length() < 0.35 ? d : ZERO, Math.abs(dy) < 1 ? dy : 0); }
+    S.sh = [o[0], o[2], o[1], o[3]];
   }
   const spot = () => P3(G.O[0], G.gy, G.O[1]).applyMatrix4(G.u.pilot.matrixWorld);
   function blocked() { const p = spot(), o = Solid.inside(ne, p.x, p.z, 0.18); return !!o && !o.on; }
@@ -201,7 +212,7 @@ const Foot = (() => {
     if (!crowd) { if (!asked && typeof DecompressionStream !== "undefined") { asked = 1; const w = ne; Human.load().then(() => { if (w !== ne || crowd) return; pose = new Human.Pose(); seat = new Human.Pose(); const r = Human.R; HP = r.pose(); IK = ArmIK(Man.T, r); FG = FingerGrip(Man.T, r); crowd = new Human.Crowd(w.group, 1, { near: !0 }); crowd.dress(0, Human.OWN()); mesh = crowd.sets.civil[0].m; }).catch((e) => console.warn("Персонаж", e)); } return; }
     if (S.st !== "car") { Object.assign(F.inp, { s: 0, g: 0, b: 0, n: 0, rv: 0, hb: 1, hold: 1, nu: 1, rev: 0 }); if (S.mesh !== F.mesh) back(); }
     S.mesh = F.mesh;
-    if (S.st === "out") { S.t -= dt * 1.08; if (S.t <= 0) { const p = spot(); man.x = p.x; man.z = p.z; man.yaw = ang(F.yaw + G.O[2]); man.y = ne.h(p.x, p.z, F.y + 1); swing(0); G.u.ajar(!1); S.st = "walk"; S.m = 0; S.sp = 0; S.idle = 0; mark(); } }
+    if (S.st === "out") { S.t -= dt * 1.08; if (S.t <= 0) { const p = spot(); man.x = p.x; man.z = p.z; man.yaw = ang(F.yaw + G.O[2]); man.y = ne.h(p.x, p.z, F.y + 1); swing(0); G.u.ajar(!1); S.st = "walk"; S.fresh = 1; S.mv = 0; S.m = 0; S.sp = 0; S.idle = 0; mark(); } }
     else if (S.st === "in") { S.t += dt; if (S.t >= SEC) back(); }
     else if (S.st === "walk" || S.st === "go") { walk(dt); mark(); }
     // кнопка: выйти или сесть
@@ -220,10 +231,10 @@ const Foot = (() => {
       mesh.parent !== u.pilot && u.pilot.add(mesh); u.pilot.visible = !0;
       if (S.st === "car") pose.from(m.C.P); else { S.tm += dt; u.pilot.updateWorldMatrix(!0, !1); ride(Lt(S.t, 0, SEC), dt); }
       pose.write(crowd.a, 0); crowd.put("civil", 0, 0, 0, 0, 0, 0, 1, 1);
-    } else { mesh.parent !== ne.group && ne.group.add(mesh); body(dt); pose.write(crowd.a, 0); crowd.put("civil", 0, 0, man.x, man.y, man.z, man.yaw, 1); }
+    } else { mesh.parent !== ne.group && ne.group.add(mesh); body(dt); pose.write(crowd.a, 0); crowd.put("civil", 0, 0, man.x, man.y, man.z, S.vy ?? man.yaw, 1); }
     crowd.end();
   }
-  return { man, step, draw, cam, act, reset, S, get on() { return S.st !== "car" ? 1 : 0; }, get cab() { return S.st === "in" || S.st === "out" ? 1 : 0; }, get pose() { return pose; }, get mesh() { return mesh; }, get G() { return G; }, SEC };
+  return { man, step, draw, cam, act, reset, S, get on() { return S.st !== "car" ? 1 : 0; }, get cab() { return S.st === "in" || S.st === "out" ? 1 : 0; }, get pose() { return pose; }, get walker() { return me; }, get mesh() { return mesh; }, get G() { return G; }, SEC };
 })();
 // кто сейчас игрок: машина или человек
 const Me = () => (Foot.on ? Foot.man : F);
