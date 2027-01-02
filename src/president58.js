@@ -2,76 +2,122 @@
 // can grant a short-lived owner session; the public MQTT game has no authority.
 // Escort is a local gameplay system; it is NOT a synchronized multiplayer role.
 const President58 = (() => {
-  const api = "/api/pereval-owner/";
   const ang = (v) => Math.atan2(Math.sin(v), Math.cos(v));
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  let auth = null, queried = false, checking = false, at = 0, gen = 0, button, lastStatus = "Подтверждение владельца отсутствует";
+  let auth = null, gen = 0, lastStatus = "Подтверждение владельца отсутствует";
+  // Только публичный ключ подписи. Секрет и проверка личности находятся
+  // в закрытом кабинете владельца, не в игре и не в GitHub.
+  const ownerSite="https://pereval-owner-access-61.caringdeck5.chatgpt.site";
+  const ownerPublic=Object.freeze({"kty":"EC","x":"s7mtAZ200bTwk9Li9W9V0IxRFtZcU_lQ1o4L00Oot1Y","y":"6i5vTxmdyfKwNOc8vY_ZwgwBZCdHyz3Qt43KF90GpHg","crv":"P-256"});
+  const CHALLENGE="perevalOwnerChallenge61", TICKET="perevalOwnerTicket61", TTL=8*60*60*1000;
+  const readStore=k=>{try{return JSON.parse(sessionStorage.getItem(k)||"null")}catch{return null}};
+  const writeStore=(k,v)=>{try{if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+  let accessRequested=new URLSearchParams(location.search).get("owner")==="1", ownerNotice=false, pendingChallenge=readStore(CHALLENGE);
+  const decode=s=>{if(typeof s!=="string"||!/^[A-Za-z0-9_-]+$/.test(s))throw Error("Неверный формат кода");return Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)),v=>v.charCodeAt(0))};
+  // Билет привязан к неэкспортируемому приватному ключу браузера, а не
+  // только к значению sessionStorage. Копирование кода не переносит право.
+  async function deviceKey(value){
+    if(!globalThis.indexedDB)throw Error("Для защищённого входа нужно разрешить локальное хранилище");
+    const db=await new Promise((resolve,reject)=>{
+      const op=indexedDB.open("perevalOwner61",1);
+      op.onupgradeneeded=()=>op.result.createObjectStore("keys");
+      op.onsuccess=()=>resolve(op.result);op.onerror=()=>reject(Error("Хранилище владельца недоступно"));
+      op.onblocked=()=>reject(Error("Закройте другие вкладки игры и повторите"));
+    });
+    try{return await new Promise((resolve,reject)=>{
+      const tx=db.transaction("keys",value===undefined?"readonly":"readwrite"),store=tx.objectStore("keys");
+      const ask=value===undefined?store.get("active"):value===null?store.delete("active"):store.put(value,"active");
+      tx.oncomplete=()=>resolve(ask.result);tx.onerror=tx.onabort=()=>reject(Error("Не удалось сохранить ключ устройства"));
+    })}finally{db.close()}
+  }
+  async function fingerprint(publicKey){
+    const j=await crypto.subtle.exportKey("jwk",publicKey);
+    return b64(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify([j.x,j.y]))));
+  }
+  async function beginChallenge(){
+    if(!globalThis.crypto?.subtle)throw Error("Вход владельца требует защищённого браузера HTTPS");
+    if(pendingChallenge&&Date.now()-pendingChallenge.at<10*60*1000&&Date.now()>=pendingChallenge.at&&/^[A-Za-z0-9_-]{43}$/.test(pendingChallenge.nonce)){
+      const old=await deviceKey();if(old?.privateKey&&!old.privateKey.extractable&&await fingerprint(old.publicKey)===pendingChallenge.nonce)return pendingChallenge;
+    }
+    const pair=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},false,["sign","verify"]);
+    pendingChallenge={nonce:await fingerprint(pair.publicKey),at:Date.now()};
+    await deviceKey(pair);
+    if(!writeStore(CHALLENGE,pendingChallenge))throw Error("Разрешите сохранение сеанса в браузере");return pendingChallenge;
+  }
+  async function verifyTicket(ticket,challenge,restore=false){
+    if(typeof ticket!=="string"||ticket.length>1800||!challenge||!/^[-A-Za-z0-9_]{43}$/.test(challenge.nonce)||!Number.isFinite(challenge.at))throw Error("Начните новый вход владельца");
+    const parts=ticket.trim().split(".");if(parts.length!==2)throw Error("Неверный код");
+    const [body,sig]=parts,signature=decode(sig);
+    if(signature.length!==64)throw Error("Неверная подпись");
+    const key=await crypto.subtle.importKey("jwk",ownerPublic,{name:"ECDSA",namedCurve:"P-256"},false,["verify"]);
+    if(!await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},key,signature,new TextEncoder().encode(body)))throw Error("Подпись владельца не подтверждена");
+    const p=JSON.parse(new TextDecoder().decode(decode(body))),now=Date.now();
+    if(p.v!==1||p.aud!=="pereval-owner61"||p.role!=="president"||p.nonce!==challenge.nonce||
+       !Number.isFinite(p.iat)||!Number.isFinite(p.exp)||p.iat<challenge.at-120000||p.iat>now+30000||
+       p.iat>challenge.at+10*60*1000||p.exp<=now||p.exp-p.iat!==TTL||
+       (!restore&&now-challenge.at>10*60*1000))throw Error("Код истёк или выдан для другого входа");
+    const pair=await deviceKey();
+    if(!pair?.privateKey||pair.privateKey.extractable||await fingerprint(pair.publicKey)!==p.nonce)throw Error("Код выдан для другого устройства");
+    const challengeBytes=crypto.getRandomValues(new Uint8Array(32)),proof=await crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},pair.privateKey,challengeBytes);
+    if(!await crypto.subtle.verify({name:"ECDSA",hash:"SHA-256"},pair.publicKey,proof,challengeBytes))throw Error("Ключ устройства не подтверждён");
+    return {account:"owner",expires:p.exp};
+  }
+  async function hostedLogin(raw,record=pendingChallenge,restore=false){
+    const g=++gen;const ticket=String(raw||"").trim(),next=await verifyTicket(ticket,record,restore);
+    if(g!==gen)return false;
+    auth=next;pendingChallenge=null;writeStore(CHALLENGE,null);
+    writeStore(TICKET,{ticket,challenge:record});
+    lastStatus="Владелец подтверждён";accessRequested=false;ownerNotice=true;return true;
+  }
+  async function startup(){
+    const hash=new URLSearchParams(location.hash.slice(1)),ticket=hash.get("owner61");
+    if(ticket){
+      try{const u=new URL(location.href);u.hash="";u.searchParams.delete("owner");history.replaceState(null,"",u.href)}catch{}
+      try{await hostedLogin(ticket)}catch(e){lastStatus=e.message;accessRequested=true}
+      return;
+    }
+    if(accessRequested)try{const u=new URL(location.href);u.searchParams.delete("owner");history.replaceState(null,"",u.href)}catch{}
+    const saved=readStore(TICKET);
+    if(saved)try{await hostedLogin(saved.ticket,saved.challenge,true)}catch{writeStore(TICKET,null)}
+  }
   const states = new Map();
   const role = () => auth && auth.expires > Date.now() ? auth.account : null;
   const local = () => !!role() && navigator.onLine!==false && !!I?.tour && !I.online;
-  async function call(path, data) {
-    if (!["http:", "https:"].includes(location.protocol)) throw Error("Требуется сервер подтверждения владельца");
-    const opts = { method: data === undefined ? "GET" : "POST", credentials: "same-origin", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(5000) };
-    if (data !== undefined) { opts.headers = { "Content-Type": "application/json" }; opts.body = JSON.stringify(data); }
-    const r = await fetch(api + path, opts);
-    const o = await r.json();
-    if (!r.ok) throw Error(o.enrolled === false ? "Владелец ещё не зарегистрирован на сервере" : "Подтверждение отклонено");
-    return o;
-  }
-  function accept(o) {
-    auth = o.verified === true && o.role === "president" && typeof o.account === "string" && /^[A-Za-z0-9_.-]{1,80}$/.test(o.account) &&
-      Number.isFinite(o.expires) && o.expires > Date.now() && o.expires <= Date.now() + 16 * 60 * 1000 ? { account: o.account, expires: o.expires } : null;
-    lastStatus = auth ? "Владелец подтверждён сервером" : o.enrolled === false ? "На сервере ещё нет регистрации владельца" : "Войдите ключом зарегистрированного владельца";
-  }
-  async function refresh() {
-    if (checking) return;
-    checking = true; queried = true; at = Date.now() + 15000;
-    const g = gen;
-    try { const o = await call("status"); if (g === gen) accept(o); }
-    catch { if (g === gen) { auth = null; lastStatus = "Сервер владельца недоступен. Роль не выдана."; } }
-    finally { checking = false; }
-  }
   const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-  async function loginFile(file) {
-    if (!file || file.size > 4096) throw Error("Выберите приватный ключ владельца JSON");
-    if (!globalThis.crypto?.subtle) throw Error("Для ключа требуется HTTPS или localhost");
-    const jwk = JSON.parse(await file.text()), g = ++gen;
-    auth = null;
-    if (jwk.kty !== "EC" || jwk.crv !== "P-256" || !jwk.d) throw Error("Нужен приватный ключ P-256");
-    // Key material remains in the browser; only a single-use signature goes to server.
-    const key = await globalThis.crypto.subtle.importKey("jwk", jwk, {name:"ECDSA",namedCurve:"P-256"}, false, ["sign"]);
-    const c = await call("challenge", {});
-    if (typeof c.nonce !== "string" || c.challenge !== "PEREVAL_OWNER_V1:" + c.nonce) throw Error("Некорректный ответ сервера");
-    const proof = await globalThis.crypto.subtle.sign({name:"ECDSA",hash:"SHA-256"},key,new TextEncoder().encode(c.challenge));
-    const o = await call("verify",{nonce:c.nonce,signature:b64(proof)});
-    if (g !== gen) return false;
-    accept(o); queried = true; at = Date.now() + 15000;
-    return !!role();
-  }
   async function logout() {
-    ++gen; auth = null; lastStatus = "Сессия закрыта"; at = Date.now() + 15000;
-    try { await call("logout",{}); } catch {}
+    ++gen;auth=null;pendingChallenge=null;writeStore(CHALLENGE,null);writeStore(TICKET,null);lastStatus="Сессия закрыта";
+    try{await deviceKey(null)}catch{}
   }
+  // Нет обычной кнопки «Президент»/«Охрана». Вход открывает отдельная
+  // ссылка или пять касаний номера версии. Знание входа прав не даёт.
   function panel() {
-    const box = Shifts53.panel("Президент · подтверждение", "president");
+    const box = Shifts53.panel("Личный вход владельца", "president");
     const line = Shifts53.el(box,"p",lastStatus);
-    if (I?.online) Shifts53.el(box,"p","В публичном онлайне роль отключена: там нет подтверждённых аккаунтов.");
+    if (I?.online) {Shifts53.el(box,"p","В общей сетевой игре роль недоступна.");return}
     if (role()) {
-      Shifts53.el(box,"p","Аккаунт: " + role());
-      Shifts53.btn(box,"Выйти из аккаунта",async()=>{await logout();panel()});
-    } else {
-      Shifts53.el(box,"p","Файл ключа создаёт владелец при регистрации. Никогда не публикуйте и не отправляйте этот файл другим людям.");
-      const input = Shifts53.el(box,"input",""); input.type = "file"; input.accept = ".json,application/json"; input.setAttribute("aria-label","Приватный ключ владельца");
-      const go = Shifts53.btn(box,"Подтвердить ключ",async()=>{go.disabled=true;line.textContent="Подтверждение…";try{if(await loginFile(input.files?.[0]))panel();else line.textContent=lastStatus}catch(e){line.textContent=e.message}finally{go.disabled=false}});
-      Shifts53.btn(box,"Проверить сессию", async()=>{await refresh();if(Shifts53.page==="president")panel()});
+      Shifts53.el(box,"p","Сопровождение включено в одиночном мире.");
+      Shifts53.btn(box,"Завершить сессию",async()=>{await logout();Shifts53.hide()});
+      return;
     }
+    Shifts53.el(box,"p","Подтверждение доступно исключительно зарегистрированному аккаунту владельца.");
+    const open=Shifts53.btn(box,"Открыть закрытый кабинет",async()=>{
+      open.disabled=true;try{const c=await beginChallenge();const u=new URL(ownerSite);u.searchParams.set("challenge",c.nonce);location.assign(u.href)}catch(e){line.textContent=e.message}finally{open.disabled=false}
+    },"go");
+    Shifts53.el(box,"p","В Android-приложении скопируйте код из кабинета и вернитесь сюда. В браузере нажмите «Вернуться в игру».");
+    const input=Shifts53.el(box,"input","");input.type="text";input.autocomplete="off";input.spellcheck=false;input.placeholder="Код подтверждения";input.maxLength=1800;
+    const go=Shifts53.btn(box,"Подтвердить код",async()=>{
+      go.disabled=true;try{if(await hostedLogin(input.value)){input.value="";Shifts53.hide();jn("Владелец подтверждён. Охрана включена.",3)}}catch(e){line.textContent=e.message}finally{go.disabled=false}
+    });
+    Shifts53.btn(box,"Начать новый вход",()=>{pendingChallenge=null;writeStore(CHALLENGE,null);panel()});
   }
-  function mount() {
-    const bar = document.querySelector("#jobs53>div");
-    if (!bar || button?.parentNode === bar) return;
-    button = Shifts53.btn(bar,"Президент",()=>{panel();if(!queried)refresh().then(()=>{if(Shifts53.page==="president")panel()})});
-    button.id = "president58";
+  let taps=0,tapAt=0;
+  function hiddenEntry(){
+    const now=Date.now();if(now-tapAt>1200)taps=0;tapAt=now;if(++taps<5)return;taps=0;accessRequested=true;
+    const status=document.querySelector("#upt");if(status)status.textContent="Личный вход будет открыт в одиночном Большом крае.";
+    jn("Личный вход при открытии Большого края",2.5);
   }
+  document.querySelector("#upv")?.addEventListener("pointerup",hiddenEntry);
+  void startup();
   function safePoint(w,x,z,y,pad=.35) {
     const h=w.h(x,z,y+0.6);
     return Number.isFinite(h) && Math.abs(h-y)<.85 && (w.waterAt?.(x,z)??-1e9)<h+.3 && !Solid.inside(w,x,z,pad);
@@ -188,8 +234,9 @@ const President58 = (() => {
   }
   function state(w){if(!states.has(w))states.set(w,{cars:[null,null],guards:[],wait:0,alert:false});return states.get(w)}
   function step(w,p,dt){
-    mount();if(button)button.textContent=local()?"Охрана":"Президент";
-    if(auth&&Date.now()>at&&!checking)refresh();
+    if(auth&&auth.expires<=Date.now()){auth=null;writeStore(TICKET,null);lastStatus="Сессия владельца истекла";}
+    if(accessRequested&&I?.tour&&!I.online&&Shifts53.world===w&&Shifts53.view.hidden&&Math.abs(p.vf||0)<.7){accessRequested=false;panel()}
+    if(ownerNotice&&local()){ownerNotice=false;jn("Владелец подтверждён. Охрана включена.",3)}
     if(!local()){dispose(w);return}
     dt=Lt(dt,0,.05);if(!dt)return;
     const s=state(w);s.wait-=dt;
@@ -226,7 +273,7 @@ const President58 = (() => {
   function dispose(w) { const s=states.get(w);if(!s)return;states.delete(w);for(const car of s.cars)removeCar(car);s.crowd?.dispose(); }
   // Diagnostic readout for acceptance tests (no ability to grant role).
   function inspect(w){const s=states.get(w);return{account:role(),active:local(),cars:(s?.cars||[]).filter(Boolean).map(c=>({x:c.x,z:c.z,yaw:c.yaw,visible:c.mesh.visible,collider:!!c.escortCollider.on,registered:!!w.movers?.includes(c.escortCollider)})),guards:(s?.guards||[]).map(g=>({x:g.x,z:g.z,yaw:g.yaw,speed:g.speed})),alert:!!s?.alert,guardMeshes:s?.crowd?.sets?.civil?.reduce((n,q)=>n+(q?.m?.visible?q.m.count:0),0)||0}}
-  return {step,dispose,inspect,refresh,loginFile,logout};
+  return {step,dispose,inspect};
 })();
 
 window.__president58 = Object.freeze({inspect:President58.inspect});

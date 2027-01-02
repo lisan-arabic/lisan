@@ -1,0 +1,44 @@
+name: Перевал 61
+on:
+  push:
+    branches: [pereval-src]
+    paths: [.github/workflows/pereval-61.yml]
+permissions:
+  contents: write
+concurrency:
+  group: pereval-publish
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Проверка исходников и сборка версии 61
+        run: |
+          set -eu
+          python3 build.py
+          sha256sum -c <<'SUM'
+          e688ace31e75d2a7935a3637901671f13424c02c253867ebd545693f4ebd4ae8  dist/site/Pereval.html
+          915fce0cb30b049dfd6c140b8271132ce862a5519d28845eb20e98a377504d5f  dist/site/index.html
+          46db21186c87cc2b7c9392a6d87dfafe96afe1cf3d67574cc9805b8f31300c41  dist/site/version.json
+          961033ab8b489d99236e3e5a9ca554ff17d2005b91f296e43174611980769ca4  dist/site/sw.js
+          SUM
+          node test/npc_voice58.mjs
+          python3 test/npc_server58.py
+          node test/owner58.mjs
+          node test/owner61.mjs
+          git fetch --depth=1 origin refs/heads/main:refs/remotes/origin/main refs/heads/pereval:refs/remotes/origin/pereval refs/heads/pereval-src:refs/remotes/origin/pereval-src
+          test "$(git rev-parse origin/pereval-src)" = "$GITHUB_SHA"
+          test "$(git rev-parse origin/pereval)" = f357908bba0c95a8b384a3e972b5500930d302ab
+          test "$(git rev-parse origin/main:pereval/play/index.html)" = f3cb653fb4aefb99e3bb530ef58f97b9ffc18670
+          test "$(git rev-parse origin/main:pereval/play/version.json)" = 91416dace81b12c7f734c05b5c5f22aa5f2f1551
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git worktree add --detach ../android61 origin/pereval
+          git worktree add --detach ../web61 origin/main
+          cp dist/site/{Pereval.html,index.html,sw.js,version.json} ../android61/
+          cp dist/site/{index.html,sw.js,version.json} ../web61/pereval/play/
+          git -C ../android61 commit -m "Перевал 61 — закрытый вход владельца" -- Pereval.html index.html sw.js version.json
+          git -C ../web61 commit -m "Перевал 61 — закрытый вход владельца" -- pereval/play/{index.html,sw.js,version.json}
+          git push --atomic origin "$(git -C ../android61 rev-parse HEAD):refs/heads/pereval" "$(git -C ../web61 rev-parse HEAD):refs/heads/main"
