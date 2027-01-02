@@ -602,7 +602,7 @@ function roam28(dt){
  if(!ne.big&&Math.abs(F.x)>=480&&Math.abs(F.z)<7.65)cross29();
  I.km28=(I.km28||0)+Math.hypot(F.vx,F.vz)*dt;
  for(const [idx,p] of ne.stops.entries()){
-   const d=Math.hypot(F.x-p.x,F.z-p.z),R=p.site?p.site.r+9:13;
+   const d=Math.hypot(Me().x-p.x,Me().z-p.z),R=p.site?p.site.r+9:13;
    if(d>R+8)p.inside=false;
    if(d>R||p.inside)continue;
    p.inside=true;
@@ -10664,6 +10664,7 @@ var zp = new D(),
   Ws = 0;
 function gm(n) {
   if (Tune.cam(n)) return;
+  if (Foot.cam(n)) return;
   if (
     (document.documentElement.classList.toggle("fly", !!(I.fly && I.t < -0.9)),
     I.fly && I.t < -0.9)
@@ -11468,7 +11469,7 @@ function SM(n) {
       : I.go || jn("\u0412\u043F\u0435\u0440\u0451\u0434!", 1),
     (Xu = t)),
     I.t >= 0 && (I.go = !0),
-    cM(n));
+    cM(n), Foot.step(n));
   let e = Oi();
   if (I.go) {
     F.fin && Cl(F, 0.6, F.s, n);
@@ -11564,7 +11565,7 @@ function SM(n) {
     (W("#res").hidden && !I.shown
       ? ((I.shown = 1), UM())
       : (I.rt = (I.rt || 0) - n) < 0 && ((I.rt = 0.6), Sm())),
-    gm(n),
+    gm(n), Foot.draw(n),
     Ot && dM(n),
     (Bu -= n),
     Bu < 0 && ((Bu = 0.08), RM()),
@@ -13618,12 +13619,12 @@ function Nm(n) {
     ),
     $_(n));
   let t = en == "race",
-    e = t ? F : Nn?.position,
+    e = t ? Me() : Nn?.position,
     i = t ? F?.mesh : Nn;
   if (
     (e && Jp(e, i),
     ms.frame(
-      t && !fs && !document.hidden && W("#res").hidden,
+      t && !fs && !document.hidden && W("#res").hidden && !(Foot.on && !Foot.cab),
       F || { vf: 0, inp: {} },
       t ? LM() : [],
       Zn,

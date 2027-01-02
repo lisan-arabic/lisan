@@ -146,7 +146,7 @@ const Solid = (() => {
     gather(w, car, 0);
     return near.filter((o) => !o.soft && !o.prop && versus(car, o)).map((o) => ({ x: o.x, z: o.z, r: o.r, hx: o.hx, hz: o.hz, d: +hit.d.toFixed(2) }));
   }
-  return { inside, sight, box, round, bush, wall, move, pair, blocked, MAT, shell, versus, hit };
+  return { gather: (w, c, r) => (gather(w, c, r), near), inside, sight, box, round, bush, wall, move, pair, blocked, MAT, shell, versus, hit };
 })();
 
 // ---------- Подвижные предметы: столбики, секции забора, урны, конусы. Лёгкие, отлетают и падают.

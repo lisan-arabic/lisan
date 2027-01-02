@@ -661,7 +661,7 @@ const Roam = (() => {
     const g = net(ne), h = ne.big ? 0 : hops(I.track, q.t);
     let tx = q.x, tz = q.z;
     if (h) ((tx = Math.sign(h) * 490), (tz = 0));
-    const a = closest(g, F.x, F.z)[0], b = closest(g, tx, tz)[0], p = path(g, a, b);
+    const a = closest(g, Me().x, Me().z)[0], b = closest(g, tx, tz)[0], p = path(g, a, b);
     if (!p) return;
     const n = p.map((i) => [g.X[i], g.Z[i], g.E[i].length > 2 ? 1 : 0]);
     h || n.push([q.x, q.z, 0]);
@@ -715,8 +715,8 @@ const Roam = (() => {
   function trace() {
     // точки через три метра вперёд по маршруту
     const pts = [];
-    let i = near, [x, z] = [F.x, F.z], need = 0;
-    for (; i < route.n.length - 1 && Math.hypot(route.n[i][0] - F.x, route.n[i][1] - F.z) < 4; i++);
+    let i = near, [x, z] = [Me().x, Me().z], need = 0;
+    for (; i < route.n.length - 1 && Math.hypot(route.n[i][0] - Me().x, route.n[i][1] - Me().z) < 4; i++);
     let cx = x, cz = z;
     while (pts.length <= SEG && i < route.n.length) {
       const [nx, nz] = route.n[i], d = Math.hypot(nx - cx, nz - cz);
@@ -736,7 +736,7 @@ const Roam = (() => {
   }
   // ближайший поворот на перекрёстке: + налево, − направо
   function turn() {
-    const n = route.n, back = Math.atan2(F.vx, F.vz);
+    const n = route.n, back = Math.atan2(Me().vx, Me().vz);
     for (let i = near + 1, run = 0; i < n.length - 2 && run < 420; i++) {
       run += Math.hypot(n[i][0] - n[i - 1][0], n[i][1] - n[i - 1][1]);
       if (!n[i][2]) continue;
@@ -753,7 +753,7 @@ const Roam = (() => {
     if (!on) return;
     const t = turn(), q = I.goal33,
       yaw = (() => {
-        const p = route.n[Math.min(route.n.length - 1, near + 5)], a = Math.atan2(p[0] - F.x, p[1] - F.z) - F.yaw;
+        const p = route.n[Math.min(route.n.length - 1, near + 5)], a = Math.atan2(p[0] - Me().x, p[1] - Me().z) - Me().yaw;
         return Math.atan2(Math.sin(a), Math.cos(a));
       })(),
       behind = Math.abs(yaw) > 2;
@@ -801,7 +801,7 @@ const Roam = (() => {
   }
   // ---------- каждый шаг
   function step(dt) {
-    ne.traffic44?.(Math.max(0,I.t),F);
+    ne.traffic44?.(Math.max(0,I.t),Me());
     Shifts53.tick(ne,F,dt);
     ne.glow33?.color.setScalar(Wt(0.34, 1.5, Math.max(lampK, ne.T.night ? 1 : 0)));
     const k = I.goal33;
@@ -811,12 +811,12 @@ const Roam = (() => {
         // едем вдоль маршрута, съехали далеко: строим заново
         let b = near, bd = 1e9;
         for (let i = Math.max(0, near - 3); i < Math.min(route.n.length, near + 26); i++) {
-          const d = Math.hypot(route.n[i][0] - F.x, route.n[i][1] - F.z);
+          const d = Math.hypot(route.n[i][0] - Me().x, route.n[i][1] - Me().z);
           d < bd && ((bd = d), (b = i));
         }
         near = b;
         if (bd > 22 && (redo -= dt) < 0) ((redo = 1.2), plan());
-        if (!k.job && k.t === I.track && Math.hypot(k.x - F.x, k.z - F.z) < 15) {
+        if (!k.job && k.t === I.track && Math.hypot(k.x - Me().x, k.z - Me().z) < 15) {
           jn("Приехали: " + k.n, 2.4);
           ms.tap?.();
           I.goal33 = route = null;
@@ -856,7 +856,7 @@ const Roam = (() => {
       else if(!busy&&H.fuel43&&I.litres<8&&b.can>0&&slow){label="Канистра · "+b.can;run=use("can",()=>{I.litres=Math.min(50,I.litres+20)},"Долито 20 л")}
     }
     if(!label)return false;
-    I.service43=null;I.offer43={code:t?.code||"bag",label,run};sr43.hidden=false;if(act43.textContent!==label)act43.textContent=label;return true;
+    I.service43=null;I.offer43={code:t?.code||"bag",label,run};sr43.hidden=!!Foot.on;if(act43.textContent!==label)act43.textContent=label;return true;
   }
   function service(dt){
     const p=ne.stops.find(q=>(q.kind==="f"||q.kind==="g")&&Math.hypot(q.x-F.x,q.z-F.z)<12);
@@ -1014,8 +1014,8 @@ const Roam = (() => {
     if (I.online) for (const r of Qn.values()) if (!r.car.left && t === I.track) ((q.fillStyle = r.car.color || "#fff"), (q.strokeStyle = "#fff"), (q.lineWidth = 2), q.beginPath(), q.arc(mx(r.car.x), my(r.car.z), 7, 0, 7), q.fill(), q.stroke(), (q.textAlign = "center"), (q.font = "600 12px M42, sans-serif"), (q.lineWidth = 4), (q.strokeStyle = "#0b0e13d0"), q.strokeText(r.car.name || "", mx(r.car.x), my(r.car.z) - 15), (q.fillStyle = "#fff"), q.fillText(r.car.name || "", mx(r.car.x), my(r.car.z) - 15));
     if (t === I.track) {
       q.save();
-      q.translate(mx(F.x), my(F.z));
-      q.rotate(-F.yaw);
+      q.translate(mx(Me().x), my(Me().z));
+      q.rotate(-Me().yaw);
       ((q.fillStyle = "#fff"), (q.strokeStyle = "#0b0e13"), (q.lineWidth = 2.5), q.beginPath(), q.moveTo(0, -13), q.lineTo(9, 10), q.lineTo(0, 5), q.lineTo(-9, 10), q.closePath(), q.stroke(), q.fill(), q.restore());
     }
     pe("#wmn", Fe[t].name);
@@ -1028,7 +1028,7 @@ const Roam = (() => {
         const b = ee("button", "", f.name);
         b.setAttribute("aria-pressed", String(i === t));
         i === I.track && b.classList.add("here");
-        b.onclick = () => { page = i; i === I.track ? ((view.x = F.x), (view.z = F.z)) : ((view.x = view.z = 0), (view.k = K0())); aim(); choose(null); };
+        b.onclick = () => { page = i; i === I.track ? ((view.x = Me().x), (view.z = Me().z)) : ((view.x = view.z = 0), (view.k = K0())); aim(); choose(null); };
         return b;
       }),
     );
@@ -1059,7 +1059,7 @@ const Roam = (() => {
   }
   const away = (q) => {
     if (q.t !== I.track) return Fe[q.t].name;
-    const g = net(ne), p = path(g, closest(g, F.x, F.z)[0], closest(g, q.x, q.z)[0]);
+    const g = net(ne), p = path(g, closest(g, Me().x, Me().z)[0], closest(g, q.x, q.z)[0]);
     if (!p) return "";
     let d = 0;
     for (let i = 1; i < p.length; i++) d += Math.hypot(g.X[p[i]] - g.X[p[i - 1]], g.Z[p[i]] - g.Z[p[i - 1]]);
@@ -1097,7 +1097,7 @@ const Roam = (() => {
     pick = null;
     W("#wpl").hidden = !0;
     size();
-    ((view.x = F.x), (view.z = F.z), aim(K0() * (page < 0 ? 5 : 1.8)));
+    ((view.x = Me().x), (view.z = Me().z), aim(K0() * (page < 0 ? 5 : 1.8)));
     draw();
   }
   function close() {
@@ -1127,7 +1127,7 @@ const Roam = (() => {
   cvm.addEventListener("wheel", (e) => { e.preventDefault(); zoom(e.deltaY < 0 ? 1.2 : 1 / 1.2, ...at(e)); }, { passive: !1 });
   W("#wzi").onclick = () => zoom(1.5);
   W("#wzo").onclick = () => zoom(1 / 1.5);
-  W("#wzm").onclick = () => { page = I.track; view.x = F.x; view.z = F.z; aim(K0() * (page < 0 ? 12 : 2.4)); choose(null); };
+  W("#wzm").onclick = () => { page = I.track; view.x = Me().x; view.z = Me().z; aim(K0() * (page < 0 ? 12 : 2.4)); choose(null); };
   function tap(px, py) {
     const x = view.x - (px - mw / 2) / view.k, z = view.z - (py - mh / 2) / view.k, m = paint(page);
     let best = null, d = 24 / view.k;

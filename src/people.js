@@ -266,7 +266,7 @@ class Folk53 extends Walkers {
   clear(a, k, e, p) {
     const c = this.c0, r = c.roads[k], id = e ? r.jb : r.ja, [x, z, i] = this.ways.point(k, a.s, a.sd, -c.HW[r.k]), axis = Math.abs(c.tx[i]) > Math.abs(c.tz[i]) ? 1 : 0, T = this.w.town;
     if (T?.on && T.signal?.has(id)) { const t = Date.now() / 1000; if (townLight(id, axis, t) !== 0 || townLight(id, axis, t + (c.HW[r.k] * 2 + 3) / 2.4) === 2) return false; }
-    for (const q of [p, ...(this.w.auto || []).filter((m) => m.r >= 0 && m.o.on).map((m) => m.car), ...Array.from(Qn.values(), (m) => m.car)]) { if (!Number.isFinite(q.x)) continue; const X = x - q.x, Z = z - q.z, d = Math.hypot(X, Z), v = Math.hypot(q.vx || 0, q.vz || 0); if (d < (a.wt > 20 ? 2.4 : 5) || (v > 1.2 && d < 9 + v * 3.6 && (X * (q.vx || 0) + Z * (q.vz || 0)) / (d * v || 1) > 0.5)) return false; }
+    for (const q of [...(p.foot ? [F] : [p]), ...(this.w.auto || []).filter((m) => m.r >= 0 && m.o.on).map((m) => m.car), ...Array.from(Qn.values(), (m) => m.car)]) { if (!Number.isFinite(q.x)) continue; const X = x - q.x, Z = z - q.z, d = Math.hypot(X, Z), v = Math.hypot(q.vx || 0, q.vz || 0); if (d < (a.wt > 20 ? 2.4 : 5) || (v > 1.2 && d < 9 + v * 3.6 && (X * (q.vx || 0) + Z * (q.vz || 0)) / (d * v || 1) > 0.5)) return false; }
     return true;
   }
   unpair(q) { for (const m of [q.a, q.b]) m.chat === q && ((m.chat = null), (m.cool = 30 + Math.random() * 40)); this.pairs = this.pairs.filter((v) => v !== q); }
@@ -292,10 +292,10 @@ class Folk53 extends Walkers {
     const c = this.c0, W = this.ways, r = a.res, dx = a.x - p.x, dz = a.z - p.z, near = Math.hypot(dx, dz), fast = Math.hypot(p.vx || 0, p.vz || 0), now = Date.now();
     a.cool -= dt; let want = a.v, face = null;
     // машина на тротуаре или рядом: отходит к домам
-    const danger = near < 7 + fast * 0.25 && (fast > 1 || near < 3.4) && this.w.c.road(p.x, p.z).d > -1.6;
+    const danger = p.foot ? near < 0.85 : near < 7 + fast * 0.25 && (fast > 1 || near < 3.4) && this.w.c.road(p.x, p.z).d > -1.6;
     if (danger && !a.path) a.push = Math.min(4.6 - a.off, a.push + dt * 4.5); else a.push = Math.max(0, a.push - dt * 0.6);
     if (fast > 7 && near < 5.5 && a.cool < 20 && !a.scare) { a.scare = 1; this.say(a, Say53.scare(r), 2.4); const m = City53.mem(r.id); m.r = Math.max(-5, m.r - 1); m.s = 1; } else if (near > 25) a.scare = 0;
-    if (near < 1.9 && fast > 1.5) { this.release(a); a.on = 0; return; }
+    if (!p.foot && near < 1.9 && fast > 1.5) { this.release(a); a.on = 0; return; }
     const talking = Mind53.with(a);
     if (a.ai53 === "follow") {
       if (near > 190) { a.ai53 = null; this.say(a, "Не успеваю за тобой!", 3); this.errand(a, p); }
@@ -379,7 +379,7 @@ class Folk53 extends Walkers {
     }
     this.chats(dt, p); this.drawTags(dt, p);
     const actor = w.cab51?.walk; actor ? put(this.n, { ...actor, seed: 0.49 }, 1) : hide(this.n);
-    for (let i = 0; i < 4; i++) { const a = this.staff[i]; if (!a) { hide(this.n + 1 + i); continue; } const d = Math.hypot(a.x - p.x, a.z - p.z); if (d < 30) { const t = Math.atan2(p.x - a.x, p.z - a.z), q = Math.atan2(Math.sin(t - a.yaw), Math.cos(t - a.yaw)); a.yaw += Lt(q, -2.5 * dt, 2.5 * dt); } d < 1.7 ? hide(this.n + 1 + i) : put(this.n + 1 + i, a, 0.98); }
+    for (let i = 0; i < 4; i++) { const a = this.staff[i]; if (!a) { hide(this.n + 1 + i); continue; } const d = Math.hypot(a.x - p.x, a.z - p.z); if (d < 30) { const t = Math.atan2(p.x - a.x, p.z - a.z), q = Math.atan2(Math.sin(t - a.yaw), Math.cos(t - a.yaw)); a.yaw += Lt(q, -2.5 * dt, 2.5 * dt); } d < 1.7 && !p.foot ? hide(this.n + 1 + i) : put(this.n + 1 + i, a, 0.98); }
     this.warm = (this.warm || 0) + 1;
     crowd ? crowd.end() : (this.mesh.instanceMatrix.needsUpdate = this.pa.needsUpdate = !0);
   }

@@ -122,7 +122,7 @@ const Mind53=(()=>{
    if(a.walk){a.obj.ai53=null;a.obj.wait53=0}
    if(I.goal33?.npc53)Roam.goal(null);
  }
- const gone=(q)=>Math.hypot(q.x-F.x,q.z-F.z);
+ const gone=(q)=>Math.hypot(q.x-Me().x,q.z-Me().z);
  // действие из списка. Возвращает {note, say}: строка под перепиской и, если нужно, точная реплика вместо сказанной
  function apply(a,act,id){
    if(act==="cancel"){stop(a);return {note:"Просьба отменена"}}
@@ -151,7 +151,7 @@ const Mind53=(()=>{
    input.placeholder="Скажите своими словами…";input.maxLength=240;
    const send=S.btn(form,"Сказать",null,"go");send.type="submit";
    const draw=()=>{log.replaceChildren();for(const [npc,msg] of lines.slice(-4))S.el(log,"p",(npc?a.name:"Вы")+" · "+msg,npc?"npc":"")};
-   const valid=()=>request===token&&S.page==="talk"&&talking===a&&a.obj.birth53===a.birth&&!!same(S.world,F);
+   const valid=()=>request===token&&S.page==="talk"&&talking===a&&a.obj.birth53===a.birth&&!!same(S.world,Me());
    draw();
    const ask=async text=>{
      if(!valid()||!text||send.disabled)return;
@@ -206,7 +206,7 @@ const Mind53=(()=>{
      catch(err){const text=err.name==="AbortError"?"Остановлено. Скачанное сохранено.":"Не получилось: "+(err.message||"ошибка")+". Жители отвечают без нейросети.";console.warn("Нейросеть",err);if(S.page==="brain"){brain();S.view.querySelector("p").textContent=text}else jn("Нейросеть не включилась",2)}
    },"go");
    if(!engine&&!loading&&globalThis.caches)caches.has(STORE).then(y=>{if(y&&S.page==="brain"&&!loading)S.btn(view,"Удалить скачанное",async()=>{await caches.delete(STORE);brain()})}).catch(()=>{});
-   if(back&&S.world&&candidates(S.world,F).some(x=>x.person===back.person&&x.birth===back.birth))S.btn(view,"Назад к разговору",()=>open(back));
+   if(back&&S.world&&candidates(S.world,Me()).some(x=>x.person===back.person&&x.birth===back.birth))S.btn(view,"Назад к разговору",()=>open(back));
  }
  // беседа двух прохожих словами модели, если игрок это включил; обычные беседы ведёт Folk53
  async function idle(w,p,free){

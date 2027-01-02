@@ -34,6 +34,7 @@ const Human = (() => {
     return D;
   })());
 
+  const near = (a, b, o, k) => { const s = a[o] * b[o] + a[o + 1] * b[o + 1] + a[o + 2] * b[o + 2] + a[o + 3] * b[o + 3] < 0 ? -k : k, r = 1 - k; let m = 0; for (let i = o; i < o + 4; i++) { a[i] = a[i] * r + b[i] * s; m += a[i] * a[i]; } m = 1 / Math.sqrt(m || 1); for (let i = o; i < o + 4; i++) a[i] *= m; };
   // ---------- поза: местные повороты l, мировые q и точки p без создания объектов
   class Pose {
     constructor() { this.l = new Float32Array(NB * 4); this.q = new Float32Array(NB * 4); this.p = new Float32Array(NB * 3); this.r = [0, 0, 0]; let n = 0; for (let b = 0; b < NB; b++) { this.l[b * 4 + 3] = 1; D.act.includes(b) || this.l.set(D.relax[n++], b * 4); } }
@@ -70,6 +71,12 @@ const Human = (() => {
       }
       return this;
     }
+    // местные повороты из мировых
+    local() { const { l, q } = this; this.r[0] = this.p[0]; this.r[1] = this.p[1]; this.r[2] = this.p[2]; for (let i = 0; i < NB; i++) { const o = i * 4, a = par[i] * 4; if (a < 0) { l[o] = q[o]; l[o + 1] = q[o + 1]; l[o + 2] = q[o + 2]; l[o + 3] = q[o + 3]; continue; } const ax = -q[a], ay = -q[a + 1], az = -q[a + 2], aw = q[a + 3], X = q[o], Y = q[o + 1], Z = q[o + 2], W = q[o + 3]; l[o] = aw * X + ax * W + ay * Z - az * Y; l[o + 1] = aw * Y - ax * Z + ay * W + az * X; l[o + 2] = aw * Z + ax * Y - ay * X + az * W; l[o + 3] = aw * W - ax * X - ay * Y - az * Z; } return this; }
+    // смешать местные повороты с другой позой, вес на каждую кость
+    mix(o2, w) { for (let i = 0; i < NB; i++) { const k = w(i); if (k > 0) near(this.l, o2.l, i * 4, k); } return this; }
+    // смешать готовые мировые позы
+    blend(o2, k) { for (let i = 0; i < NB; i++) { near(this.q, o2.q, i * 4, k); for (let j = i * 3; j < i * 3 + 3; j++) this.p[j] += (o2.p[j] - this.p[j]) * k; } return this; }
     // скелет HumanRig <-> плоские массивы: нужен решателям рук и ног
     to(P) { for (let i = 0; i < NB; i++) { const o = i * 4, e = i * 3; (P.l[i].set(this.l[o], this.l[o + 1], this.l[o + 2], this.l[o + 3]), P.q[i].set(this.q[o], this.q[o + 1], this.q[o + 2], this.q[o + 3]), P.p[i].set(this.p[e], this.p[e + 1], this.p[e + 2])); } return P; }
     from(P) { for (let i = 0; i < NB; i++) { const o = i * 4, e = i * 3, q = P.q[i], p = P.p[i]; ((this.q[o] = q.x), (this.q[o + 1] = q.y), (this.q[o + 2] = q.z), (this.q[o + 3] = q.w), (this.p[e] = p.x), (this.p[e + 1] = p.y), (this.p[e + 2] = p.z)); } return this; }

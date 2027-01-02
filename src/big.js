@@ -552,7 +552,7 @@ var Big = class {
     this.fine = k;
     this.eyes = [[a.x, a.z, 0]];
     b && this.eyes.push([b.x, b.z, 0]);
-    if (F && F.world === this) this.eyes.push([F.x + F.vx * 2.4, F.z + F.vz * 2.4, 60]);
+    if (F && F.world === this) { const p = Me(); this.eyes.push([p.x + p.vx * 2.4, p.z + p.vz * 2.4, 60]); Foot.on && this.eyes.push([F.x, F.z, 60]); }
     this.show = []; this.want = [];
     const root = this.node(6, 0, 0);
     this.pick(root);
@@ -948,14 +948,14 @@ function* bigSector(w, s) {
 }
 // ---------- мини-карта у машины: дороги вокруг, маршрут, места. Поворачивается вместе с машиной.
 function bigLocal(c, cx, cy, k, rad, yaw, thick) {
-  const e = Math.sin(yaw), i = Math.cos(yaw), X = (x, z) => cx - ((x - F.x) * i - (z - F.z) * e) * k, Y = (x, z) => cy - ((x - F.x) * e + (z - F.z) * i) * k, W = ne.c, far = rad / k;
+  const e = Math.sin(yaw), i = Math.cos(yaw), X = (x, z) => cx - ((x - Me().x) * i - (z - Me().z) * e) * k, Y = (x, z) => cy - ((x - Me().x) * e + (z - Me().z) * i) * k, W = ne.c, far = rad / k;
   c.lineJoin = c.lineCap = "round";
   for (const pass of [0, 1])
     for (const s of ne.sectors.values())
       for (const [r, a, b] of s.runs || []) {
         c.beginPath();
         let on = 0;
-        for (let n = a; n <= b + 1; n += 3) { const j = Math.min(n, b); if (Math.abs(W.px[j] - F.x) + Math.abs(W.pz[j] - F.z) > far * 1.7) { on = 0; if (j === b) break; continue; } c[on ? "lineTo" : "moveTo"](X(W.px[j], W.pz[j]), Y(W.px[j], W.pz[j])); on = 1; if (j === b) break; }
+        for (let n = a; n <= b + 1; n += 3) { const j = Math.min(n, b); if (Math.abs(W.px[j] - Me().x) + Math.abs(W.pz[j] - Me().z) > far * 1.7) { on = 0; if (j === b) break; continue; } c[on ? "lineTo" : "moveTo"](X(W.px[j], W.pz[j]), Y(W.px[j], W.pz[j])); on = 1; if (j === b) break; }
         c.lineWidth = (pass ? [7, 6, 4.5, 4.5, 3][r.k] : [11, 10, 8, 8, 6][r.k]) * thick;
         c.strokeStyle = pass ? (r.k === 4 ? "#c9a56c" : r.k < 2 ? "#ffffff" : "#d5dbe0") : "#0d1315";
         c.stroke();
@@ -971,14 +971,14 @@ function bigMini(c) {
   c.clearRect(0, 0, 240, 240);
   c.save();
   (c.beginPath(), c.arc(120, 120, 118, 0, 7), (c.fillStyle = "rgba(12,17,21,.68)"), c.fill(), c.clip());
-  const k = 0.3, [X, Y] = bigLocal(c, 120, 150, k, 150, F.yaw, 1), dot = (x, y, r, col) => { ((c.fillStyle = col), (c.strokeStyle = "#0d1315"), (c.lineWidth = 3), c.beginPath(), c.arc(x, y, r, 0, 7), c.fill(), c.stroke()); };
+  const k = 0.3, [X, Y] = bigLocal(c, 120, 150, k, 150, Me().yaw, 1), dot = (x, y, r, col) => { ((c.fillStyle = col), (c.strokeStyle = "#0d1315"), (c.lineWidth = 3), c.beginPath(), c.arc(x, y, r, 0, 7), c.fill(), c.stroke()); };
   for (const p of ne.stops) { const x = X(p.x, p.z), y = Y(p.x, p.z); Math.hypot(x - 120, y - 120) < 112 && dot(x, y, 8, KINDS[p.kind].c); }
   for (const r of Qn.values()) r.car.left || dot(X(r.car.x, r.car.z), Y(r.car.x, r.car.z), 8, r.car.color);
   const g = I.goal33;
   if (g && g.t === -1) { let x = X(g.x, g.z) - 120, y = Y(g.x, g.z) - 120, d = Math.hypot(x, y); d > 104 && ((x *= 104 / d), (y *= 104 / d)); dot(120 + x, 120 + y, 10, "#ff3d2e"); }
   c.restore();
   // север
-  { const a = F.yaw, x = 120 + Math.sin(a) * 104, y = 120 - Math.cos(a) * 104; ((c.font = "bold 22px sans-serif"), (c.textAlign = "center"), (c.textBaseline = "middle"), (c.lineWidth = 5), (c.strokeStyle = "#0d1315"), c.strokeText("С", x, y), (c.fillStyle = "#fff"), c.fillText("С", x, y)); }
+  { const a = Me().yaw, x = 120 + Math.sin(a) * 104, y = 120 - Math.cos(a) * 104; ((c.font = "bold 22px sans-serif"), (c.textAlign = "center"), (c.textBaseline = "middle"), (c.lineWidth = 5), (c.strokeStyle = "#0d1315"), c.strokeText("С", x, y), (c.fillStyle = "#fff"), c.fillText("С", x, y)); }
   ((c.fillStyle = "#fff"), (c.strokeStyle = "#0d1315"), (c.lineWidth = 3), c.beginPath(), c.moveTo(120, 134), c.lineTo(132, 162), c.lineTo(120, 155), c.lineTo(108, 162), c.closePath(), c.fill(), c.stroke());
 }
 // экран в салоне

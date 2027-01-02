@@ -345,13 +345,16 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
       h.add(q);
       groups[g] = q;
     }
+    // «Большой край»: у своей машины левая дверь на петле, водитель садится и выходит (src/foot.js)
+    const split = race && s === 1 && !!ne?.big && !!piv.doorL;
+    if (split) { const q = new qe(); q.position.set(...piv.doorL); h.add(q); groups.doorL = q; }
     const where = (p) => (p.sl ? p.g : p.v === "7" ? "hood" : p.v === "8" ? "hatch" : p.g),
       moving = /^(wheel|cal|steer|ped|lever|nbtn|rim|tyre|brake)/, fixed = L.filter((p) => !moving.test(p.g)), sides = [], hull = [], inner = [];
     const LIT = /^(paint|hoodp|roof|glass|lens|head|stop|turn)$/;
     const build = (list, to, opt = {}) => {
       const by = new Map();
       for (const p of list) {
-        const g = open && groups[where(p)] ? where(p) : "body", key = g + "|" + p.k;
+        const g = (open || split) && groups[where(p)] ? where(p) : "body", key = g + "|" + p.k;
         (by.get(key) || by.set(key, []).get(key)).push(p);
       }
       for (const [key, ps] of by) {
@@ -402,9 +405,19 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
     }
     else {
       // в заезде: краска, стёкла и огни отдельно, остальное одной сеткой. Подробный салон только для вида из кабины
-      const isIn = (p) => p.zone === "cab" || /^cab/.test(p.g), lit = [];
-      for (const p of fixed) (LIT.test(p.k) && !(p.k === "hoodp" && look[7] === 3) && !(p.k === "roof" && M.roof !== u.paint)) ? lit.push(p.k === "hoodp" || p.k === "roof" ? { ...p, k: "paint" } : p) : s === 1 && isIn(p) ? p.g !== "cabm" && inner.push(p) : p.k !== "ambient" && hull.push(p);
+      const isIn = (p) => p.zone === "cab" || /^cab/.test(p.g), lit = [], dl = split ? fixed.filter((p) => where(p) === "doorL") : [];
+      for (const p of fixed) split && where(p) === "doorL" ? 0 : (LIT.test(p.k) && !(p.k === "hoodp" && look[7] === 3) && !(p.k === "roof" && M.roof !== u.paint)) ? lit.push(p.k === "hoodp" || p.k === "roof" ? { ...p, k: "paint" } : p) : s === 1 && isIn(p) ? p.g !== "cabm" && inner.push(p) : p.k !== "ambient" && hull.push(p);
       if (s === 1) { build(lit.filter((p) => p.k !== "paint"), h); const pt = lit.filter((p) => p.k === "paint"); build(pt, h, { band: -1, by: topY, sill, low, dz: dzc }); build(pt, lidG, { band: 1, by: topY, sill, low, dz: dzc }); } else build(lit, h);
+      if (dl.length) {
+        const q = groups.doorL, at = piv.doorL, seen = new Set(q.children), pane = u.pane, paint = (p) => (/^(hoodp|roof)$/.test(p.k) ? { ...p, k: "paint" } : p), isLit = (p) => LIT.test(p.k), top = [];
+        const fresh = (to) => { for (const o of q.children) seen.has(o) || (seen.add(o), to?.push(o)); }, out = dl.filter((p) => !isLit(p) && !isIn(p)), inn = dl.filter((p) => !isLit(p) && isIn(p));
+        build(dl.filter((p) => isLit(p) && p.k !== "paint"), h); fresh(top);
+        const pt = dl.filter((p) => p.k === "paint").map(paint); build(pt, h, { band: -1, by: topY, sill, low, dz: dzc }); fresh(); build(pt, h, { band: 1, by: topY, sill, low, dz: dzc }); fresh(top);
+        out.length && top.push(mesh(uber(out, M, { at }), M.uber, q, !1));
+        const panel = inn.length ? mesh(uber(inn, M, { at }), M.uber, q, !1) : null; panel && (panel.visible = !1);
+        const b = new In(), v = new D(); for (const p of dl) if (p.k === "paint") for (let i = 0; i < p.P.length; i += 3) b.expandByPoint(v.set(p.P[i], p.P[i + 1], p.P[i + 2]));
+        u.pane = pane; u.door = { g: q, top, panel, at, box: b, swing: meta.swing?.doorL || { y: -1.1 }, a: 0 };
+      }
     }
     // ---------- свет: настоящие места фар из самой модели
     const box = (k, side) => {
@@ -531,7 +544,7 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
       h.add(far);
       if (s === 1) {
         build(inner, cockpit, { band: -1, by: topY, sill, low, dz: dzc });
-        far.add(new qt(uber(parts(n, 2, look).filter((p) => (p.zone === "cab" || /^cab/.test(p.g)) && !LIT.test(p.k) && p.k !== "ambient"), M), M.uber));
+        far.add(new qt(uber(parts(n, 2, look).filter((p) => !(split && p.g === "doorL") && (p.zone === "cab" || /^cab/.test(p.g)) && !LIT.test(p.k) && p.k !== "ambient"), M), M.uber));
       }
       const lid = mesh(uber(hull, M), M.uber, h, !1);
       // тень отбрасывает одна упрощённая сетка
@@ -548,7 +561,9 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
       const shelf = new qt(new Ze(1.56, 0.05, 0.62), new ye({ color: "#08090a", roughness: 0.9 }));
       shelf.position.set(0, piv.hood[1] - (own ? 0.045 : 0.085), piv.hood[2] - 0.16);
       cockpit.add(shelf);
-      u.inside = (on) => cockpit.visible !== on && ((cockpit.visible = on), (far.visible = !on), (lidG.visible = !on), (lid.visible = !on), u.pane && (u.pane.visible = !on));
+      u.inside = (on) => cockpit.visible !== on && ((cockpit.visible = on), (far.visible = !on), (lidG.visible = !on), (lid.visible = !on), u.pane && (u.pane.visible = !on), u.door && (u.door.top.forEach((o) => (o.visible = !on)), u.door.panel && (u.door.panel.visible = on)));
+      // видно салон снаружи: дверь открыта
+      u.ajar = (on) => { cockpit.visible = on; far.visible = !on; u.door?.panel && (u.door.panel.visible = on); };
       // перекраска дисков, суппортов и кожи прямо в вершинах
       u.tint = (kind, col, mul = 1) => h.parent.traverse((o) => {
         const g = o.geometry;
@@ -616,7 +631,7 @@ float cw=0.;{vec3 w=abs(vON);vec2 p=(w.y>w.x&&w.y>w.z?vO.xz:w.x>w.z?vO.zy:vO.xy)
     if (en === "race" && F) {
       const b = F.inp.b && F.vf > 8 ? Math.min(1, F.vf / 40) : 0;
       hot.value = Lt(hot.value + dt * (b ? 0.55 * b : -0.16), 0, 1);
-      F.mesh.userData.inside?.(H.view === 1 && !F.fin);
+      Foot.cab || F.mesh.userData.inside?.(H.view === 1 && !F.fin && !Foot.on);
       drive(dt);
       const m = F.mesh.userData.heroM;
       m && (m.head.emissiveIntensity = Wt(1.6, 4.5, lampK));
