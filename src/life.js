@@ -7,7 +7,7 @@ class CityCab51 {
     for(let i=0;i<2;i++){
       const c=document.createElement("canvas");c.width=512;c.height=80;
       const map=new Ln(c); map.colorSpace=Ye;
-      const m=new Ls(new Is({map,transparent:true,depthWrite:false}));
+      const m=new Ls(new Is({map,transparent:true,depthWrite:false,fog:false}));
       m.visible=false; w.group.add(m);this.labels.push(m);
     }
   }
@@ -178,17 +178,17 @@ class CityCab51 {
     const bar=document.createElement("div");
     bar.style.cssText="pointer-events:auto;position:absolute;bottom:28%;left:50%;transform:translateX(-50%);display:flex;gap:4px;z-index:8";
     W("#hud").append(bar);this.bar=bar;
-    for(const [key,fn] of [["work",()=>this.jobClick()],["shop",()=>this.shopClick()],["speak",()=>this.converse()]]){
+    for(const [key,fn] of [["work",()=>this.jobClick()],["shop",()=>this.shopClick()]]){
       const b=document.createElement("button");b.style.cssText="background:#10202beb;color:white;padding:8px 11px;font:600 13px sans-serif;border-radius:9px;max-width:36vw;line-height:1.25";b.hidden=true;
       b.onclick=fn;bar.append(b);this[key]=b;
     }
-    this.local=location.origin==="http://127.0.0.1:8751";
+
   }
   jobClick(){
     const job=this.myJob;
     if(!job){
       const j=this.offer;
-      if(!j||j===this.stop?.job||!this.queue.includes(j))return;
+      if(Shifts53.active||!j||j===this.stop?.job||!this.queue.includes(j))return;
       this.queue.splice(this.queue.indexOf(j),1);
       this.myJob=j;this.offer=null;
     }else if(this.dist<10&&Math.abs(this.player.vf)<1){
@@ -223,7 +223,7 @@ class CityCab51 {
         }
       }
       this.offer=this.queue.filter(j=>j!==q?.job&&dist(j.from)<180).sort((x,y)=>dist(x.from)-dist(y.from))[0];
-      this.work.hidden=!slow||!this.offer||!!H.job;
+      this.work.hidden=!slow||!this.offer||!!H.job||!!Shifts53.active;
       if(!this.work.hidden)this.work.textContent="Такси · "+rub51(this.offer.fare)+" · "+Math.round(dist(this.offer.from))+" м";
     }else{
       this.work.hidden=false;
@@ -232,54 +232,6 @@ class CityCab51 {
       this.work.textContent=this.dist<10?(slow?(j.inCar?"Высадить · +"+rub51(j.fare):"Забрать · "+j.person.name):"Остановитесь"):
        (j.inCar?"Высадка ":"Подача ")+"↑↗→↘↓↙←↖"[(Math.round(ang*4/Math.PI)%8+8)%8]+" "+Math.round(this.dist)+" м";
     }
-    if(this.local)this.dialogueStep(p,slow);
-  }
-  async ask(role,history){
-    const r=await fetch("/npc",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({role,history}),signal:AbortSignal.timeout(25000)});
-    if(!r.ok)throw Error("Модель недоступна");
-    const reply=(await r.json()).reply;
-    if(!/[а-яё]/i.test(reply)||/[a-z\u3400-\u9fff]/i.test(reply))throw Error("Нет ответа на русском");
-    return reply.slice(0,220);
-  }
-  dialogueStep(p,slow){
-    const w=this.w,folk=w.folk,people=[];
-    if(folk)for(const x of folk.list)if(x.on)people.push([x,x===folk.officer?"Полицейский":"Прохожий "+this.people[x.k].name]);
-    if(this.a.car.mesh.visible)people.push([this.a.car,"Таксист Тимур"]);
-    if(this.walk)people.push([this.walk,this.stop?.type==="food"?"Продавец кофе":"Пассажир"]);
-    const dist=x=>Math.hypot(x.x-p.x,x.z-p.z);
-    this.near=people.filter(([x])=>dist(x)<13).sort(([a],[b])=>dist(a)-dist(b))[0];
-    this.speak.hidden=!slow||!this.near||this.busy;
-    if(!this.speak.hidden)this.speak.textContent="Разговор · "+this.near[1];
-    if(!this.busy&&this.clock>(this.chatAt||8)){
-      this.chatAt=this.clock+25+Math.random()*30;
-      const pair=people.find(([a])=>dist(a)<28&&people.some(([b])=>a!==b&&Math.hypot(a.x-b.x,a.z-b.z)<5));
-      if(!pair)return;
-      const other=people.find(([b])=>pair[0]!==b&&Math.hypot(pair[0].x-b.x,pair[0].z-b.z)<5);
-      this.exchange(pair,other);
-    }
-  }
-  async exchange([a,n],[b,m]){
-    this.busy=true;
-    try{
-      const topic=this.pick(["погода","дорога","работа","цена кофе","город"]);
-      const line=await this.ask(n,[[0,"Начни короткий разговор. Тема — "+topic+"."]]);
-      if(!this.bar.isConnected)return;
-      jn(n+" · "+line,4);
-      const reply=await this.ask(m,[[0,line]]);
-      await new Promise(done=>setTimeout(done,3400));
-      if(this.bar.isConnected)jn(m+" · "+reply,4);
-    }catch{}finally{this.busy=false}
-  }
-  async converse(){
-    if(this.busy||!this.near)return;
-    const [npc,role]=this.near,words=prompt(role+" · что сказать?");
-    if(!words?.trim())return;
-    const history=npc.chat51 ||= [];
-    history.push([0,words.slice(0,240)]);this.busy=true;
-    try{
-      const line=await this.ask(role,history.slice(-5));history.push([1,line]);history.splice(0,Math.max(0,history.length-6));
-      if(this.bar.isConnected)jn(role+" · "+line,7);
-    }catch{jn("Не удалось получить ответ на русском",2)}finally{this.busy=false}
   }
   dispose(){this.bar?.remove();for(const m of this.labels){this.w.group.remove(m);m.material.map.dispose();m.material.dispose();}}
 }

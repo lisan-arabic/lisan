@@ -838,7 +838,7 @@ class Walkers {
     for (let n = 0; n < 16 && runs.length; n++) {
       const [r, i0, i1] = runs[Math.floor(Math.random() * runs.length)], i = i0 + Math.floor(Math.random() * (i1 - i0)), d = Math.hypot(c.px[i] - p.x, c.pz[i] - p.z), sd = Math.random() < 0.5 ? 1 : 0;
       if (d > (n < 11 ? 80 : 125) || d < far || w.curb[sd][i] < 0.9) continue;
-      Object.assign(a, { on: 1, r, s: c.ps[i], i, sd, d: Math.random() < 0.5 ? 1 : -1, off: 1 + Math.random() * 1.7, push: 0, v: 1.1 + Math.random() * 0.5, still: Math.random() < 0.16 ? 1 : 0, ph: Math.random() * 6, seed: Math.random(), turn: Math.random() * 6 });
+      Object.assign(a, { birth53:(a.birth53||0)+1, ai53:null, wait53:0, on: 1, r, s: c.ps[i], i, sd, d: Math.random() < 0.5 ? 1 : -1, off: 1 + Math.random() * 1.7, push: 0, v: 1.1 + Math.random() * 0.5, still: Math.random() < 0.16 ? 1 : 0, ph: Math.random() * 6, seed: Math.random(), turn: Math.random() * 6 });
       return;
     }
   }
@@ -869,7 +869,8 @@ class Walkers {
       else if (!a.on || Math.hypot(a.x - p.x, a.z - p.z) > 130) this.born(a, p, this.warm > 90 ? 45 : 8);
       if (!a.on) { o.position.set(0, -500, 0); o.scale.setScalar(0.001); o.updateMatrix(); this.mesh.setMatrixAt(a.k, o.matrix); continue; }
       const r = a.r, hw = c.HW[r.k], sg = a.sd ? 1 : -1;
-      a.still || (a.s += a.d * a.v * dt);
+      const waiting53=Mind53.hold(a,p);
+      a.still || waiting53 || (a.s += a.d * a.v * dt);
       while (a.i < r.i0 + r.n - 2 && c.ps[a.i + 1] < a.s) a.i++;
       while (a.i > r.i0 && c.ps[a.i] > a.s) a.i--;
       if (w.jz[a.i] < 8 || w.curb[a.sd][a.i] < 0.5) { const q = a.i + (w.jz[Math.min(a.i + 1, r.i0 + r.n - 1)] > w.jz[a.i] || a.d < 0 ? 1 : -1); if (!a.back) { a.d = -a.d; a.back = 1; } } else a.back = 0;
@@ -879,7 +880,7 @@ class Walkers {
       const dx = a.x - p.x, dz = a.z - p.z, near = Math.hypot(dx, dz), fast = Math.hypot(p.vx || 0, p.vz || 0);
       if (near < 7 + fast * 0.25 && w.c.road(p.x, p.z).d > -1.6) { a.push = Math.min(3.4 - a.off + 1.2, a.push + dt * 4.5); a.run = 1; } else { a.push = Math.max(0, a.push - dt * 0.6); a.run = 0; }
       if (near < 2.3) { a.on = 0; continue; }
-      const sp = a.still && !a.run ? 0 : a.v * (a.run ? 1.6 : 1), yaw = a.still ? a.turn : Math.atan2(tx * a.d, tz * a.d);
+      const sp = waiting53 || a.still && !a.run ? 0 : a.v * (a.run ? 1.6 : 1), yaw = waiting53 ? Math.atan2(-dx,-dz) : a.still ? a.turn : Math.atan2(tx * a.d, tz * a.d);
       a.ph += (sp * dt * 6.2832) / 1.45;
       this.pa.setXYZ(a.k, a.ph % 628.32, sp ? 1 : 0, a.seed);
       if (!a.y || (w.frame + a.k) % 3 === 0) a.y = w.h(a.x, a.z);

@@ -802,6 +802,7 @@ const Roam = (() => {
   // ---------- каждый шаг
   function step(dt) {
     ne.traffic44?.(Math.max(0,I.t),F);
+    Shifts53.tick(ne,F,dt);
     ne.glow33?.color.setScalar(Wt(0.34, 1.5, Math.max(lampK, ne.T.night ? 1 : 0)));
     const k = I.goal33;
     if (k) {
