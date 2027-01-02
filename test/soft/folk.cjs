@@ -6,11 +6,11 @@ const { boot, shot } = require('./run.cjs'), fs = require('fs');
   const W = g.world, c = W.c, m = g.me, { City53: C } = __npc, ok = (n, t, v) => console.log(t ? 'да ' : 'НЕТ', n, v ?? '');
   m.step = (t) => { Object.assign(m.inp, { s: 0, g: 0, b: 1, n: 0, hb: 1 }); };
   const put = (x, z, a) => { __roam.begin({ t: -1, x, z, a, v: {}, k: 0 }); W.settle(x, z); Object.assign(m, { x, z, yaw: a, y: W.h(x, z) + 0.03, vx: 0, vz: 0, vy: 0, yr: 0, vf: 0 }); for (let i = 0; i < 10; i++) g.step(1 / 60); };
-  const real = Date.now; let fake = real(); Date.now = () => fake;
-  const pic = (n, cam) => { g.R.render = (s, k) => { if (s.children.length > 8 && cam) { k.position.set(...cam[0]); k.up.set(0, 1, 0); k.lookAt(...cam[1]); k.updateMatrixWorld(); } R(s, k); }; g.step(1 / 60); g.R.render = () => {}; fs.writeFileSync(out + n + '.jpg', shot().toBuffer('image/jpeg', 90)); };
+  const last = new Map(), real = Date.now; let fake = real(); Date.now = () => fake;
+  const pic = (n, cam) => { g.R.render = (s, k) => { if (s.children.length > 8 && cam) { k.position.set(...cam[0]); k.up.set(0, 1, 0); k.lookAt(...cam[1]); k.updateMatrixWorld(); } R(s, k); }; g.step(1 / 60); g.R.render = () => {}; fs.writeFileSync(out + n + '.jpg', shot().toBuffer('image/jpeg', 90)); last.clear(); };
   put(2240, -4602, -1.57); for (let i = 0; i < 60; i++) g.step(1 / 60); await q.wait(300);
   const F = W.folk, t0 = C.total(), born = new Map(); let bad = 0, samples = 0, cross = 0, red = 0, door = 0, chats = 0, jump = 0, maxOn = 0, nan = 0, seen = new Set(), stuck = new Map(), worst = '';
-  console.log('двери', F.doors.length, [...new Set(F.doors.map((d) => C.SHOP[d.id][0]))].join(' ')); const last = new Map(); let crossing = new Set();
+  console.log('двери', F.doors.length, [...new Set(F.doors.map((d) => C.SHOP[d.id][0]))].join(' ')); let crossing = new Set();
   const N = +(process.env.N || 14000); let shots = 0;
   for (let i = 0; i < N; i++) {
     fake += 1000 / 30; F.step(1 / 30, m); // только жители: быстро
@@ -28,7 +28,7 @@ const { boot, shot } = require('./run.cjs'), fs = require('fs');
     const P = F.pairs[0]; if (P && P.talk && shots < 2 && out && (!P._s)) { P._s = 1; shots++; const a = P.a, b = P.b, x = (a.x + b.x) / 2, z = (a.z + b.z) / 2, tx = -c.tz[c.road(x, z).i] * (a.sd ? 1 : -1), tz = c.tx[c.road(x, z).i] * (a.sd ? 1 : -1), mx = m.x, mz = m.z; m.x = x - tx * 9; m.z = z - tz * 9; for (let k = 0; k < 2; k++) F.step(1 / 30, m); pic('chat' + shots, [[x - tx * 6 + tz * 2, a.y + 2, z - tz * 6 - tx * 2], [x, a.y + 1.3, z]]); m.x = mx; m.z = mz; }
     if (F.crossers.length > 0 && !F._z && out) { const a = F.list.find((v) => v.cross && v.on && Math.hypot(v.x - m.x, v.z - m.z) < 120 && v.path && Math.hypot(v.path[0][0] - v.x, v.path[0][1] - v.z) < 9); if (a) { F._z = 1; pic('zebra', [[a.x + 9, a.y + 4, a.z + 7], [a.x, a.y + 0.9, a.z]]); } }
   }
-  ok('нет сбоев координат', !nan); ok('без рывков', !jump, jump + ' ' + worst); ok('ходят по тротуарам', bad / samples < 0.005, `${bad} из ${samples}`); ok('переходят по зебрам', cross > 5, cross); ok('заходят в лавки', door > 3, door); ok('беседуют', chats > 2, chats); ok('разные люди на улице', seen.size > 12, seen.size + ', одновременно до ' + maxOn);
+  ok('нет сбоев координат', !nan); ok('без рывков', !jump, jump + ' ' + worst); ok('ходят по тротуарам', bad / samples < 0.005, `${bad} из ${samples}`); ok('переходят по зебрам', cross > 5, cross); ok('заходят в лавки', door > 3, door); ok('беседуют', chats >= N / 3000, chats); ok('разные люди на улице', seen.size > 12, seen.size + ', одновременно до ' + maxOn);
   ok('деньги сохраняются', C.total() === t0, `${t0} → ${C.total()}`); console.log('лавки', C.SHOP.map((s, i) => s[0] + ' ' + C.biz(i).join('/')).join(', ')); console.log('новости', C.news.map((n) => n.text).join('; ')); const cash = C.res.map((r) => r.cash); console.log('деньги жителей', Math.min(...cash), Math.max(...cash), 'склад', C.eco.d, 'город', C.eco.c, 'долги', C.res.filter((r) => r.debt).length);
   ok('сотрудники у остановок', F.staff.length > 0, F.staff.map((s) => s.stop.n + ': ' + s.res.name + ' ' + Math.hypot(s.x - s.stop.x, s.z - s.stop.z).toFixed(1) + ' м').join(', '));
   if (out) for (const s of F.staff.slice(0, 4)) { const d = 7; pic('staff-' + s.stop.kind, [[s.x + Math.sin(s.yaw) * d + 1.5, s.y + 2.2, s.z + Math.cos(s.yaw) * d], [s.x, s.y + 1, s.z]]); }
