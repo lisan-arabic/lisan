@@ -26,7 +26,7 @@ vF=vec4(sd3>.5?-sign(normal.x)*q3.z:(normal.z<0.?-q3.x:q3.x),q3.y,sd3>.5?sz.z:sz
       : "attribute vec4 fa,fb;varying vec4 vF,vG;varying vec3 vBn;\n" + w.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nvF=fa;vG=fb;vBn=normal;");
     w.fragmentShader = w.fragmentShader
       .replace("#include <common>", `#include <common>
-varying vec4 vF,vG;varying vec3 vBn;uniform float uNight,uWet;uniform sampler2D dt;float gGl=0.,gFr=0.,gSk=1.,gHt=0.;vec3 gLit=vec3(0.),gR=vec3(0.,1.,0.);
+varying vec4 vF,vG;varying vec3 vBn;uniform float uNight,uWet;uniform sampler2D dt;float gGl=0.,gFr=0.,gSk=1.,gHt=0.,gDay=0.;vec3 gLit=vec3(0.),gR=vec3(0.,1.,0.);
 float bh(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*4581.3);}
 const vec4 S1[6]=${P(0, 1, 2, 3)};const vec4 S2[6]=${P(4, 5, 6, 7)};`)
       .replace("#include <map_fragment>", `{float st=floor(vG.x+.5),sd=floor(vG.y+.5),u=vF.x,y=vF.y,W=vF.z,H=vF.w;vec3 c=diffuseColor.rgb;
@@ -49,7 +49,7 @@ const vec4 S1[6]=${P(0, 1, 2, 3)};const vec4 S2[6]=${P(4, 5, 6, 7)};`)
  else if(st<3.5){c=mix(c,vec3(.07,.085,.095),.5);}
  else if(st<4.5){float k=bh(vec2(floor(i*.5),sd));if(k>.80){float pl=u/.16;c=vec3(.23,.135,.075)*(.7+.5*bh(vec2(floor(pl),sd)))*(1.-.5*nr*(1.-smoothstep(.06,.12,fract(pl))));}else if(k>.60)c=vec3(.15,.155,.165)*(.9+.2*t1.r);}
  else{vec2 pn=vec2(u/1.5,y/.9);vec2 q=fract(pn);float e=max(1.-smoothstep(.015,.02+aa/1.5,q.x),1.-smoothstep(.02,.03+aa/.9,q.y));c*=(.94+.08*bh(floor(pn)+sd))*(1.-.4*e*md);}
- c*=.84+.24*t2.g+.07*(t1.r-.5);c*=1.-.20*smoothstep(.5,.85,texture2D(dt,vec2(u*.33+sd,y*.035)).g);c*=mix(.70,1.,smoothstep(0.,2.2,y));c*=mix(1.,.84,uWet);
+ c*=.84+.24*t2.g+.07*(t1.r-.5);c*=1.-.10*smoothstep(.45,.9,texture2D(dt,vec2(u*.11+sd,y*.03)).g)*smoothstep(H,H-3.,y);c*=mix(.70,1.,smoothstep(0.,2.2,y));c*=mix(1.,.84,uWet);
  // проём: всё, что глубже плоскости стены, сдвигается по взгляду
  float hw=A.w+bal*.28,lo=mix(B.x,.06,bal),hi=B.y,dp=B.z;vec2 f=vec2(fx,fy);float on=step(y,H-1.15);
  if(gr>.5){if(shop>.5){hw=cw*.5-(st<2.5&&st>.5?.42:.2);lo=.42;hi=st>4.5?4.4:3.2;dp=.34;if(abs(mod(i,3.)-1.)<.5)lo=.04;}else if(st>2.5&&st<3.5){hi=4.5;}else{lo=max(lo,1.1);hi=min(hi+.3,A.y-.5);}}
@@ -64,11 +64,11 @@ const vec4 S1[6]=${P(0, 1, 2, 3)};const vec4 S2[6]=${P(4, 5, 6, 7)};`)
   float fm=st>2.5&&st<3.5?.03:.065,pane=HOLE(g,fm),mu=st>2.5&&st<3.5?0.:gr*shop>.5?1.-smoothstep(.03,.03+aa,abs(abs(g.x)-hw*.36)):max(1.-smoothstep(.028,.028+aa,abs(g.x+(bal>.5?hw*.3:0.))),(st<1.5&&bal<.5)?(1.-smoothstep(.022,.022+aa,abs(g.y-(lo+(hi-lo)*.7))))*.9:0.);
   if(gr*shop>.5)mu=max(mu,1.-smoothstep(.03,.03+aa,abs(g.y-hi+.62)));
   if(gr*shop>.5&&lo<.1)mu=max(1.-smoothstep(.035,.035+aa,abs(abs(g.x)-.62)),max(1.-smoothstep(.02,.02+aa,abs(g.x)),max(step(g.y,.16),1.-smoothstep(.03,.03+aa,abs(g.y-2.2)))));
-  pane*=1.-mu*mix(1.,.5,1.-md);vec3 fc=st<.5||(st>1.5&&st<2.5)?vec3(.52,.51,.48):st>2.5?vec3(.055,.06,.065):vec3(.20,.13,.085);vec3 gc;float lit;
+  pane*=1.-mu*mix(1.,.5,1.-md);vec3 fc=gr*shop>.5?mix(vec3(.05,.054,.058),vec3(.085,.06,.045),step(.6,bh(vec2(sd,3.)))):st<.5||(st>1.5&&st<2.5)?vec3(.52,.51,.48):st>2.5?vec3(.055,.06,.065):vec3(.20,.13,.085);vec3 gc;float lit;
   if(gr*shop>.5){ // витрина с глубиной
    vec2 b=f-sl*2.6;float flr=step(b.y,.25),cl=step(3.0,b.y);vec2 it=vec2(floor(b.x*3.4+sd),floor(b.y*2.4));vec3 wl=mix(vec3(.36,.29,.21),vec3(.26,.28,.30),bh(vec2(sd,i*.0+5.)));
-   vec3 gd=mix(vec3(.08+.34*bh(it+3.)),.10+.40*vec3(bh(it),bh(it+7.),bh(it+13.)),.38)*(.8+.4*t1.b);float sf=step(.16,fract(b.y*2.4))*step(fract(b.y*2.4),.55+.45*bh(it+5.))*step(.12,fract(b.x*3.4+sd))*step(b.y,2.2)*step(.3,h1)*step(.18,bh(it+21.));gc=mix(wl,gd,sf*.85*nr);gc=mix(gc,vec3(.20,.17,.14),flr);gc=mix(gc,vec3(.55,.53,.48),cl);
-   gc*=.72;lit=step(.22,h2)*1.15;gLit=mix(vec3(1.,.80,.55),vec3(.92,.95,1.),step(.6,bh(vec2(sd,9.))))*(gc*1.5+.10);
+   vec3 gd=mix(vec3(.08+.34*bh(it+3.)),.10+.40*vec3(bh(it),bh(it+7.),bh(it+13.)),.38)*(.8+.4*t1.b);float sf=step(.16,fract(b.y*2.4))*step(fract(b.y*2.4),.55+.45*bh(it+5.))*step(.12,fract(b.x*3.4+sd))*step(b.y,2.2)*step(.3,h1)*step(.18,bh(it+21.));gc=mix(wl,gd,sf*.85*nr);gc=mix(gc,vec3(.20,.17,.14),flr);gc=mix(gc,vec3(.55,.53,.48),cl);gDay=1.;
+   gc*=.82;lit=step(.22,h2)*1.15;gLit=mix(vec3(1.,.80,.55),vec3(.92,.95,1.),step(.6,bh(vec2(sd,9.))))*(gc*1.5+.10);
   }else{float cu=step(.5,h1)*smoothstep(-.01,.02,abs(g.x)-hw*(.25+.55*h2)),bl=st>2.5&&st<3.5?step(hi-(hi-lo)*h2*.7,g.y)*step(.45,h1):0.;
    vec3 rm=vec3(.030,.036,.042),rl=vec3(1.);
    if(vFogDepth<${[42, 70, 95][be.tier]}.&&cu<.5){ // комната: луч за стеклом доходит до стены, пола или потолка
@@ -85,7 +85,7 @@ const vec4 S1[6]=${P(0, 1, 2, 3)};const vec4 S2[6]=${P(4, 5, 6, 7)};`)
  }diffuseColor.rgb=c;}`)
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.12,gGl);")
       .replace("#include <normal_fragment_maps>", "#include <normal_fragment_maps>\n" + (be.tier ? "if(gHt!=0.&&gGl<.1){vec3 px=dFdx(-vViewPosition),py=dFdy(-vViewPosition),r1=cross(py,normal),r2=cross(normal,px);float de=dot(px,r1);normal=normalize(abs(de)*normal-sign(de)*(dFdx(gHt)*r1+dFdy(gHt)*r2)*1.6);}" : ""))
-      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gLit*uNight*1.25;")
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=gLit*(uNight*1.25+.07*gDay);")
       .replace("#include <opaque_fragment>", "if(gFr>.004){vec3 sk=textureCube(uSky,vec3(gR.x,abs(gR.y)+.02,gR.z)).rgb;outgoingLight=mix(outgoingLight,mix(sk*vec3(.36,.35,.33)*(.7+.6*texture2D(dt,vec2(atan(gR.x,gR.z)*1.7,gR.y*.9)).b),sk,gSk),min(gFr,.9));}\n#include <opaque_fragment>");
   };
   if (plain) return rn(new ye({ color: 0xffffff, roughness: 0.88 }), (w) => facade(w, 1), "townplain");
@@ -94,9 +94,9 @@ const vec4 S1[6]=${P(0, 1, 2, 3)};const vec4 S2[6]=${P(4, 5, 6, 7)};`)
     w.uniforms.dt = { value: noiseT };
     w.fragmentShader = w.fragmentShader.replace("#include <common>", "#include <common>\nuniform sampler2D dt;").replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb*=.82+.34*texture2D(dt,(vFW.xz+vFW.y*.7)*.31).g;");
   }, "townpart");
-  const sign = rn(new ye({ vertexColors: !0, roughness: 0.6 }), (w) => {
+  const sign = rn(new ye({ vertexColors: !0, roughness: 0.6, map: townSigns(), alphaTest: 0.45 }), (w) => {
     w.uniforms.uNight = night;
-    w.fragmentShader = w.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uNight;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*(.10+1.5*uNight);");
+    w.fragmentShader = w.fragmentShader.replace("#include <common>", "#include <common>\nuniform float uNight;").replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=diffuseColor.rgb*(.10+1.25*uNight);");
   }, "townsign");
   const car = rn(new ye({ vertexColors: !0, roughness: 0.35, metalness: 0.1 }), null, "towncar");
   const lens = rn(new Mn({ color: 0xffffff }), (w) => {
@@ -105,13 +105,16 @@ const vec4 S1[6]=${P(0, 1, 2, 3)};const vec4 S2[6]=${P(4, 5, 6, 7)};`)
     w.vertexShader = "attribute vec3 sg;uniform float uL;varying vec3 vL;\n" + w.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\nfloat q=mod(uL+sg.x*7.3+sg.y*13.,26.),s=q<10.4?2.:q<13.?1.:0.;vL=(sg.z<.5?vec3(1.,.09,.05):sg.z<1.5?vec3(1.,.55,.03):vec3(.08,1.,.42))*(abs(s-sg.z)<.5?1.:.07);");
     w.fragmentShader = "varying vec3 vL;\n" + w.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb=vL;");
   }, "townlens");
-  return { house, part, sign, car, lens };
+  const bus = rn(new ye({ vertexColors: !0, roughness: 0.4 }), null, "towncar");
+  return { house, part, sign, car, lens, bus };
 }
 // накопитель треугольников
 class TownBuf {
-  constructor() { this.p = []; this.n = []; this.c = []; this.a = []; this.b = []; this.uv = []; this.ix = []; }
-  quad(A, B, C, D2, N, col, a, b) { const e = this.p.length / 3; this.p.push(...A, ...B, ...C, ...D2); for (let k = 0; k < 4; k++) { this.n.push(...N); this.c.push(...col); } if (a) for (const q of a) { this.a.push(...q); this.b.push(...b); } this.ix.push(e, e + 1, e + 2, e, e + 2, e + 3); }
-  tri(A, B, C, N, col, a, b) { const e = this.p.length / 3; this.p.push(...A, ...B, ...C); for (let k = 0; k < 3; k++) { this.n.push(...N); this.c.push(...col); } if (a) for (const q of a) { this.a.push(...q); this.b.push(...b); } this.ix.push(e, e + 1, e + 2); }
+  constructor(pic) { this.pic = pic; this.p = []; this.n = []; this.c = []; this.a = []; this.b = []; this.uv = []; this.ix = []; }
+  quad(A, B, C, D2, N, col, a, b) { const e = this.p.length / 3; this.p.push(...A, ...B, ...C, ...D2); for (let k = 0; k < 4; k++) { this.n.push(...N); this.c.push(...col); } if (a) for (const q of a) { this.a.push(...q); this.b.push(...b); } if (this.pic) for (let k = 0; k < 4; k++) this.uv.push(0.985, 0.015); this.ix.push(e, e + 1, e + 2, e, e + 2, e + 3); }
+  // прямоугольник с картинкой из листа вывесок
+  face(A, B, C, D2, N, col, u0, v0, u1, v1) { this.quad(A, B, C, D2, N, col); const l = this.uv.length; [u0, v0, u1, v0, u1, v1, u0, v1].forEach((q, i) => (this.uv[l - 8 + i] = q)); }
+  tri(A, B, C, N, col, a, b) { const e = this.p.length / 3; this.p.push(...A, ...B, ...C); for (let k = 0; k < 3; k++) { this.n.push(...N); this.c.push(...col); } if (a) for (const q of a) { this.a.push(...q); this.b.push(...b); } if (this.pic) for (let k = 0; k < 3; k++) this.uv.push(0.985, 0.015); this.ix.push(e, e + 1, e + 2); }
   mesh(mat, x, z) {
     if (!this.ix.length) return null;
     const g = new Ce(), f = (a, n) => new De(new Float32Array(a), n);
@@ -153,32 +156,111 @@ class TownFrame {
     }
   }
   // маркиза или козырёк со скатом
-  awn(u, y, v, su, sv, drop, hex) { const c = townHex(hex), a = u - su / 2, b = u + su / 2, l = Math.hypot(sv, drop), P = this.P.bind(this); this.buf.quad(P(a, y - drop, v + sv), P(b, y - drop, v + sv), P(b, y, v), P(a, y, v), this.N(0, sv / l, drop / l), c); this.buf.quad(P(a, y - drop - 0.22, v + sv), P(b, y - drop - 0.22, v + sv), P(b, y - drop, v + sv), P(a, y - drop, v + sv), this.N(0, 0, 1), c.map((q) => q * 0.8)); this.buf.quad(P(b, y - drop, v + sv - 0.01), P(a, y - drop, v + sv - 0.01), P(a, y - 0.03, v), P(b, y - 0.03, v), this.N(0, -sv / l, -drop / l), c.map((q) => q * 0.45)); }
+  awn(u, y, v, su, sv, drop, hex) { const c = townHex(hex).map((q) => q * 0.62 + 0.012), a = u - su / 2, b = u + su / 2, l = Math.hypot(sv, drop), P = this.P.bind(this); this.buf.quad(P(a, y - drop, v + sv), P(b, y - drop, v + sv), P(b, y, v), P(a, y, v), this.N(0, sv / l, drop / l), c); this.buf.quad(P(a, y - drop - 0.22, v + sv), P(b, y - drop - 0.22, v + sv), P(b, y - drop, v + sv), P(a, y - drop, v + sv), this.N(0, 0, 1), c.map((q) => q * 0.8)); this.buf.quad(P(b, y - drop, v + sv - 0.01), P(a, y - drop, v + sv - 0.01), P(a, y - 0.03, v), P(b, y - 0.03, v), this.N(0, -sv / l, -drop / l), c.map((q) => q * 0.45)); }
 }
-const TOWN_SIGNS = ["КОФЕ", "ПЕКАРНЯ", "АПТЕКА", "ЦВЕТЫ", "КНИГИ", "ПРОДУКТЫ", "ОБУВЬ", "БАРБЕР", "ОПТИКА", "ЧАЙНАЯ", "СПОРТ", "ИГРУШКИ", "ОТЕЛЬ", "БАНК", "ГАЛЕРЕЯ", "РЫНОК", "АВТОЗАПЧАСТИ", "ШКОЛА", "БИЗНЕС-ЦЕНТР", "КИНО", "МОЙКА"];
-class Town {
+// вывески: слово, фон (пусто: отдельные буквы на фасаде), цвет букв, шрифт, значок
+const TOWN_SIGNS = [
+  ["КОФЕ", "#5b3524", "#f6e7cf", 1, "cup"], ["Пекарня", "#e8d3a6", "#6a3b1c", 2, "loaf"], ["АПТЕКА", "#f2f5f2", "#1d8a4b", 0, "cross"], ["Цветы", "#3f6b46", "#fbeef0", 2, "flower"], ["Книги", "#27384f", "#f1e6cf", 2, "book"], ["ПРОДУКТЫ", "#c4352b", "#ffffff", 0, "cart"], ["ОБУВЬ", "#22262a", "#f2f2ee", 1, ""], ["БАРБЕР", "#1b1e22", "#e9c98a", 1, "pole"],
+  ["ОПТИКА", "#e9eef0", "#1f5f86", 0, "glasses"], ["Чайная", "#6d2b2b", "#f2dcae", 2, "cup"], ["СПОРТ", "#1f6fb0", "#ffffff", 3, ""], ["Игрушки", "#f2b632", "#7c2352", 2, "star"], ["ОТЕЛЬ", "", "#fff4dc", 1, ""], ["БАНК", "", "#e9f1f4", 0, ""], ["ГАЛЕРЕЯ", "", "#ffffff", 1, ""], ["РЫНОК", "", "#ffe2a8", 0, ""],
+  ["АВТОЗАПЧАСТИ", "", "#ffffff", 3, ""], ["ШКОЛА", "", "#fff6e2", 0, ""], ["БИЗНЕС-ЦЕНТР", "", "#eef4f6", 1, ""], ["КИНО", "", "#ffb9a6", 3, ""], ["МОЙКА", "", "#ffffff", 3, ""], ["АВТОСАЛОН", "", "#ffffff", 3, ""], ["АВТОВОКЗАЛ", "", "#ffffff", 0, ""], ["СТАДИОН", "", "#ffffff", 3, ""],
+  ["КАМЕНГРАД-СИТИ", "", "#f4f8fa", 1, ""], ["МЕБЕЛЬ", "#8a6b4a", "#fff6e6", 0, ""], ["РЕМОНТ ЧАСОВ", "#23393c", "#e8dcb8", 1, "clock"], ["Пицца", "#b3321f", "#fff0d2", 2, "slice"], ["ЭЛЕКТРОНИКА", "#12324a", "#8fe0ff", 0, ""], ["ХИМЧИСТКА", "#e6f0f4", "#2b6fa3", 0, "drop"], ["Столовая", "#d9742b", "#fff6e6", 2, ""],
+], TOWN_SHOPS = [0, 1, 5, 2, 3, 7, 4, 8, 27, 9, 6, 30, 10, 29, 11, 28, 25, 26];
+// доля длины клетки под слово (клетка 8 × 1)
+const townSignW = (n) => Math.min(8, TOWN_SIGNS[n][0].length * 0.64 + (TOWN_SIGNS[n][4] ? 1.15 : 0) + (TOWN_SIGNS[n][1] ? 0.75 : 0.2));
+let townSignTex = null;
+function townSigns() {
+  if (townSignTex) return townSignTex;
+  const c = document.createElement("canvas"), q = (c.width = c.height = 1024, c.getContext("2d")), t = (townSignTex = new Ln(c));
+  const icon = (k, x, y, r, col, bg) => {
+    q.save(); q.translate(x, y); q.scale(r, r); q.fillStyle = q.strokeStyle = col; q.lineWidth = 0.2; q.lineCap = q.lineJoin = "round";
+    const P = (...a) => { q.beginPath(); a.forEach(([u, v], i) => q[i ? "lineTo" : "moveTo"](u, v)); }, O = (u, v, e, a = 0, b = 7) => { q.beginPath(); q.arc(u, v, e, a, b); };
+    if (k === "cup") { P([-0.7, -0.2], [0.45, -0.2], [0.3, 0.75], [-0.55, 0.75]); q.fill(); O(0.5, 0.15, 0.28, -1.5, 1.6); q.stroke(); for (const u of [-0.35, 0.1]) { P([u, -0.45], [u + 0.12, -0.65], [u, -0.9]); q.lineWidth = 0.12; q.stroke(); } }
+    else if (k === "cross") { q.fillRect(-0.26, -0.85, 0.52, 1.7); q.fillRect(-0.85, -0.26, 1.7, 0.52); }
+    else if (k === "loaf") { O(0, 0.1, 0.8, Math.PI, 0); q.lineTo(0.8, 0.55); q.lineTo(-0.8, 0.55); q.fill(); q.strokeStyle = bg; q.lineWidth = 0.12; for (const u of [-0.35, 0, 0.35]) { P([u - 0.1, 0.1], [u + 0.1, -0.35]); q.stroke(); } }
+    else if (k === "flower") { for (let i = 0; i < 6; i++) { O(Math.cos(i * 1.047) * 0.5, Math.sin(i * 1.047) * 0.5, 0.34); q.fill(); } q.fillStyle = "#f2c23a"; O(0, 0, 0.28); q.fill(); }
+    else if (k === "book") { P([0, -0.5], [-0.9, -0.7], [-0.9, 0.55], [0, 0.75], [0.9, 0.55], [0.9, -0.7]); q.fill(); q.strokeStyle = bg; q.lineWidth = 0.1; P([0, -0.5], [0, 0.75]); q.stroke(); }
+    else if (k === "cart") { P([-0.95, -0.65], [-0.6, -0.65], [-0.35, 0.35], [0.65, 0.35], [0.85, -0.35], [-0.5, -0.35]); q.stroke(); for (const u of [-0.2, 0.5]) { O(u, 0.7, 0.16); q.fill(); } }
+    else if (k === "pole") { q.fillStyle = "#f2f2ee"; q.fillRect(-0.3, -0.9, 0.6, 1.8); q.save(); q.beginPath(); q.rect(-0.3, -0.9, 0.6, 1.8); q.clip(); q.lineWidth = 0.22; for (let i = -3; i < 4; i++) { q.strokeStyle = i & 1 ? "#c4352b" : "#2b5fa3"; P([-0.5, i * 0.42 + 0.3], [0.5, i * 0.42 - 0.3]); q.stroke(); } q.restore(); }
+    else if (k === "glasses") { for (const u of [-0.5, 0.5]) { O(u, 0.1, 0.38); q.stroke(); } P([-0.12, 0.05], [0.12, 0.05]); q.stroke(); }
+    else if (k === "star") { P(...Array.from({ length: 10 }, (_, i) => { const a = i * 0.6283 - 1.571, e = i & 1 ? 0.42 : 0.95; return [Math.cos(a) * e, Math.sin(a) * e]; })); q.fill(); }
+    else if (k === "clock") { O(0, 0, 0.78); q.stroke(); P([0, -0.5], [0, 0], [0.35, 0.2]); q.stroke(); }
+    else if (k === "slice") { P([-0.8, -0.6], [0.8, -0.6], [0, 0.95]); q.fill(); q.fillStyle = bg; for (const [u, v] of [[-0.25, -0.2], [0.3, -0.3], [0, 0.3]]) { O(u, v, 0.16); q.fill(); } }
+    else if (k === "drop") { P([0, -0.9], [0.55, 0.15]); q.arc(0, 0.25, 0.56, -0.2, 3.34); q.closePath(); q.fill(); }
+    q.restore();
+  };
+  const draw = () => {
+    q.clearRect(0, 0, 1024, 1024);
+    TOWN_SIGNS.forEach(([t0, bg, fg, f, ic], n) => {
+      const x = (n & 1) * 512, y = (n >> 1) * 64, w = townSignW(n) * 64;
+      q.save(); q.beginPath(); q.rect(x, y, 512, 64); q.clip();
+      if (bg) { q.fillStyle = bg; q.fillRect(x, y, w, 64); q.strokeStyle = fg; q.globalAlpha = 0.55; q.lineWidth = 2; q.strokeRect(x + 5, y + 5, w - 10, 54); q.globalAlpha = 1; }
+      else { q.fillStyle = fg; q.globalAlpha = 0.004; q.fillRect(x, y, 512, 64); q.globalAlpha = 1; }
+      const o = ic ? 62 : bg ? 22 : 5;
+      ic && icon(ic, x + 38, y + 32, 17, fg, bg);
+      q.fillStyle = fg; q.textBaseline = "middle"; q.textAlign = "center";
+      q.font = [`700 ${bg ? 38 : 56}px M42, sans-serif`, `500 ${bg ? 36 : 54}px M42, sans-serif`, `italic 700 ${bg ? 42 : 56}px Georgia, "Times New Roman", serif`, `800 ${bg ? 40 : 58}px M42, sans-serif`][f];
+      q.fillText(t0, x + o + (w - o - (bg ? 20 : 5)) / 2, y + 34, w - o - (bg ? 20 : 5));
+      q.restore();
+    });
+    q.fillStyle = "#fff"; q.fillRect(960, 960, 64, 64);
+    t.needsUpdate = !0;
+  };
+  t.colorSpace = Ye; t.anisotropy = AF;
+  draw();
+  document.fonts?.load?.("700 40px M42", "Кофе").then(draw, () => {});
+  return t;
+}
+// Районы: границы кварталов по улицам, что в каждом квартале, где остановки. Прямоугольники и улицы задаёт tools/world/gen.py
+const TOWN_PLAN = [
+  { seed: 4801, xs: [2438, 2150, 1860, 1490, 1126], zs: [-4374, -4600, -4748, -4960, -5184],
+    make: ["perim", "square", "office", "office", "service", "perim", "market", "hotel", "panel", "green", "mall", "panel", "panel", "modern", "school", "modern"],
+    stops: [[1700, -4374], [2300, -4748], [1300, -4748], [1700, -5184], [1126, -4860], [2438, -4860], [1990, -4960]] },
+  { seed: 5203, xs: [1125, 844, 600, 340, 75], zs: [-4125, -4360, -4600, -4765, -4960, -5188], mid: [562, 566, 618, 672, 688],
+    make: ["office", "city", "modern", "perim", "perim", "cinema", "perim", "office", "salon", "perim", "perim", "panel", "modern", "green", "school", "perim", "station", "panel", "arena", "panel"],
+    stops: [[980, -4125], [450, -4125], [980, -4600], [420, -4600], [980, -4762], [300, -4960], [1125, -4300], [960, -5188]] },
+];
+// Набор районов. Карта дворов общая: один лист на весь прямоугольник, каждый район заполняет свою часть
+class Towns {
   constructor(w) {
-    const r = (this.r = w.c.info.town);
-    Object.assign(this, { w, xs: [2438, 2150, 1860, 1490, 1126], zs: [-4374, -4600, -4748, -4960, -5184], todo: null, on: 0, solid: [], cells: [], entries: [] });
-    this.mapPix = new Uint8Array([0, 0, 0, 0]);
-    this.tex = new Po(this.mapPix, 1, 1);
-    this.tex.needsUpdate = !0;
+    const r = (this.r = w.c.info.town), W = (this.mw = Math.ceil((r.x1 - r.x0) / 1.28 / 8) * 8), H2 = (this.mh = Math.ceil((r.z1 - r.z0) / 1.28 / 8) * 8);
+    this.w = w; this.pix = new Uint8Array(W * H2 * 4); this.tex = new Po(this.pix, W, H2);
+    Object.assign(this.tex, { magFilter: Vn, minFilter: Vn, needsUpdate: !0 });
     this.u = { map: { value: this.tex }, box: { value: new Le(r.x0, r.z0, 1 / (r.x1 - r.x0), 1 / (r.z1 - r.z0)) } };
+    this.list = w.c.info.towns.map((q, k) => new Town(w, this, q, TOWN_PLAN[k], k));
   }
+  get serves() { return this.list.flatMap((t) => t.serves); }
+  get mat() { return this.list[0].mat; }
+  inside(x, z) { return this.list.some((t) => t.inside(x, z)); }
+  paved(x, z) {
+    const t = this.list.find((q) => q.on && q.inside(x, z));
+    if (!t) return !1;
+    const r = this.r, i = Math.min(this.mw - 1, Math.floor(((x - r.x0) / (r.x1 - r.x0)) * this.mw)), j = Math.min(this.mh - 1, Math.floor(((z - r.z0) / (r.z1 - r.z0)) * this.mh)), e = (j * this.mw + i) * 4;
+    return this.pix[e] > 128 || this.pix[e + 1] > 128;
+  }
+  kit() { const w = this.w; this.mats ||= townMats(rn, c_(), w.mat.night); this.greens ||= new CityGreens(w, rn); return this.mats; }
+  step(eyes, hurry) {
+    // ближний район строится первым; вдвоём за кадр не строятся
+    const l = this.list.map((t) => [Math.min(...eyes.map((p) => t.dist(p[0], p[1]))), t]).sort((a, b) => a[0] - b[0]);
+    let busy = 0;
+    for (const [d, t] of l) { t.step(eyes, hurry, d, busy); t.todo && (busy = 1); }
+    this.greens?.step(eyes[0][0], eyes[0][1], hurry);
+  }
+  plan() { for (const t of this.list) t.plan(); }
+  // перекрёсток на границе принадлежит первому району, который до него дотягивается
+  owner(x, z) { return this.list.find((t) => t.dist(x, z) <= 30); }
+  serve(x, z) { for (const t of this.list) { const q = t.serve(x, z); if (q) return q; } return null; }
+  turn(t, on) { for (const q of this.list) q.turn(t, on); }
+  stop(id, left, tx, tz) { for (const t of this.list) if (t.on && t.signal?.has(id)) return t.stop(id, left, tx, tz); return Infinity; }
+  clear(all) { for (const t of this.list) t.clear(); if (all) { this.greens?.dispose(); for (const m of Object.values(this.mats || {})) m.dispose(); this.tex.dispose(); this.carGeo?.dispose(); this.busGeo?.dispose(); } }
+}
+class Town {
+  constructor(w, set, r, cfg, key) { Object.assign(this, { w, set, r, cfg, key, xs: cfg.xs, zs: cfg.zs, todo: null, on: 0, solid: [], cells: [], parts: [], serves: [] }); }
   inside(x, z) { const r = this.r; return x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1; }
   dist(x, z) { const r = this.r; return Math.hypot(Math.max(0, r.x0 - x, x - r.x1), Math.max(0, r.z0 - z, z - r.z1)); }
-  // твёрдое покрытие двора
-  paved(x, z) {
-    if (!this.on || !this.inside(x, z)) return !1;
-    const r = this.r, i = Math.min(this.mw - 1, Math.floor(((x - r.x0) / (r.x1 - r.x0)) * this.mw)), j = Math.min(this.mh - 1, Math.floor(((z - r.z0) / (r.z1 - r.z0)) * this.mh)), e = (j * this.mw + i) * 4;
-    return this.mapPix[e] > 128 || this.mapPix[e + 1] > 128;
-  }
-  step(eyes, hurry) {
-    let d = 1e9;
-    for (const p of eyes) d = Math.min(d, this.dist(p[0], p[1]));
-    if (d < 900 && !this.on && !this.todo) this.todo = this.build();
-    if (this.todo) { const all = hurry || d < 90; do { if (this.todo.next().done) { this.todo = null; this.on = 1; } } while (all && this.todo); }
-    if (this.on && d > 1300) this.clear();
+  step(eyes, hurry, d, busy) {
+    if (d < 800 && !this.on && !this.todo) this.todo = this.build();
+    if (this.todo && (!busy || hurry)) { const all = hurry || d < 60; do { if (this.todo.next().done) { this.todo = null; this.on = 1; } } while (all && this.todo); }
+    if (d > 1150 && (this.on || this.todo)) this.clear();
     if (!this.on) return;
     const t = this.mat.lens.userData.t;
     t && (t.value = (Date.now() / 1000) % 15600);
@@ -186,14 +268,15 @@ class Town {
     const near = [34, 58, 110][be.tier];
     for (const q of this.parts) { let e = 1e9; for (const p of eyes.slice(0, 2)) e = Math.min(e, Math.hypot(Math.max(0, Math.abs(p[0] - q.x) - q.hx), Math.max(0, Math.abs(p[1] - q.z) - q.hz))); q.m.visible = e < near * q.far; }
   }
-  clear(all) {
+  clear() {
+    for (const e of this.cells) this.set.greens?.cells.delete(e.trees);
+    for (const o of this.solid) this.w.unput(o);
+    this.solid = []; this.todo = null; this.on = 0; this.cells = [];
     if (!this.group) return;
     this.w.group.remove(this.group);
     this.spin?.geometry.dispose(); this.lensMesh?.geometry.dispose(); this.water?.material.dispose(); this.spin = this.water = this.lensMesh = null;
-    this.group.traverse((o) => { o.isInstancedMesh ? o.dispose() : o.isMesh && o.geometry.dispose(); });
-    for (const o of this.solid) this.w.unput(o);
-    this.solid = []; this.group = null; this.parts = []; this.on = 0; this.todo = null;
-    if (all) { for (const m of Object.values(this.mat || {})) m.dispose(); this.tex.dispose(); this.carGeo?.dispose(); this.lensGeo?.dispose(); }
+    this.group.traverse((o) => { o.isInstancedMesh ? (o.dispose(), o.geometry.attributes.tk && o.geometry.dispose()) : o.isMesh && o.geometry.dispose(); });
+    this.group = null; this.parts = [];
   }
   // ---------- сборка района частями
   plan() {
@@ -202,20 +285,35 @@ class Town {
     this.dry = 0; this.cells = [];
   }
   *blocks() {
-    for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
-      const R = ((this.rects ||= [])[j * 4 + i] ||= this.rect((this.xs[i] + this.xs[i + 1]) / 2, (this.zs[j] + this.zs[j + 1]) / 2)), cell = { i, j, R, cx: (R.x0 + R.x1) / 2, cz: (R.z0 + R.z1) / 2, shell: new TownBuf(), det: [0, 1, 2, 3].map(() => new TownBuf()), sg: new TownBuf(), mark: new TownBuf(), trees: [], bush: [], cars: [], boxes: [] };
+    const nx = this.xs.length - 1, mid = this.cfg.mid;
+    for (let j = 0; j < this.zs.length - 1; j++) for (let i = 0; i < nx; i++) {
+      const X = (k) => (mid && k === 2 ? mid[j] : this.xs[k]), R = ((this.rects ||= [])[j * nx + i] ||= this.rect((X(i) + X(i + 1)) / 2, (this.zs[j] + this.zs[j + 1]) / 2)), cell = { i, j, R, cx: (R.x0 + R.x1) / 2, cz: (R.z0 + R.z1) / 2, shell: new TownBuf(), det: [0, 1, 2, 3].map(() => new TownBuf()), sg: new TownBuf(1), mark: new TownBuf(), trees: [], bush: [], cars: [], buses: [], boxes: [] };
       this.cells.push(cell); this.cell = cell;
-      const make = ["perim", "square", "office", "office", "service", "perim", "market", "hotel", "panel", "green", "mall", "panel", "panel", "modern", "school", "modern"][j * 4 + i];
+      const make = this.cfg.make[j * nx + i];
       for (const _ of this[make](R, cell)) yield;
       yield;
     }
   }
+  // клинья между кварталом и изогнутой улицей: сквер с деревьями
+  *gaps() {
+    const r = this.r, c = this.w.c, rnd = this.rnd;
+    let n = 0;
+    for (let z = r.z0 + 6; z < r.z1 - 5; z += 9) { for (let x = r.x0 + 6; x < r.x1 - 5; x += 9) {
+      const X = x + (rnd() - 0.5) * 6, Z = z + (rnd() - 0.5) * 6, q = rnd();
+      if (q > 0.72 || this.cells.some((e) => X > e.R.x0 - 2.5 && X < e.R.x1 + 2.5 && Z > e.R.z0 - 2.5 && Z < e.R.z1 + 2.5)) continue;
+      const w = c.road(X, Z);
+      if (Math.min(w.d, w.bd) < 5.5 || this.busy(X, Z, 3)) continue;
+      this.cell = this.cells.reduce((m, e) => (Math.hypot(e.cx - X, e.cz - Z) < Math.hypot(m.cx - X, m.cz - Z) ? e : m));
+      q < 0.5 ? this.tree(X, Z, 0.45 + 0.4 * rnd()) : this.bush(X, Z, 0.5);
+    } if (++n % 12 === 0) yield; }
+  }
   *build() {
     const w = this.w, c = w.c, r = this.r, g = (this.group = new qe());
-    this.mat ||= townMats(rn, c_(), w.mat.night);
+    this.mat = this.set.kit();
     this.parts = []; this.cells = []; this.shapes = { a: [], p: [], s: [], l: [] }; this.serves = [];
-    this.rnd = Bn(4801);
+    this.rnd = Bn(this.cfg.seed);
     for (const _ of this.blocks()) yield;
+    for (const _ of this.gaps()) yield;
     // дорожку могли провести после посадки: такие деревья убираем вместе со стволом
     for (const e of this.cells) { e.trees = e.trees.filter((t) => { if (!this.onAsph(t[0], t[2], 0.3)) return !0; const k = this.solid.findIndex((o) => o.r && o.x === t[0] && o.z === t[2]); k >= 0 && this.w.unput(this.solid.splice(k, 1)[0]); return !1; }); yield; }
     this.streets();
@@ -223,7 +321,7 @@ class Town {
     for (const _ of this.raster()) yield;
     for (const e of this.cells) for (const _ of this.finish(e)) yield;
     for (const _ of this.lights()) yield;
-    this.brushes();
+    this.brush && this.brushes();
     yield;
     g.updateMatrixWorld(!0);
     g.traverse((o) => (o.matrixAutoUpdate = !1));
@@ -255,7 +353,7 @@ class Town {
   spot(x, z, r, k = "p") { this.shapes[k].push([x, z, r, r, r]); }
   // заезд с улицы: бордюр опускается
   entry(x, z) { this.w.cutCurb(x, z, 5); }
-  tree(x, z, s = 0.55) { if (this.dry) return; this.cell.trees.push([x, this.gy(x, z) - 0.05, z, s * (0.9 + 0.25 * this.rnd()), this.rnd()]); this.peg(x, z, 0.2, 5, "tree"); }
+  tree(x, z, s = 0.55, k) { if (this.dry) return; const e = this.rnd(); k ??= e < 0.4 ? 0 : e < 0.68 ? 1 : e < 0.94 ? 2 : 3; this.cell.trees.push([x, this.gy(x, z) - 0.05, z, (0.36 + s * 0.68) * (0.88 + 0.26 * this.rnd()), this.rnd(), k]); this.peg(x, z, 0.2, 5, "tree"); }
   bush(x, z, s = 0.45) { if (this.dry) return; this.cell.bush.push([x, this.gy(x, z), z, s * (0.8 + 0.5 * this.rnd()), this.rnd()]); }
   hedge(x0, z0, x1, z1, st = 1.1) { if (this.dry) return; const l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.round(l / st)); for (let i = 0; i <= n; i++) this.bush(Wt(x0, x1, i / n), Wt(z0, z1, i / n), 0.36); }
   car(x, z, a) { if (this.dry) return; const t = ["#c9ced2", "#1f2326", "#5d666d", "#7a211c", "#1d3552", "#e9e6dd", "#39463c", "#8d7a5a"][Math.floor(this.rnd() * 7.99)]; this.cell.cars.push([x, this.gy(x, z) + 0.01, z, a, t]); this.box(x, z, 0.9, 2.15, a, 1.35); }
@@ -271,14 +369,24 @@ class Town {
   bench(x, z, a) { if (this.dry) return; const f = this.frame(x, z, a); for (const u of [-0.75, 0.75]) f.box(u, 0, 0, 0.08, 0.44, 0.42, "#2d3236", "fblr"); f.box(0, 0.42, 0.05, 1.9, 0.07, 0.46, "#7a5232"); f.box(0, 0.58, -0.22, 1.9, 0.34, 0.06, "#7a5232"); this.box(x, z, 0.9, 0.25, a, 0.9, "post"); }
   bin(x, z) { if (this.dry) return; const f = this.frame(x, z, 0); f.pole(0, 0, 0, 0.2, 0.24, 0.8, "#37424a", 8); }
   lampost(x, z) { if (this.dry) return; const f = this.frame(x, z, 0); f.pole(0, 0, 0, 0.09, 0.05, 3.9, "#2b3136", 6, 0); f.box(0, 3.9, 0, 0.34, 0.06, 0.34, "#2b3136"); const s = this.frame(x, z, 0, this.cell.sg); s.pole(0, 3.55, 0, 0.13, 0.17, 0.34, "#ffe3b0", 8); this.peg(x, z, 0.1, 4); }
-  sign(f, u, y, v, h, n, hex, bg) {
+  sign(f, u, y, v, h, n) {
     if (this.dry) return;
-    const g = new TownFrame(this.cell.sg, f.x, f.y, f.z, 0);
+    const g = new TownFrame(this.cell.sg, f.x, f.y, f.z, 0), bg = TOWN_SIGNS[n][1], q = h * (bg ? 1.55 : 1.45), w = townSignW(n) * q, y0 = y - (q - h) / 2, z = v + (bg ? 0.16 : 0.1);
     g.s = f.s; g.k = f.k;
-    const txt = TOWN_SIGNS[n], c = townHex(hex);
-    bg && f.box(u, y - h * 0.3, v, txt.length * h * 0.78 + h * 0.8, h * 1.6, 0.14, bg);
-    // буквы объёмные: контуры из шрифта штрихами
-    townText(txt, h).forEach(([a, b, e, d]) => { const L = Math.hypot(e - a, d - b), t = h * 0.075, nx = (-(d - b) / L) * t, ny = ((e - a) / L) * t, z = v + 0.12, P = (X, Y) => g.P(u + X, y + Y, z), ex = ((e - a) / L) * t * 0.8, ey = ((d - b) / L) * t * 0.8; this.cell.sg.quad(P(a - nx - ex, b - ny - ey), P(e - nx + ex, d - ny + ey), P(e + nx + ex, d + ny + ey), P(a + nx - ex, b + ny - ey), g.N(0, 0, 1), c); });
+    bg && f.box(u, y0, v + 0.07, w, q, 0.16, "#2a2d30", "lrtn");
+    this.face(g, u, y0, z, w, q, n, 0);
+    return w;
+  }
+  face(g, u, y0, z, w, q, n, side) {
+    const u0 = (n & 1) * 0.5, v1 = 1 - (n >> 1) / 16, e = 0.0012, W1 = (townSignW(n) * 64) / 1024, P = side ? (a, b) => g.P(u, y0 + b * q, z + side * (0.5 - a) * w) : (a, b) => g.P(u + (a - 0.5) * w, y0 + b * q, z);
+    this.cell.sg.face(P(0, 0), P(1, 0), P(1, 1), P(0, 1), side ? g.N(side, 0, 0) : g.N(0, 0, 1), [1, 1, 1], u0 + e, v1 - 0.0625 + e, u0 + W1 - e, v1 - e);
+  }
+  // маленький короб поперёк тротуара, виден вдоль улицы
+  blade(f, u, y, v, n) {
+    if (this.dry) return;
+    const g = new TownFrame(this.cell.sg, f.x, f.y, f.z, 0), q = 0.42, w = Math.min(1.9, townSignW(n) * q), h = (w / townSignW(n)); g.s = f.s; g.k = f.k;
+    f.box(u, y - 0.03, v + w / 2 + 0.2, 0.12, h + 0.06, w + 0.06, "#2a2d30", "fbtn"); f.box(u, y + h + 0.05, v + w / 2 + 0.1, 0.03, 0.03, w + 0.25, "#2a2d30", "fblrtn");
+    for (const s of [-1, 1]) this.face(g, u + s * 0.07, y, v + w / 2 + 0.2, w, h, n, s);
   }
   // ---------- дом. o: x, z, a (куда смотрит фасад), w, d, n этажей, st, tone, shop, roof, balc [шаг, сдвиг], wings
   house(o) {
@@ -331,8 +439,8 @@ class Town {
       for (let i = 0; i < cols; i++) { if (rnd() > 0.22 || (bal && i % o.balc[0] === o.balc[1])) continue; const u = (i + 0.5) * cw - W / 2, y = S[1] + Math.floor(rnd() * Math.min(2, n - 1)) * S[0] + S[4] - 0.2; d.box(u, y, v1 + 0.16, 1.15, 0.2, 0.24, "#5b4030", "flrt"); for (let q = 0; q < 4; q++) d.box(u - 0.42 + q * 0.28, y + 0.18, v1 + 0.16 + (q % 2) * 0.05, 0.24, 0.2 + 0.08 * (q % 2), 0.22, q % 3 ? "#49702e" : fl[(i + q) % 4], "flrt"); }
     }
     // магазины: вывески и маркизы
-    if (o.shop && !(st === 5 && o.title !== undefined)) { let k = Math.floor(rnd() * 12); for (let i = 0; i + 2 <= cols; i += st === 5 ? 99 : 3) { const u = (i + 1.5) * cw - W / 2; if (rnd() < 0.18 || u + cw * 1.4 > W / 2) continue; const hex = ["#7c2f2a", "#24505a", "#3d5a36", "#8a5a22", "#2c3550", "#5a2b4a"][Math.floor(rnd() * 5.99)]; st !== 5 && rnd() < 0.55 ? d.awn(u, 3.32, v1 + 0.02, cw * 2.5, 1.25, 0.55, hex) : 0; this.sign(d, u, 3.42, v1 + 0.1, 0.5, k++ % 12, "#fff3d6", hex); } }
-    if (o.title !== undefined) this.sign(d, 0, o.ty ?? H - 1.6, v1 + (st === 5 ? 0.3 : 0.2), o.th || 1.1, o.title, "#ffffff");
+    if (o.shop && !(st === 5 && o.title !== undefined)) { let k = Math.floor(rnd() * 18); for (let i = 0; i + 2 <= cols; i += st === 5 ? 99 : 3) { const u = (i + 1.5) * cw - W / 2; if (rnd() < 0.18 || u + cw * 1.4 > W / 2) continue; const n2 = TOWN_SHOPS[k++ % TOWN_SHOPS.length], hex = TOWN_SIGNS[n2][1], hx = townHex(hex)[1] > 0.5 ? TOWN_SIGNS[n2][2] : hex; st !== 5 && rnd() < 0.5 ? d.awn(u, 3.3, v1 + 0.02, cw * 2.5, 1.25, 0.55, hx) : 0; this.sign(d, u, 3.44, v1, Math.min(0.46, (cw * 2.6) / townSignW(n2) / 1.55), n2); st !== 3 && rnd() < 0.3 && this.blade(d, u + cw * 1.45, 2.9, v1, n2); } }
+    if (o.title !== undefined) this.sign(d, 0, o.ty ?? H - 1.6, v1 + (st === 5 ? 0.3 : 0.2), o.th || 1.1, o.title);
     // кондиционеры, трубы, крыша
     if (st < 3) for (let i = 0; i < W / 5; i++) { const q = Math.floor(rnd() * cols), k = 1 + Math.floor(rnd() * (n - 1)), s = rnd() < 0.7 ? -1 : 1; if (n < 2 || (bal && Math.abs((q % o.balc[0]) - o.balc[1]) < 1)) continue; d.box((s > 0 ? q + 1 : cols - q - 1) * cw - W / 2 + (q + 1 >= cols ? -0.6 * s : 0), S[1] + (k - 1) * S[0] + 0.5, s * (v1 + 0.17), 0.78, 0.55, 0.32, "#d5d6d2", (s > 0 ? "f" : "b") + "lrtn"); }
     for (const e of [-1, 1]) st !== 3 && st !== 5 && d.box(e * (W / 2 - 0.2), 0.2, v1 + 0.08, 0.12, top - 0.5, 0.12, st === 1 ? "#5b5f60" : "#8d9294", "flr");
@@ -391,9 +499,10 @@ class Town {
   // полоса между тротуаром и домами: деревья, кусты, клумбы
   front(R, m, st = 13) {
     const e = 0.4;
+    let row = Math.floor(this.rnd() * 4);
     for (const [x0, z0, x1, z1] of [[R.x0 + 5, R.z1 - e, R.x1 - 5, R.z1 - e], [R.x0 + 5, R.z0 + e, R.x1 - 5, R.z0 + e], [R.x0 + e, R.z0 + 5, R.x0 + e, R.z1 - 5], [R.x1 - e, R.z0 + 5, R.x1 - e, R.z1 - 5]]) {
-      const n = Math.floor(Math.hypot(x1 - x0, z1 - z0) / st);
-      for (let i = 0; i <= n; i++) { const x = Wt(x0, x1, i / n), z = Wt(z0, z1, i / n); if (this.onAsph(x, z, 2) || this.busy(x, z, 6)) continue; this.shapes.l.push([x, z, 1.35, 1.35, 0.3]); this.tree(x, z, 0.42);
+      const n = Math.floor(Math.hypot(x1 - x0, z1 - z0) / st), kind = [0, 2, 1, 0, 3][row++ % 5];
+      for (let i = 0; i <= n; i++) { const x = Wt(x0, x1, i / n), z = Wt(z0, z1, i / n); if (this.onAsph(x, z, 2) || this.busy(x, z, 6)) continue; this.shapes.l.push([x, z, 1.35, 1.35, 0.3]); this.tree(x, z, m > 1.5 ? 0.3 : 0.5, kind);
         if (m > 1.5 && i < n && !this.dry) { const X = Wt(x0, x1, (i + 0.5) / n), Z = Wt(z0, z1, (i + 0.5) / n); if (!this.onAsph(X, Z, 2) && !this.busy(X, Z, 5)) this.dress(X, Z, Math.abs(x1 - x0) > Math.abs(z1 - z0) ? (z0 > (R.z0 + R.z1) / 2 ? 0 : Math.PI) : x0 > (R.x0 + R.x1) / 2 ? Math.PI / 2 : -Math.PI / 2, i); } }
     }
     if (m > 1.5) { this.pave(R.x0 - 2.5, R.z0 - 2.5, R.x1 + 2.5, R.z0 + m, 0); this.pave(R.x0 - 2.5, R.z1 - m, R.x1 + 2.5, R.z1 + 2.5, 0); this.pave(R.x0 - 2.5, R.z0 - 2.5, R.x0 + m, R.z1 + 2.5, 0); this.pave(R.x1 - m, R.z0 - 2.5, R.x1 + 2.5, R.z1 + 2.5, 0); }
@@ -525,7 +634,7 @@ class Town {
       for (const e of [-1, 1]) { f.box(s * (W + 0.25), 0, e * (L / 2 + 0.1), 0.7, 4.2, 0.5, "#2b6f95", "fblrt"); f.pole(s * (W - 0.15), 0, e * (L / 2 + 1.2), 0.09, 0.09, 1, "#e6b93a", 6); }
     }
     f.box(0, 4.2, 0, 2 * W + 1, 0.3, L, "#dfe3e1", "fblrtn");
-    for (const e of [-1, 1]) { f.box(0, 3.5, e * (L / 2 + 0.1), 2 * W, 1.5, 0.5, "#2b6f95", "fbtn"); const t = new TownFrame(f.buf, f.x, f.y, f.z, e > 0 ? 0 : Math.PI); this.sign(t, 0, 3.85, L / 2 + 0.3, 0.75, 20, "#ffffff"); }
+    for (const e of [-1, 1]) { f.box(0, 3.5, e * (L / 2 + 0.1), 2 * W, 1.5, 0.5, "#2b6f95", "fbtn"); const t = new TownFrame(f.buf, f.x, f.y, f.z, e > 0 ? 0 : Math.PI); this.sign(t, 0, 3.85, L / 2 + 0.3, 0.75, 20); }
     for (let k = 0; k < 5; k++) { g.box(0, 4.1, -L / 2 + 2 + k * 3.5, 3, 0.06, 0.3, "#eaf6ff", "fblrn"); f.box(0, 0.015, -L / 2 + 2 + k * 3.5, 1.2, 0.03, 2, "#23292d", "t"); }
     for (const [k, u] of [[-3, 1], [3, 1]]) { f.box(0, 3.1, k * 1.4, 2 * W, 0.16, 0.16, "#7d878c", "fblrtn"); for (const s of [-1, 1]) f.box(s * (W - 0.2), 0, k * 1.4, 0.16, 3.2, 0.16, "#7d878c", "fblr"); }
     this.brush = [x, f.y, z, W];
@@ -647,11 +756,140 @@ class Town {
     this.asph(R.x1 - 30, R.z0 + 10, R.x1 - 12, R.z0 + 46, 2); this.park(R.x1 - 14, R.z0 + 14, 11, "z", -1, 0.6); this.asph(R.x1 - 24, R.z0 - 3, R.x1 - 18, R.z0 + 14); this.entry(R.x1 - 21, R.z0);
     this.front(R, 0, 14);
   }
+  bus(x, z, a, hex) { if (this.dry) return; this.cell.buses.push([x, this.gy(x, z) + 0.01, z, a, hex]); this.box(x, z, 1.27, 5.8, a, 3.1); }
+  // круглая башня: те же окна, что и у прямых домов, обёрнуты вокруг
+  drum(x, z, r, n, st, tone, seed = 7) {
+    if (this.dry) return;
+    const f = new TownFrame(this.cell.shell, x, this.gy(x, z) - 0.02, z, 0), H = townH(st, n), t = townHex(tone), m = 20, L = 6.2832 * r, b = [st, seed, 1, 0], zr = [0, 0, 1, 1], P = (a, y, k = r) => f.P(Math.sin(a) * k, y, Math.cos(a) * k);
+    for (let i = 0; i < m; i++) { const A = (i / m) * 6.2832, B = ((i + 1) / m) * 6.2832, M = (A + B) / 2, u0 = (i / m - 0.5) * L, u1 = ((i + 1) / m - 0.5) * L; f.buf.quad(P(A, -2), P(B, -2), P(B, H), P(A, H), f.N(Math.sin(M), 0, Math.cos(M)), t, [[u0, -2, L, H], [u1, -2, L, H], [u1, H, L, H], [u0, H, L, H]], b); f.buf.tri(P(0, H - 0.4, 0), P(A, H - 0.4), P(B, H - 0.4), [0, 1, 0], [1, 1, 1], [zr, zr, zr], [9, 0, 0, 0]); }
+    const d = this.frame(x, z, 0); d.pole(0, 4.5, 0, r + 1.5, r + 1.5, 0.35, "#d4d8da", 20); d.pole(0, H - 0.4, 0, r * 0.45, r * 0.45, 3.2, "#7c8488", 12); d.pole(0, H + 2.8, 0, 0.16, 0.05, 11, "#a7adb0", 5);
+    this.box(x, z, r * 0.86, r * 0.86, 0, H); this.box(x, z, r * 0.7, r * 0.7, Math.PI / 4, H); this.cell.boxes.push([x, z, r, r]);
+  }
+  // деловой квартал: три башни на подиумах вокруг площади, аллея, фонтан
+  *city(R, cell) {
+    const w = R.x1 - R.x0, d = R.z1 - R.z0, cx = cell.cx, cz = cell.cz;
+    this.house({ x: cx - w * 0.27, z: cz + d * 0.22, a: 0, w: 58, d: 46, n: 2, st: 3, tone: "#6f8791", shop: 1, doors: 2, title: 24, ty: 6.9, th: 1.25, wings: [[0, 0, 34, 32, 29], [0, 0, 24, 22, 33]] });
+    yield;
+    this.drum(cx + w * 0.25, cz + d * 0.2, 17, 23, 3, "#8fa3ad", 31);
+    yield;
+    this.house({ x: cx + w * 0.02, z: cz - d * 0.3, a: Math.PI, w: 64, d: 34, n: 2, st: 3, tone: "#a39a8a", shop: 1, doors: 2, title: 18, ty: 6.9, th: 1.1, wings: [[-6, 0, 30, 26, 20], [14, 0, 18, 22, 15]] });
+    yield;
+    this.house({ x: R.x0 + 26, z: R.z0 + 14, a: Math.PI, w: 46, d: 18, n: 7, st: 4, tone: "#d4d1c9", shop: 1, balc: [2, 1], back: 1 });
+    this.house({ x: R.x1 - 28, z: R.z0 + 14, a: Math.PI, w: 48, d: 18, n: 6, st: 2, tone: "#d8c49c", roof: "#47525a", shop: 1, balc: [3, 1], back: 1 });
+    yield;
+    this.pave(R.x0 - 2.5, R.z0 - 2.5, R.x1 + 2.5, R.z1 + 2.5, 0);
+    this.fountain(cx, cz + d * 0.12);
+    for (let i = 0; i < 12; i++) { const a = (i / 12) * 6.283, X = cx + Math.sin(a) * 13, Z = cz + d * 0.12 + Math.cos(a) * 13; i % 3 ? this.bench(X, Z, a + Math.PI) : this.lampost(X, Z); }
+    const clr = (x, z, a, b) => cell.boxes.every((q) => Math.abs(x - q[0]) > q[2] + a + 1.5 || Math.abs(z - q[1]) > q[3] + b + 1.5) && Math.hypot(x - cx, z - cz - d * 0.12) > 15 + Math.max(a, b);
+    for (let gz = R.z0 + 34; gz < R.z1 - 6; gz += 19) for (let gx = R.x0 + 14; gx < R.x1 - 8; gx += 27) {
+      if (!clr(gx, gz, 9, 5)) continue;
+      const k = Math.round(gx * 3 + gz) & 3;
+      this.shapes.l.push([gx, gz, 9, 5, 1.6]);
+      for (let i = 0; i < 4; i++) this.tree(gx - 6.6 + i * 4.4, gz + (i & 1 ? 1.6 : -1.6), 0.42, [3, 0, 2, 0][k]);
+      this.hedge(gx - 8, gz - 4.3, gx + 8, gz - 4.3, 1.3); this.bench(gx - 3, gz + 6.2, 0); this.bench(gx + 3, gz + 6.2, 0); k & 1 ? this.lampost(gx + 11.5, gz) : this.dress(gx + 12, gz, Math.PI / 2, k + 1); this.bin(gx, gz + 6.2);
+    }
+    this.front(R, 0, 14);
+  }
+  // кинотеатр: площадь перед входом, козырёк с афишами, за ним стоянка и дома
+  *cinema(R, cell) {
+    const w = R.x1 - R.x0, d = R.z1 - R.z0, cx = cell.cx, cz = cell.cz, z0 = R.z0;
+    this.house({ x: cx, z: z0 + 56, a: Math.PI, w: 78, d: 42, n: 3, st: 5, tone: "#8c4a3d", shop: 1, doors: 3, title: 19, ty: 9.6, th: 2.8 });
+    if (!this.dry) { const f = this.frame(cx, z0 + 35, Math.PI), g = new TownFrame(this.cell.sg, f.x, f.y, f.z, Math.PI); f.box(0, 5, 2.6, 40, 0.7, 5.6, "#2a2d30", "fblrtn"); for (let i = 0; i < 20; i++) g.box(-19 + i * 2, 5.1, 5.42, 1.1, 0.5, 0.06, i % 2 ? "#ffd98a" : "#ffb25e", "f"); for (const u of [-18, -6, 6, 18]) { f.pole(u, 0, 5, 0.22, 0.22, 5, "#c9c4b8", 8, 0); } for (let i = 0; i < 6; i++) { const u = -15 + i * 6; f.box(u, 1, 0.1, 2.2, 3.1, 0.14, "#1d2124", "flrt"); f.box(u, 1.15, 0.18, 1.9, 2.8, 0.03, ["#2f6272", "#a8452f", "#c49a3c", "#3d5a36", "#5a2b4a", "#24405f"][i], "f"); f.box(u, 1.5 + (i % 3) * 0.5, 0.2, 1.3, 0.5, 0.02, "#f1ead8", "f"); } }
+    yield;
+    for (const [s, n, st, t] of [[-1, 5, 4, "#dcd2c2"], [1, 4, 1, "#a5735d"]]) { this.house({ x: cx + s * (w / 2 - 27), z: z0 + 10.5, a: Math.PI, w: 47, d: 14, n, st, tone: t, roof: st === 1 ? "#47525a" : null, shop: 1, balc: [st === 4 ? 2 : 3, 1], back: 1 }); yield; this.house({ x: cx + s * (w / 2 - 10.5), z: z0 + 56, a: s * Math.PI / 2, w: 50, d: 14, n: n - 1, st: 2, tone: s < 0 ? "#b7c0bd" : "#d9b38c", roof: "#5a3a30", shop: 1, balc: [3, 1], back: 1 }); yield; }
+    for (let i = 0; i < 4; i++) { const u = (i + 0.5) / 4; this.house({ x: Wt(R.x0 + 4, R.x1 - 4, u), z: R.z1 - 10.5, a: 0, w: (w - 30) / 4, d: 14, n: [6, 4, 5, 7][i], st: [4, 2, 1, 4][i], tone: ["#d4d1c9", "#d8c49c", "#95685a", "#c7c9c6"][i], roof: [null, "#47525a", "#6b3a2e", null][i], shop: 1, balc: [i % 3 ? 3 : 2, 1], back: 1 }); yield; }
+    this.pave(R.x0 - 2.5, R.z0 - 2.5, R.x1 + 2.5, R.z0 + 84, 0); this.pave(R.x0 - 2.5, R.z1 - 4, R.x1 + 2.5, R.z1 + 2.5, 0);
+    for (const s of [-1, 1]) for (let i = 0; i < 4; i++) { const x = cx + s * (26 + (i & 1) * 9), z = z0 + 5 + i * 7; if (Math.abs(x - cx) > w / 2 - 54) continue; this.shapes.l.push([x, z, 1.8, 1.8, 0.4]); this.tree(x, z, 0.5, 1); this.bench(x - s * 4.5, z, -s * Math.PI / 2); }
+    this.fountain(cx, z0 + 17); for (const s of [-1, 1]) this.lampost(cx + s * 10, z0 + 17);
+    const a0 = z0 + 88, a1 = R.z1 - 24;
+    if (a1 - a0 > 24) { this.asph(R.x0 + 14, a0, R.x1 - 14, a1, 2); for (let k = 0; k < 2; k++) { this.park(R.x0 + 20 + k * (w / 2 - 12), a0 + 4, Math.floor((w / 2 - 34) / 2.6), "x", 1, 0.6); this.park(R.x0 + 20 + k * (w / 2 - 12), a1 - 4, Math.floor((w / 2 - 34) / 2.6), "x", -1, 0.55); } for (const x of [R.x0, R.x1]) { this.asph(x - 16, a0 + 9, x + 16, a0 + 15); this.entry(x, a0 + 12); } }
+    this.front(R, 3.4, 13);
+  }
+  // автосалон: стеклянный зал у проспекта, новые машины на подиумах, магазин деталей, склад машин во дворе
+  *salon(R, cell) {
+    const w = R.x1 - R.x0, cx = cell.cx, cz = cell.cz, zf = R.z1;
+    this.house({ x: cx - 6, z: zf - 40, a: 0, w: 96, d: 26, n: 2, st: 3, tone: "#b9c2c6", shop: 0, doors: 2, title: 21, ty: 6.6, th: 1.9 });
+    yield;
+    this.house({ x: R.x0 + 27, z: zf - 11, a: 0, w: 46, d: 14, n: 5, st: 4, tone: "#dcd2c2", shop: 1, balc: [2, 1], back: 1 });
+    yield;
+    this.house({ x: R.x1 - 27, z: zf - 11, a: 0, w: 46, d: 14, n: 4, st: 2, tone: "#c9d0c0", roof: "#47525a", shop: 1, balc: [3, 1], back: 1 });
+    yield;
+    this.house({ x: R.x1 - 30, z: R.z0 + 13, a: Math.PI, w: 50, d: 18, n: 1, st: 5, tone: "#a8b2b6", shop: 0, doors: 2, title: 16, ty: 4.6, th: 0.95 });
+    yield;
+    const x0 = cx - 72, x1 = cx + 62;
+    this.asph(x0, zf - 26, x1, zf - 4, 2); for (const x of [x0 + 8, x1 - 8]) { this.asph(x - 3.4, zf - 8, x + 3.4, zf + 2.5); this.entry(x, zf); }
+    this.pave(x0 + 2, zf - 29, x1 - 2, zf - 25.6);
+    if (!this.dry) {
+      for (let i = 0; i < 6; i++) { const x = cx - 42 + i * 14, z = zf - 22.5, f = this.frame(x, z, 0); f.pole(0, 0, 0, 2.9, 2.75, 0.34, "#d9dcdb", 20); f.pole(0, 0.34, 0, 2.5, 2.5, 0.02, "#9aa1a3", 20); this.cell.cars.push([x, f.y + 0.36, z, 0.5 + i * 0.25, ["#b3281e", "#e9e6dd", "#1d3552", "#d99a1e", "#23272b", "#3f6b46"][i]]); this.peg(x, z, 2.8, 1.8, "wall"); f.pole(2.7, 0, 1.6, 0.05, 0.05, 1.1, "#3b4349", 5, 0); f.box(2.7, 1.1, 1.6, 0.7, 0.45, 0.05, "#f1ead8", "fbt"); }
+      for (let i = 0; i < 7; i++) { const x = cx - 48 + i * 16, f = this.frame(x, zf - 2.6, 0), h = ["#b3281e", "#f1ead8", "#24405f"][i % 3]; f.pole(0, 0, 0, 0.06, 0.04, 7, "#c9cdcf", 5); for (let k = 0; k < 3; k++) { const a = Math.sin(k * 1.3 + i) * 0.14, b = Math.sin((k + 1) * 1.3 + i) * 0.14, P = f.P.bind(f), c = townHex(h); f.buf.quad(P(0.05 + k * 0.45, 4.6, a), P(0.5 + k * 0.45, 4.6, b), P(0.5 + k * 0.45, 6.8, b), P(0.05 + k * 0.45, 6.8, a), f.N(0, 0, 1), c); f.buf.quad(P(0.5 + k * 0.45, 4.6, b), P(0.05 + k * 0.45, 4.6, a), P(0.05 + k * 0.45, 6.8, a), P(0.5 + k * 0.45, 6.8, b), f.N(0, 0, -1), c); } this.peg(x, zf - 2.6, 0.1, 6); }
+    }
+    this.serves.push({ kind: "s", x: cx + 6, z: zf - 12, r: 7, code: "shop", label: "Автосалон: детали", n: "Автосалон" });
+    // склад новых машин во дворе
+    this.asph(R.x0 + 8, R.z0 + 8, R.x1 - 62, zf - 58, 2); this.asph(R.x0 - 3, R.z0 + 14, R.x0 + 12, R.z0 + 20); this.entry(R.x0, R.z0 + 17);
+    for (let k = 0; k < 2; k++) for (let m = 0; m < 2; m++) this.park(R.x0 + 14 + m * 82, R.z0 + 13 + k * 18, 28, "x", k ? -1 : 1, 0.8);
+    this.front(R, 3.4, 13); this.scatter(R, 12);
+  }
+  // автовокзал: зал, платформы под навесами, автобусы
+  *station(R, cell) {
+    const w = R.x1 - R.x0, cx = cell.cx, zf = R.z1;
+    this.house({ x: cx, z: zf - 30, a: 0, w: 92, d: 24, n: 2, st: 5, tone: "#c9c4b6", shop: 1, doors: 3, title: 22, ty: 7.4, th: 1.7 });
+    yield;
+    for (const [s, n, st, t] of [[-1, 4, 2, "#d8c49c"], [1, 5, 4, "#c7c9c6"]]) { this.house({ x: cx + s * (w / 2 - 27), z: zf - 11, a: 0, w: 46, d: 14, n, st, tone: t, roof: st === 2 ? "#5a3a30" : null, shop: 1, balc: [st === 4 ? 2 : 3, 1], back: 1 }); yield; }
+    this.pave(R.x0 - 2.5, zf - 18, R.x1 + 2.5, zf + 2.5, 0); this.pave(cx - 50, zf - 48, cx + 50, zf - 14, 0);
+    const z1 = zf - 48, z0 = z1 - 74;
+    this.asph(R.x0 + 22, z0, R.x1 - 22, z1, 4); for (const x of [cx - 60, cx + 60]) { this.asph(x - 4.5, R.z0 - 3, x + 4.5, z0 + 6); this.entry(x, R.z0); }
+    // отстой автобусов: места с разметкой
+    if (!this.dry) { const f = this.frame(cx, z0 + 9, 0), P = f.P.bind(f); for (let i = 0; i <= 14; i++) { const u = -49 + i * 7; if (Math.abs(Math.abs(u) - 60) < 8) continue; f.buf.quad(P(u - 0.07, 0.04, 7), P(u + 0.07, 0.04, 7), P(u + 0.07, 0.04, -6), P(u - 0.07, 0.04, -6), [0, 1, 0], [0.6, 0.6, 0.57]); } for (const v of [20, 36]) for (let i = 0; i < 24; i++) { const u = -84 + i * 7; f.buf.quad(P(u, 0.04, v + 0.07), P(u + 3.2, 0.04, v + 0.07), P(u + 3.2, 0.04, v - 0.07), P(u, 0.04, v - 0.07), [0, 1, 0], [0.6, 0.6, 0.57]); } }
+    for (const [i, h] of [[0, "#d9dcd8"], [1, "#2f6f8f"], [3, "#c4352b"], [6, "#d9dcd8"], [7, "#e0b13a"], [10, "#2f6f8f"], [13, "#d9dcd8"]]) this.bus(cx - 45.5 + i * 7, z0 + 9.5, 0, h);
+    for (let i = 0; i < 9; i++) { const x = Wt(R.x0 + 30, R.x1 - 30, i / 8); Math.abs(Math.abs(x - cx) - 60) > 8 && this.lampost(x, z0 - 3); }
+    // к проспекту: сквер и стоянка для машин
+    { const a = R.z0 + 12, n = Math.floor(96 / 2.6); this.asph(cx - 52, a, cx + 52, a + 17, 2); this.asph(cx - 62, a + 5.5, cx - 48, a + 11.5); this.asph(cx + 48, a + 5.5, cx + 62, a + 11.5); this.park(cx - 47, a + 3, n, "x", 1, 0.6); this.park(cx - 47, a + 14, n, "x", -1, 0.5); }
+    for (const s of [-1, 1]) { const x = cx + s * (w / 2 - 34), z = (R.z0 + z0) / 2; this.spot(x, z, 8); this.pave(x - 1.6, R.z0 - 2, x + 1.6, z0 - 2); for (let k = 0; k < 6; k++) { const a = k * 1.047 + 0.5; this.bench(x + Math.cos(a) * 6.4, z + Math.sin(a) * 6.4, Math.atan2(-Math.cos(a), -Math.sin(a))); } this.lampost(x + 2.4, z + 9); }
+    for (let i = 0; i < 7; i++) {
+      const x = cx - 72 + i * 24, z = z1 - 14;
+      this.pave(x - 2, z - 12, x + 2, z + 14, 1); this.shapes.a.push([x, z + 1, 2, 13, 1, -1]);
+      if (!this.dry) { const f = this.frame(x, z, 0); for (const v of [-9, 0, 9]) { f.pole(0, 0, v, 0.1, 0.1, 3.5, "#3b4349", 6, 0); this.peg(x, z + v, 0.14, 3.5); } f.box(0, 3.5, 0, 4.4, 0.16, 23, "#dfe3e1", "fblrtn"); f.box(0, 3.42, 0, 0.3, 0.1, 21, "#3b4349", "lrn"); f.box(0, 2.7, 9.2, 0.7, 0.5, 0.1, "#1e63a8", "fblrt"); this.bench(x, z - 4, Math.PI / 2); this.bench(x, z + 5, Math.PI / 2); }
+      if (i < 6 && [1, 0, 1, 1, 0, 1][i]) this.bus(x + 5.6, z, i & 1 ? 0 : Math.PI, ["#d9dcd8", "#c4352b", "#2f6f8f", "#e0b13a"][i % 4]);
+      yield;
+    }
+    for (let i = 0; i < 6; i++) { const x = Wt(cx - 44, cx + 44, i / 5); this.shapes.l.push([x, zf - 9, 1.6, 1.6, 0.4]); this.tree(x, zf - 9, 0.45, 0); i < 5 && this.bench(x + 8, zf - 8, 0); }
+    this.front(R, 0, 15); this.scatter(R, 11);
+  }
+  // стадион: поле с разметкой, трибуны со всех сторон, козырёк, мачты света
+  *arena(R, cell) {
+    const w = R.x1 - R.x0, d = R.z1 - R.z0, X = cell.cx + 8, Z = cell.cz, hx = 54, hz = 36;
+    this.pave(R.x0 - 2.5, R.z0 - 2.5, R.x1 + 2.5, R.z1 + 2.5, 0);
+    this.shapes.l.push([X, Z, hx, hz, 1]);
+    if (!this.dry) {
+      const f = this.frame(X, Z, 0), P = f.P.bind(f), W = [0.72, 0.74, 0.7], ln = (a, b, c, e) => f.buf.quad(P(a, 0.05, e), P(c, 0.05, e), P(c, 0.05, b), P(a, 0.05, b), [0, 1, 0], W);
+      for (const v of [-33, 33]) ln(-50, v - 0.07, 50, v + 0.07); for (const u of [-50, 0, 50]) ln(u - 0.07, -33, u + 0.07, 33);
+      for (const s of [-1, 1]) { for (const v of [-16, 16]) ln(Math.min(s * 50, s * 35), v - 0.07, Math.max(s * 50, s * 35), v + 0.07); ln(s * 35 - 0.07, -16, s * 35 + 0.07, 16); for (const v of [-3.66, 3.66]) { f.pole(s * 50, 0, v, 0.07, 0.07, 2.44, "#f2f2ee", 6); } f.box(s * 50, 2.4, 0, 0.14, 0.12, 7.4, "#f2f2ee"); }
+      for (let i = 0; i < 28; i++) { const a = (i / 28) * 6.2832, b = ((i + 1) / 28) * 6.2832; f.buf.quad(P(Math.cos(a) * 9.07, 0.05, -Math.sin(a) * 9.07), P(Math.cos(b) * 9.07, 0.05, -Math.sin(b) * 9.07), P(Math.cos(b) * 8.93, 0.05, -Math.sin(b) * 8.93), P(Math.cos(a) * 8.93, 0.05, -Math.sin(a) * 8.93), [0, 1, 0], W); }
+      const sh = new TownFrame(this.cell.mark, f.x, f.y, f.z, 0), seat = ["#2f5f86", "#b9402f", "#d9dcd8"];
+      for (const [a, L, e] of [[0, 104, hz + 1.5], [Math.PI, 104, hz + 1.5], [Math.PI / 2, 66, hx + 1.5], [-Math.PI / 2, 66, hx + 1.5]]) {
+        const big = L > 90 ? 11 : 7, t = new TownFrame(this.cell.mark, f.x, f.y, f.z, a);
+        for (let k = 0; k < big; k++) { t.box(0, 0, e + 0.45 + k * 0.9, L, 0.7 + k * 0.55, 0.9, "#a5a8a6", "blrt"); for (let m = 0; m < 6; m++) { const l = L / 6 - 1.2; t.box((m - 2.5) * (L / 6), 0.7 + k * 0.55, e + 0.5 + k * 0.9, l, 0.34, 0.42, seat[(m + k * (m & 1)) % 3], "fbt"); } }
+        const back = e + big * 0.9, top = 0.7 + big * 0.55;
+        t.box(0, 0, back + 0.2, L + 1, top + 1.3, 0.4, "#c9c4b6", "fblrt"); for (let m = 0; m <= 12; m++) t.box((m / 12 - 0.5) * L, 0, back + 0.6, 0.5, top + 1.3, 0.5, "#8f8a80", "flrt");
+        if (big > 9) { for (let m = 0; m <= 8; m++) { t.pole((m / 8 - 0.5) * L, top, back, 0.14, 0.12, 6, "#e4e5e1", 6, 0); } t.box(0, top + 6, back - 5, L + 2, 0.3, 11, "#e4e7e6", "fblrtn"); }
+        const c = t.P(0, 0, e + big * 0.45); this.box(c[0], c[2], L / 2, big * 0.45 + 0.5, a, top + 1);
+      }
+      const ent = new TownFrame(this.det(X, Z + 60), f.x, f.y, f.z, 0); this.sign(ent, 0, 9.4, hz + 1.5 + 11 * 0.9 + 0.5, 2.2, 23); ent.box(0, 8.6, hz + 12.2, 30, 3.9, 0.5, "#24405f", "blrtn");
+      for (const s of [-1, 1]) for (const v of [-1, 1]) { const u = s * 66, q = v * 50, g = this.frame(X + u, Z + q, Math.atan2(-u, -q)); g.pole(0, 0, 0, 0.5, 0.25, 32, "#9aa1a3", 8, 0); g.box(0, 31, 0.3, 6, 3.6, 0.4, "#4a5156", "fblrt"); const l = new TownFrame(this.cell.sg, g.x, g.y, g.z, 0); l.s = g.s; l.k = g.k; for (let k = 0; k < 12; k++) l.box(-2.2 + (k % 4) * 1.5, 31.4 + Math.floor(k / 4) * 1.1, 0.53, 1, 0.7, 0.06, "#fff6de", "f"); this.peg(X + u, Z + q, 0.5, 30); }
+    }
+    this.cell.boxes.push([X, Z, hx + 9, hz + 13]);
+    yield;
+    for (const [s, n, st, t] of [[0, 5, 1, "#a5735d"], [1, 7, 4, "#d9d6cf"]]) { this.house({ x: R.x0 + 12, z: Wt(R.z0 + 40, R.z1 - 40, s), a: -Math.PI / 2, w: 52, d: 14, n, st, tone: t, roof: st === 1 ? "#6b3a2e" : null, shop: 1, balc: [st === 4 ? 2 : 3, 1], back: 1 }); yield; }
+    this.asph(R.x1 - 54, R.z0 + 8, R.x1 - 8, R.z1 - 8, 3); for (const z of [R.z0 + 16, R.z1 - 16]) { this.asph(R.x1 - 12, z - 3.2, R.x1 + 3, z + 3.2); this.entry(R.x1, z); }
+    for (const x of [R.x1 - 50, R.x1 - 30, R.x1 - 24.6]) this.park(x, R.z0 + 24, Math.floor((d - 50) / 2.6), "z", x === R.x1 - 30 ? -1 : 1, 0.55);
+    for (let i = 0; i < 9; i++) for (const z of [R.z0 + 8, R.z1 - 8]) { const x = Wt(R.x0 + 30, R.x1 - 64, i / 8); this.shapes.l.push([x, z, 1.7, 1.7, 0.4]); this.tree(x, z, 0.5, i % 3 ? 0 : 1); i & 1 && this.bench(x + 6, z, z > Z ? Math.PI : 0); i % 4 === 2 && this.lampost(x + 9, z); }
+    this.front(R, 0, 14);
+  }
   // ---------- улицы: остановки, столбики, киоски
   streets() {
     const c = this.w.c;
     this.cell = this.cells[0];
-    for (const [x, z] of [[1700, -4374], [2300, -4748], [1300, -4748], [1700, -5184], [1126, -4860], [2438, -4860], [1990, -4960]]) {
+    for (const [x, z] of this.cfg.stops) {
       const q = c.road(x, z), i = q.i;
       if (i < 0) continue;
       const hw = c.HW[c.pk[i]], tx = c.tx[i], tz = c.tz[i], s = this.inside(x - tz * 20, z + tx * 20) ? 1 : -1, X = c.px[i] - tz * s * (hw + 2.35), Z = c.pz[i] + tx * s * (hw + 2.35), a = Math.atan2(c.px[i] - X, c.pz[i] - Z);
@@ -666,7 +904,7 @@ class Town {
   // ---------- карта двора: расстояния до асфальта, плитки и площадок
   *raster() {
     if (this.done) return;
-    const r = this.r, w = (this.mw = 1024), h = (this.mh = 640), sx = (r.x1 - r.x0) / w, sz = (r.z1 - r.z0) / h, px = new Uint8Array(w * h * 4), F0 = [];
+    const S = this.set, A = S.r, sx = (A.x1 - A.x0) / S.mw, sz = (A.z1 - A.z0) / S.mh, I = Math.max(0, Math.floor((this.r.x0 - A.x0) / sx)), J = Math.max(0, Math.floor((this.r.z0 - A.z0) / sz)), w = Math.min(S.mw, Math.ceil((this.r.x1 - A.x0) / sx)) - I, h = Math.min(S.mh, Math.ceil((this.r.z1 - A.z0) / sz)) - J, r = { x0: A.x0 + I * sx, z0: A.z0 + J * sz }, px = S.pix, F0 = [];
     for (let k = 0; k < 4; k++) { F0.push(new Float32Array(w * h).fill(-8)); yield; }
     let n = 0;
     const put = (F1, [X, Z, hx, hz, ro, cut]) => {
@@ -678,12 +916,9 @@ class Town {
     for (const e of this.cells) { for (const q of e.boxes) put(F0[3], [...q, 0]); yield; }
     for (const s of this.shapes.l || []) put(F0[1], [...s.slice(0, 5), -1]);
     yield;
-    for (let e = 0; e < w * h; e++) { for (let k = 0; k < 4; k++) px[e * 4 + k] = Lt(F0[k][e] * 15.94 + 128, 0, 255); if (!((e + 1) % (w * 40))) yield; }
-    this.mapPix = px;
-    this.tex.dispose();
-    this.tex = new Po(px, w, h);
-    Object.assign(this.tex, { magFilter: Vn, minFilter: Vn, needsUpdate: !0 });
-    this.u.map.value = this.tex;
+    for (let j = 0; j < h; j++) { let o = ((J + j) * S.mw + I) * 4; for (let e = j * w; e < (j + 1) * w; e++) for (let k = 0; k < 4; k++) px[o++] = Lt(F0[k][e] * 15.94 + 128, 0, 255); if (j % 40 === 39) yield; }
+    S.tex.needsUpdate = !0;
+    this.done = 1;
   }
   // ---------- готовые сетки квартала
   *finish(e) {
@@ -696,9 +931,10 @@ class Town {
     yield;
     const o = new ze(), col = new Bt(), inst = (G, M, l, far, sh, set) => { if (!l.length) return; const f = new Fr(G, M, l.length); l.forEach((q, i) => { set(q); o.position.set(q[0] - e.cx, q[1], q[2] - e.cz); o.updateMatrix(); f.setMatrixAt(i, o.matrix); f.setColorAt(i, col); }); f.computeBoundingSphere(); f.position.set(e.cx, 0, e.cz); f.castShadow = sh; f.receiveShadow = !1; g.add(f); far && this.parts.push({ m: f, x: e.cx, z: e.cz, hx: (e.R.x1 - e.R.x0) / 2, hz: (e.R.z1 - e.R.z0) / 2, far }); };
     const green = (q) => { o.rotation.set(0, q[4] * 6.3, 0); o.scale.set(q[3], q[3] * (0.95 + q[4] * 0.3), q[3]); col.setScalar(0.8 + q[4] * 0.35); };
-    inst(this.w.mat.tree[0], (this.mat.leaf ||= natureTree(rn, 2)[1]), e.trees, 0, !0, green);
+    if (e.trees.length) { const m = this.set.greens.cell(e.trees, e.cx, e.cz); g.add(m); this.parts.push({ m, x: e.cx, z: e.cz, hx: (e.R.x1 - e.R.x0) / 2, hz: (e.R.z1 - e.R.z0) / 2, far: 9 }); }
     inst(...this.w.mat.bush, e.bush, 1.2, !1, green);
-    inst((this.carGeo ||= townCar()), this.mat.car, e.cars, 1.3, !1, (q) => { o.rotation.set(0, q[3], 0); o.scale.setScalar(1); col.set(q[4]); });
+    inst((this.set.carGeo ||= townCar()), this.mat.car, e.cars, 1.3, !1, (q) => { o.rotation.set(0, q[3], 0); o.scale.setScalar(1); col.set(q[4]); });
+    inst((this.set.busGeo ||= e.buses.length ? townBus() : null), this.mat.bus, e.buses, 2.4, !1, (q) => { o.rotation.set(0, q[3], 0); o.scale.setScalar(1); col.set(q[4]); });
     e.shell = e.det = e.sg = e.mark = null;
   }
   // ---------- светофоры на перекрёстках, где сходятся четыре улицы
@@ -709,7 +945,7 @@ class Town {
     this.signal = new Map();
     for (const [id, l] of J) {
       const x = c.px[l[0][1]], z = c.pz[l[0][1]];
-      if (l.length < 4 || this.dist(x, z) > 30) continue;
+      if (l.length < 4 || this.set.owner(x, z) !== this) continue;
       this.signal.set(id, 1);
       yield;
       const jw = w.jhw[id];
@@ -762,9 +998,18 @@ class Town {
   // красный или жёлтый впереди: расстояние до линии «стоп», иначе Infinity
   stop(id, left, tx, tz) { if (!this.on || !this.signal?.has(id)) return Infinity; return townLight(id, Math.abs(tx) > Math.abs(tz) ? 1 : 0) === 2 ? Infinity : left - this.w.jhw[id] - 8.5; }
 }
+// Автобус: 11,5 м, окна лентой, двери справа
+function townBus() {
+  const b = new TownBuf(), f = new TownFrame(b, 0, 0, 0, 0), W = "#ffffff", G = "#121a20", K = "#0b0c0d", L = 11.5;
+  f.box(0, 0.32, 0, 2.5, 0.95, L, W, "fblr"); f.box(0, 1.27, 0, 2.44, 1.3, L - 0.1, G, "fblr"); f.box(0, 2.57, 0, 2.5, 0.42, L, W, "fblr"); f.box(0, 2.99, 0, 2.3, 0.1, L - 0.3, "#d5d8d6", "fblrt"); f.box(0, 2.97, 0, 2.5, 0.02, L, W, "t"); f.box(0, 0.3, 0, 2.4, 0.02, L, K, "n");
+  for (const s of [-1, 1]) { for (const v of [-5.6, -3.9, -2.2, -0.5, 1.2, 2.9, 4.6]) f.box(s * 1.235, 1.27, v, 0.03, 1.3, 0.14, W, s > 0 ? "r" : "l"); for (const v of [-3.3, 3.5]) { for (let i = 0; i < 10; i++) { const A = (i / 10) * 6.2832, B = ((i + 1) / 10) * 6.2832, P = (t, r, x) => [s * x, 0.48 + Math.sin(t) * r, v + Math.cos(t) * r], q = [[s * 1.27, 0.48, v], P(A, 0.48, 1.27), P(B, 0.48, 1.27)], m = [[s * 1.28, 0.48, v], P(A, 0.27, 1.28), P(B, 0.27, 1.28)]; if (s > 0) { q.reverse(); m.reverse(); } b.tri(...q, [s, 0, 0], townHex(K)); b.tri(...m, [s, 0, 0], townHex("#8b9195")); } } f.box(s * 0.95, 0.62, L / 2, 0.36, 0.22, 0.05, "#e6ebee", "f"); f.box(s * 1.05, 0.75, -L / 2, 0.24, 0.4, 0.05, "#8c130e", "b"); f.box(s * 1.45, 1.75, L / 2 - 0.1, 0.1, 0.5, 0.22, K); }
+  for (const v of [-0.4, 4.9]) { f.box(1.255, 0.42, v, 0.04, 2.1, 1.25, G, "r"); f.box(1.28, 0.42, v, 0.02, 2.1, 0.05, W, "r"); }
+  f.box(0, 2.6, L / 2, 1.7, 0.3, 0.06, "#1b1206", "f"); f.box(0, 2.67, L / 2 + 0.03, 0.9, 0.16, 0.02, "#f2a93a", "f");
+  return b.mesh(null, 0, 0).geometry;
+}
 // Припаркованная машина: обводы по сечениям, стёкла, колёса, фары. Цвет кузова задаётся на экземпляр
 function townCar() {
-  const b = new TownBuf(), f = new TownFrame(b, 0, 0, 0, 0), W = "#ffffff", G = "#10171c", K = "#08090a";
+  const b = new TownBuf(), f = new TownFrame(b, 0, 0, 0, 0), W = "#ffffff", G = "#10171c", K = "#08090a", sg = [6, 8, 12][be.tier];
   // сечения: v вдоль, полуширина низа, верха борта, высота борта
   const S = [[-2.12, 0.74, 0.7, 0.42, 0.78], [-1.95, 0.84, 0.8, 0.3, 0.92], [-1.2, 0.88, 0.84, 0.28, 0.96], [0.9, 0.88, 0.84, 0.28, 0.9], [1.75, 0.85, 0.79, 0.28, 0.76], [2.12, 0.72, 0.68, 0.36, 0.62]], c = townHex(W);
   for (let i = 0; i < S.length - 1; i++) { const A = S[i], B = S[i + 1]; for (const s of [-1, 1]) { const P = (q, t) => [s * (t ? q[2] : q[1]), t ? q[4] : q[3], q[0]]; const quad = [P(A, 0), P(B, 0), P(B, 1), P(A, 1)]; s > 0 && quad.reverse(); b.quad(...quad, [s * 0.98, 0.15, 0], c); } const T = [[-A[2], A[4], A[0]], [-B[2], B[4], B[0]], [B[2], B[4], B[0]], [A[2], A[4], A[0]]]; b.quad(...T, [0, 0.98, i < 2 ? -0.1 : 0.15], c); }
@@ -773,33 +1018,31 @@ function townCar() {
   const C = [[-1.75, 0.92, 0.76], [-1.05, 1.42, 0.62], [0.1, 1.45, 0.62], [0.95, 0.9, 0.76]], g = townHex(G);
   for (let i = 0; i < 3; i++) { const A = C[i], B = C[i + 1], t = [[-A[2], A[1], A[0]], [-B[2], B[1], B[0]], [B[2], B[1], B[0]], [A[2], A[1], A[0]]], n = [[0, 0.8, -0.6], [0, 1, 0], [0, 0.85, 0.52]][i]; b.quad(...t, n, i === 1 ? c : g); }
   for (const s of [-1, 1]) { const q = [[s * 0.78, 0.93, -1.7], [s * 0.78, 0.89, 0.92], [s * 0.63, 1.43, 0.1], [s * 0.63, 1.41, -1.05]]; s > 0 && q.reverse(); b.quad(...q, [s * 0.95, 0.3, 0], g); f.box(s * 0.74, 0.92, -0.42, 0.07, 0.5, 0.09, W, "flbr"); }
-  for (const s of [-1, 1]) for (const v of [-1.3, 1.32]) { const k = townHex(K), m = townHex("#8b9195"); for (let i = 0; i < 10; i++) { const A = (i / 10) * 6.2832, B = ((i + 1) / 10) * 6.2832, P = (t, r, x) => [s * x, 0.33 + Math.sin(t) * r, v + Math.cos(t) * r], tri = (r, x, col) => { const q = [[s * x, 0.33, v], P(A, r, x), P(B, r, x)]; s > 0 && q.reverse(); b.tri(...q, [s, 0, 0], col); }; tri(0.34, 0.895, k); tri(0.21, 0.905, m); const q = [P(A, 0.33, 0.7), P(B, 0.33, 0.7), P(B, 0.33, 0.895), P(A, 0.33, 0.895)]; s > 0 && q.reverse(); b.quad(...q, [0, Math.sin(A), Math.cos(A)], k); } }
+  for (const s of [-1, 1]) for (const v of [-1.3, 1.32]) { const k = townHex(K), m = townHex("#8b9195"); for (let i = 0; i < sg; i++) { const A = (i / sg) * 6.2832, B = ((i + 1) / sg) * 6.2832, P = (t, r, x) => [s * x, 0.33 + Math.sin(t) * r, v + Math.cos(t) * r], tri = (r, x, col) => { const q = [[s * x, 0.33, v], P(A, r, x), P(B, r, x)]; s > 0 && q.reverse(); b.tri(...q, [s, 0, 0], col); }; tri(0.34, 0.895, k); tri(0.21, 0.905, m); const q = [P(A, 0.33, 0.7), P(B, 0.33, 0.7), P(B, 0.33, 0.895), P(A, 0.33, 0.895)]; s > 0 && q.reverse(); b.quad(...q, [0, Math.sin(A), Math.cos(A)], k); } }
   for (const s of [-1, 1]) { f.box(s * 0.5, 0.5, 2.12, 0.34, 0.12, 0.05, "#dfe6ea", "ft"); f.box(s * 0.54, 0.62, -2.12, 0.3, 0.12, 0.05, "#7a0f0c", "bt"); f.box(s * 0.9, 0.9, 0.62, 0.16, 0.12, 0.1, W); }
   f.box(0, 0.4, 2.12, 0.9, 0.1, 0.03, "#15191c", "f"); f.box(0, 0.3, 0, 1.5, 0.06, 3.9, K, "fblrn");
   const m = b.mesh(null, 0, 0); return m.geometry;
 }
-// Буквы вывесок отрезками в клетке 4 × 6
-const TOWN_ABC = { А: "0002,0016,1626,2640,0323", Б: "0006,0636,0343,4341,4100", В: "0006,0636,3634,3403,0343,4341,4100", Г: "0006,0646", Д: "0141,0100,4140,1126,2636,3631", Е: "0006,0646,0333,0040", З: "0636,3634,3413,3341,4100", И: "0600,0046,4640", Й: "0600,0046,4640,1737", К: "0006,0346,0340", Л: "0016,1646,4640", М: "0006,0623,2346,4640", Н: "0006,4046,0343", О: "0006,0646,4640,4000", П: "0006,0646,4640", Р: "0006,0646,4643,4303", С: "4606,0600,0040", Т: "0646,2620", У: "0603,0343,4640,4000", Ф: "2026,0545,4542,4202,0205", Х: "0046,0640", Ц: "0600,0030,3036,3040,4049", Ч: "0603,0343,4640", Ы: "0006,0323,2320,2000,4046", Ь: "0006,0343,4340,4000", Я: "4046,4606,0603,0343,1300", Ш: "0600,2620,4640,0040", "-": "1333", " ": "" };
-function townText(t, h) {
-  const k = h / 6, out = [], st = 5.9 * k;
-  [...t].forEach((ch, i) => { for (const q of (TOWN_ABC[ch] || "").split(",")) if (q) { const [a, b, c, d] = [...q].map((v) => (v === "9" ? -1 : +v)), o = (i - t.length / 2) * st + 0.9 * k; out.push([o + a * k, b * k, o + c * k, d * k]); } });
-  return out;
-}
-
 // ---------- Прохожие: без черт лица, идут по тротуарам городских улиц рядом с игроком, от машины отходят
 function folkGeo(n) {
   const p = [], nn = [], at = [], ix = [];
   // труба по кольцам [y, cx, cz, rx, rz]; limb: 0 тело, 1 и 2 ноги, 3 и 4 руки; part: 0 кожа, 1 верх, 2 низ, 3 волосы, 4 обувь
   const tube = (R, limb, part, cap = 1) => { const b = p.length / 3; R.forEach(([y, cx, cz, rx, rz], k) => { for (let i = 0; i < n; i++) { const a = (i / n) * 6.2832 + 0.3, c = Math.cos(a), s = Math.sin(a), q = R[Math.min(k + 1, R.length - 1)], m = R[Math.max(k - 1, 0)], sl = (m[3] - q[3]) / (q[0] - m[0] || 1); p.push(cx + c * rx, y, cz + s * rz); const l = Math.hypot(c / rx, s / rz), N = [c / rx / l, sl, s / rz / l], L = Math.hypot(...N); nn.push(N[0] / L, N[1] / L, N[2] / L); at.push(limb, part); } }); for (let k = 0; k < R.length - 1; k++) for (let i = 0; i < n; i++) { const A = b + k * n + i, B = b + k * n + ((i + 1) % n), up = R[k + 1][0] > R[k][0]; up ? ix.push(A, A + n, B, B, A + n, B + n) : ix.push(A, B, A + n, B, B + n, A + n); } if (cap) { const t = b + (R.length - 1) * n, up = R[R.length - 1][0] > R[0][0]; for (let i = 1; i < n - 1; i++) up ? ix.push(t, t + i + 1, t + i) : ix.push(t, t + i, t + i + 1); } };
-  tube([[0.84, 0, 0, 0.15, 0.1], [0.97, 0, 0, 0.158, 0.108], [1.12, 0, 0, 0.15, 0.104], [1.28, 0, 0.006, 0.18, 0.118], [1.4, 0, 0, 0.19, 0.108], [1.47, 0, -0.006, 0.12, 0.08], [1.51, 0, -0.006, 0.055, 0.055]], 0, 1);
-  tube([[1.48, 0, 0, 0.05, 0.05], [1.555, 0, 0.006, 0.05, 0.055], [1.58, 0, 0.014, 0.066, 0.08], [1.65, 0, 0.01, 0.077, 0.093], [1.72, 0, 0.004, 0.077, 0.092], [1.77, 0, 0, 0.05, 0.06]], 0, 0);
-  tube([[1.6, 0, -0.045, 0.07, 0.052], [1.68, 0, -0.016, 0.084, 0.086], [1.74, 0, -0.006, 0.083, 0.094], [1.785, 0, -0.006, 0.056, 0.064], [1.8, 0, -0.006, 0.02, 0.02]], 0, 3);
+  // part: 5 длинный низ пальто, 6 рюкзак, 7 длинные волосы, 8 шапка: есть не у всех, лишнее прячет шейдер
+  tube([[0.84, 0, -0.004, 0.166, 0.122], [0.9, 0, -0.004, 0.17, 0.125], [1.02, 0, 0, 0.158, 0.115], [1.12, 0, 0.002, 0.156, 0.116], [1.25, 0, 0.008, 0.178, 0.13], [1.34, 0, 0.004, 0.194, 0.126], [1.41, 0, -0.004, 0.182, 0.105], [1.455, 0, -0.012, 0.125, 0.085], [1.49, 0, -0.012, 0.07, 0.068]], 0, 1);
+  tube([[1.45, 0, -0.01, 0.08, 0.075], [1.5, 0, -0.014, 0.078, 0.076], [1.525, 0, -0.016, 0.066, 0.066]], 0, 1, 0);
+  tube([[1.47, 0, -0.004, 0.052, 0.054], [1.545, 0, 0.002, 0.05, 0.056], [1.565, 0, 0.02, 0.052, 0.07], [1.6, 0, 0.018, 0.067, 0.086], [1.655, 0, 0.012, 0.076, 0.095], [1.71, 0, 0.006, 0.078, 0.096], [1.76, 0, 0.0, 0.064, 0.08], [1.785, 0, -0.002, 0.03, 0.04]], 0, 0);
+  tube([[1.575, 0, -0.05, 0.062, 0.045], [1.62, 0, -0.036, 0.078, 0.066], [1.68, 0, -0.018, 0.086, 0.088], [1.735, 0, -0.006, 0.086, 0.1], [1.775, 0, -0.004, 0.07, 0.085], [1.805, 0, -0.006, 0.034, 0.042]], 0, 3);
+  tube([[1.38, 0, -0.1, 0.085, 0.03], [1.48, 0, -0.085, 0.095, 0.045], [1.6, 0, -0.045, 0.093, 0.07], [1.72, 0, -0.02, 0.092, 0.095], [1.79, 0, -0.01, 0.06, 0.07]], 0, 7);
+  tube([[1.68, 0, 0.0, 0.092, 0.108], [1.72, 0, 0.0, 0.094, 0.11], [1.78, 0, -0.004, 0.076, 0.09], [1.825, 0, -0.008, 0.03, 0.036]], 0, 8);
+  tube([[0.52, 0, 0.004, 0.205, 0.178], [0.7, 0, 0.002, 0.196, 0.165], [0.86, 0, 0, 0.186, 0.148], [0.95, 0, -0.002, 0.172, 0.128]], 0, 5, 0);
+  tube([[0.98, 0, -0.16, 0.12, 0.05], [1.02, 0, -0.18, 0.135, 0.085], [1.25, 0, -0.18, 0.132, 0.09], [1.38, 0, -0.155, 0.11, 0.06], [1.42, 0, -0.13, 0.07, 0.03]], 0, 6);
   for (const s of [-1, 1]) {
-    const l = s < 0 ? 1 : 2, a = s < 0 ? 3 : 4, x = s * 0.083, X = s * 0.222;
-    tube([[0.95, x, 0, 0.082, 0.098], [0.72, x, 0.004, 0.073, 0.084], [0.5, x, 0.006, 0.056, 0.063], [0.32, x, -0.004, 0.051, 0.06], [0.09, x, 0, 0.042, 0.046]], l, 2, 0);
-    tube([[0.11, x, 0.005, 0.044, 0.056], [0.06, x, 0.035, 0.046, 0.115], [0.0, x, 0.04, 0.046, 0.122]], l, 4);
-    tube([[1.445, s * 0.19, 0, 0.045, 0.05], [1.38, X, 0, 0.054, 0.056], [1.18, X + s * 0.01, -0.006, 0.043, 0.046], [1.0, X + s * 0.014, 0.0, 0.036, 0.039], [0.87, X + s * 0.016, 0.01, 0.033, 0.036]], a, 1, 0);
-    tube([[0.88, X + s * 0.016, 0.01, 0.026, 0.03], [0.82, X + s * 0.014, 0.014, 0.024, 0.038], [0.745, X + s * 0.01, 0.018, 0.016, 0.026]], a, 0);
+    const l = s < 0 ? 1 : 2, a = s < 0 ? 3 : 4, x = s * 0.086, X = s * 0.226;
+    tube([[0.94, x * 0.9, -0.004, 0.078, 0.1], [0.8, x * 0.95, 0, 0.08, 0.094], [0.64, x, 0.004, 0.07, 0.08], [0.5, x, 0.008, 0.061, 0.069], [0.34, x, -0.006, 0.06, 0.07], [0.18, x, -0.004, 0.052, 0.058], [0.07, x, 0, 0.055, 0.062]], l, 2, 0);
+    tube([[0.13, x, -0.005, 0.046, 0.055], [0.085, x, 0.02, 0.05, 0.09], [0.05, x, 0.04, 0.05, 0.128], [0.0, x, 0.042, 0.052, 0.134]], l, 4);
+    tube([[1.44, s * 0.165, -0.004, 0.05, 0.062], [1.41, s * 0.2, -0.004, 0.06, 0.066], [1.34, X, -0.004, 0.06, 0.064], [1.2, X + s * 0.01, -0.008, 0.052, 0.056], [1.06, X + s * 0.014, 0, 0.046, 0.05], [0.9, X + s * 0.016, 0.01, 0.043, 0.046], [0.875, X + s * 0.016, 0.01, 0.036, 0.04]], a, 1, 0);
+    tube([[0.89, X + s * 0.016, 0.01, 0.026, 0.031], [0.84, X + s * 0.014, 0.014, 0.026, 0.042], [0.78, X + s * 0.008, 0.02, 0.022, 0.04], [0.735, X, 0.022, 0.014, 0.026]], a, 0);
   }
   const g = new Ce();
   g.setAttribute("position", new se(p, 3)); g.setAttribute("normal", new se(nn, 3)); g.setAttribute("lb", new se(at, 2)); g.setIndex(ix);
@@ -809,7 +1052,7 @@ class Walkers {
   constructor(w) {
     this.w = w;
     const n = (this.n = [10, 16, 24][be.tier]);
-    this.geo = folkGeo(be.tier ? 8 : 6);
+    this.geo = folkGeo([7, 10, 14][be.tier]);
     this.pa = new Ds(new Float32Array(n * 3), 3);
     this.geo.setAttribute("pa", this.pa);
     this.mat = rn(new ye({ color: 0xffffff, roughness: 0.9 }), (m) => {
@@ -819,12 +1062,15 @@ class Walkers {
         .replace("#include <begin_vertex>", `vec3 transformed=position;
  if(lm>.5){bool lg=lm<2.5;float jy=lg?.5:1.15,hy=lg?.93:1.42,k=smoothstep(jy+.05,jy-.05,position.y);vec2 q=vec2(transformed.y-jy,transformed.z);q=mix(q,rt(q,-a2),k);transformed.y=q.x+jy;transformed.z=q.y;q=vec2(transformed.y-hy,transformed.z);q=rt(q,-a1);transformed.y=q.x+hy;transformed.z=q.y;}
  else{transformed.x*=.94+.12*fh(5.);transformed.z+=(position.y-.9)*.03*am;}
- transformed.y+=abs(cos(pa.x))*.028*am-.012*am;float pt=lb.y;
+ transformed.y+=abs(cos(pa.x))*.028*am-.012*am;float pt=lb.y,wm=step(.55,fh(8.)),ct=step(.62,fh(9.)),bg=step(.66,fh(10.)),cp=step(.74,fh(12.))*(1.-wm);
+ if(lm<.5){if(pt>.5&&pt<1.5)transformed.x*=mix(1.,position.y>1.2?.90:position.y>.98?.93:1.03,wm);if(pt>4.5&&pt<5.5)transformed.z+=sin(pa.x*2.)*.018*am*(.95-position.y);}else if(lm>2.5)transformed.x*=mix(1.,.93,wm);
+ if((pt>4.5&&pt<5.5&&ct<.5)||(pt>5.5&&pt<6.5&&bg<.5)||(pt>6.5&&pt<7.5&&wm<.5)||(pt>7.5&&cp<.5)||(pt>2.5&&pt<3.5&&cp>.5&&position.y>1.7))transformed=vec3(0.,1.2,0.);
  vec3 up=fh(1.)<.2?vec3(.52,.50,.45):fh(1.)<.4?vec3(.07,.10,.16):fh(1.)<.55?vec3(.30,.07,.06):fh(1.)<.7?vec3(.10,.16,.11):fh(1.)<.85?vec3(.05,.05,.055):vec3(.36,.24,.11);
  vec3 dn=fh(2.)<.45?vec3(.045,.06,.10):fh(2.)<.75?vec3(.05,.05,.052):vec3(.22,.18,.13);
- vC=pt<.5?mix(vec3(.62,.38,.26),vec3(.28,.15,.09),fh(3.)*.8):pt<1.5?up*(.8+.5*fh(7.)):pt<2.5?dn:pt<3.5?mix(vec3(.02,.015,.012),vec3(.14,.075,.035),fh(4.)):vec3(.03)+.25*step(.7,fh(6.));`);
+ float oc=(lm>.5&&lm<2.5?mix(.62,1.,smoothstep(.95,.55,position.y)):lm>2.5?mix(.72,1.,smoothstep(1.0,1.4,position.y)):pt>.5&&pt<1.5?mix(.80,1.,smoothstep(.84,1.0,position.y)):1.);
+ vC=pt>7.5?up.bgr*.7+.01:pt>6.5?mix(vec3(.02,.015,.012),vec3(.17,.09,.04),fh(4.)):pt>5.5?mix(vec3(.05),vec3(.10,.13,.20),fh(13.)):pt>4.5?up*(.8+.5*fh(7.))*.94:pt<.5?mix(vec3(.62,.38,.26),vec3(.28,.15,.09),fh(3.)*.8):pt<1.5?up*(.8+.5*fh(7.)):pt<2.5?dn:pt<3.5?mix(vec3(.02,.015,.012),vec3(.14,.075,.035),fh(4.)):vec3(.03)+.25*step(.7,fh(6.));vC*=oc;`);
       m.fragmentShader = "varying vec3 vC;\n" + m.fragmentShader.replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb=vC;");
-    }, "folk");
+    }, "folk54");
     const m = (this.mesh = new Fr(this.geo, this.mat, n));
     m.frustumCulled = !1; m.castShadow = be.tier > 0; m.receiveShadow = !1;
     this.list = Array.from({ length: n }, (_, k) => ({ on: 0, k, seed: (k * 0.617) % 1, h: 0.93 + ((k * 0.377) % 1) * 0.14 }));

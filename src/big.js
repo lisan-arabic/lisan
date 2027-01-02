@@ -113,7 +113,7 @@ function bigCore(buf) {
     let soft = ss(1.5, 5, y) * ss(2, 34, Math.min(q.d, q.bd + 6));
     g.city = 0; g.site = 0; g.wet = 0;
     for (const t of info.city) { const e = Math.max(Math.abs(x - t.x) - t.w, Math.abs(z - t.z) - t.h); if (e < 300) g.city = Math.max(g.city, 1 - ss(0, 300, e)); }
-    soft *= 1 - 0.85 * g.city; if (info.town && g.city && x > info.town.x0 && x < info.town.x1 && z > info.town.z0 && z < info.town.z1) soft = 0;
+    soft *= 1 - 0.85 * g.city; if (g.city && inT(x, z)) soft = 0;
     let site = null, sk = 0, rd = 1e3, rh = 0;
     if (c) {
       for (const l of c.l) { const e = Math.hypot(x - l.x, z - l.z) - l.r; soft *= ss(40, 200, e); g.wet = Math.max(g.wet, 1 - ss(70, 130, e)); }
@@ -140,7 +140,7 @@ function bigCore(buf) {
     }
     return 0;
   }
-  const tn = info.town, inT = (x, z) => tn && x > tn.x0 && x < tn.x1 && z > tn.z0 && z < tn.z1;
+  function inT(x, z) { for (const t of info.towns) if (x > t.x0 && x < t.x1 && z > t.z0 && z < t.z1) return !0; return !1; }
   // густота леса после вызова ground
   function wood(x, z, y) {
     if (inT(x, z) || y < 3 || g.site > 0.02 || g.wet > 0.02) return 0;
@@ -360,7 +360,7 @@ var Big = class {
     BigData.start();
     Object.assign(this, { T, big: 1, roam: !!roam, group: new qe(), lods: [], tiles: [], movers: [], alts: [], jumps: [], pass29: [], hash: new Map(), solids: new Map(), gr: T.grip, n: l_(T.seed), br: { x: 1e9, z: 1e9, tx: 1, tz: 0, L: 0, h0: 0, h1: 0, i: 1e9 } });
     Object.assign(this, { px: c.px, pz: c.pz, ph: c.py, tx: c.tx, tz: c.tz, M: c.M, len: c.M * 4, curv: new Float32Array(c.M), H: [0, 0, 0, 0, 0, 0, 0] });
-    this.town = c.info.town ? new Town(this) : null;
+    this.town = c.info.town ? new Towns(this) : null;
     this.mat = bigMats(this.town);
     this.glow33 = this.mat.glow;
     this.idx = [terrainIndex(c.K, 1), terrainIndex(c.K, 2)];
@@ -894,9 +894,9 @@ function* bigSector(w, s) {
     const kit = (w.kit ||= (() => {
       const t = (g, hex) => { const q = new Bt(hex).toArray(); return xe(g.index ? g.toNonIndexed() : g, () => q); };
       return {
-        lamp: $e([t(new Jt(0.07, 0.12, 7.4, 8).translate(0, 3.7, 0), "#3f474d"), t(new Ze(0.1, 0.1, 1.9).translate(0, 7.35, 0.9), "#3f474d"), t(new Ze(0.3, 0.1, 0.7).translate(0, 7.33, 1.7), "#30363b")].map(Li)),
+        lamp: $e([t(new Jt(0.07, 0.12, 7.4, be.tier > 1 ? 8 : 6, 1, !0).translate(0, 3.7, 0), "#3f474d"), t(new Ze(0.1, 0.1, 1.9).translate(0, 7.35, 0.9), "#3f474d"), t(new Ze(0.3, 0.1, 0.7).translate(0, 7.33, 1.7), "#30363b")].map(Li)),
         far: t(new Jt(0.09, 0.12, 7.4, 3, 1, !0).translate(0, 3.7, 0), "#3f474d"),
-        bulb: t(new Ze(0.24, 0.05, 0.6).translate(0, 7.27, 1.7), "#ffe2ae"),
+        bulb: t($e([new Ke(0.24, 0.6).rotateX(Math.PI / 2).translate(0, 7.25, 1.7), new Ke(0.6, 0.06).rotateY(Math.PI / 2).translate(0.125, 7.28, 1.7), new Ke(0.6, 0.06).rotateY(-Math.PI / 2).translate(-0.125, 7.28, 1.7)]), "#ffe2ae"),
         peg: $e([t(new Ze(0.1, 1.05, 0.13).translate(0, 0.5, 0), "#e8e9e4"), t(new Ze(0.11, 0.2, 0.14).translate(0, 0.82, 0), "#1d2023"), t(new Ze(0.06, 0.12, 0.16).translate(0, 0.82, 0), "#e8641f")].map(Li)),
       };
     })());

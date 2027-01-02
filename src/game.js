@@ -3166,6 +3166,7 @@ const mountainMaps = {},
     natRock: "data:image/webp;base64,@@ASSET_n-rock.webp@@",
     natRockN: "data:image/webp;base64,@@ASSET_n-rockn.webp@@",
     natTrees: "data:image/webp;base64,@@ASSET_n-trees.webp@@",
+    cityTrees: "data:image/webp;base64,@@ASSET_n-city.webp@@",
     natRange: "data:image/webp;base64,@@ASSET_n-range.webp@@",
   };
 async function decodeMountain() {

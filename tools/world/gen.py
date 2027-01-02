@@ -147,7 +147,8 @@ for k, a, b, P in chains:
     for _ in range({HW: 60, AV: 40, RD: 45, MT: 16, GR: 22}[k]): P[1:-1] += .5 * ((P[:-2] + P[2:]) / 2 - P[1:-1])
     roads.append([k, a, b, resample(P, 30 if k != MT else 22)])
 # --- образцовый район: прямые улицы режут крупные кварталы, пересечения становятся перекрёстками
-TOWN = dict(x0=1126, x1=2438, z0=-5184, z1=-4374)
+TOWNS = [dict(x0=1126, x1=2438, z0=-5184, z1=-4374), dict(x0=62, x1=1125, z0=-5188, z1=-4125)]
+TOWN = dict(x0=62, x1=2438, z0=-5188, z1=-4125)  # общий лист карты дворов
 def cross(P, Q):  # первое пересечение ломаных: (i, t, j, u, точка)
     for i in range(len(P) - 1):
         a, d = P[i], P[i + 1] - P[i]
@@ -169,6 +170,7 @@ def street(A, B):
     cuts.sort(key=lambda q: q[0])
     for (u, x, p), (v, y, q) in zip(cuts, cuts[1:]): roads.append([RD, x, y, resample([p, q], 26)])
 street((1490, -4180), (1490, -5230)); street((2150, -4340), (2150, -5230)); street((2470, -4600), (1090, -4600)); street((2470, -4960), (1090, -4960))
+street((1160, -4600), (40, -4600)); street((1160, -4960), (40, -4960)); street((1160, -4360), (40, -4360)); street((844, -4090), (844, -5230)); street((340, -4080), (340, -5230))
 # --- высоты по всей сети сразу
 ids = {}; XY = []; idx = []
 for k, a, b, P in roads:
@@ -245,7 +247,7 @@ for (k, a, bb, P, B), I in zip(roads, idx):
     for p, i, f in zip(P, I, fl): put('hhHB', q4(p[0]), q4(p[1]), int(round(h[i] * 64)), int(f))
 put('H', len(rx[::2])); [put('hhH', q4(x), q4(z), int(round(y * 16))) for x, z, y in zip(rx[::2], rz[::2], rh[::2])]
 put('H', len(LAKE)); [put('hhhH', q4(-e * 1000), q4(n * 1000), int(r * 1000), int(y * 16)) for e, n, r, y in LAKE]
-js = json.dumps(dict(town=TOWN, sites=[dict(k=s[0], x=round(s[1], 2), z=round(s[2], 2), y=round(float(s[3]), 2), r=s[4], a=round(float(s[5]), 4), off=round(float(s[6]), 2), n=s[7]) for s in sites], city=[dict(n=c[0], x=-c[1] * 1000, z=c[2] * 1000, w=c[3] * 1000, h=c[4] * 1000) for c in CITY]), ensure_ascii=False).encode()
+js = json.dumps(dict(town=TOWN, towns=TOWNS, sites=[dict(k=s[0], x=round(s[1], 2), z=round(s[2], 2), y=round(float(s[3]), 2), r=s[4], a=round(float(s[5]), 4), off=round(float(s[6]), 2), n=s[7]) for s in sites], city=[dict(n=c[0], x=-c[1] * 1000, z=c[2] * 1000, w=c[3] * 1000, h=c[4] * 1000) for c in CITY]), ensure_ascii=False).encode()
 out = struct.pack('<4sIII', b'ISL2', len(bits), len(b), len(js)) + bytes(bits) + bytes(b) + js; open(sys.argv[1], 'wb').write(out); print('файл', len(out) // 1024, 'КБ: высоты', len(bits) // 1024, 'дороги', len(b) // 1024, 'высота до', round(float(H.max())))
 # --- снимок карты: север вверху, восток справа
 gy, gx = np.gradient(H, D); sh = np.clip(.75 + (gx * -.6 + gy * .7) * .9, .35, 1.35); col = np.zeros(H.shape + (3,)); t = np.clip(H / 700, 0, 1)[..., None]; col[:] = (np.array([96, 120, 72]) * (1 - t) + np.array([170, 160, 150]) * t) * sh[..., None]; col[H > 620] = np.array([235, 240, 245]) * sh[H > 620][:, None]; col[H < 0] = [52, 96, 124]
