@@ -16,7 +16,24 @@ const Foot = (() => {
   let sid = null, sx = 0, sy = 0, jx = 0, jy = 0, lid = null, lx = 0, ly = 0;
   const XY = (e) => (Di ? [e.clientY, innerWidth - e.clientX] : [e.clientX, e.clientY]);
   const show = () => { knob.style.transform = `translate(${jx * 46}px,${-jy * 46}px)`; stick.classList.toggle("on", sid !== null); };
-  const press = (b, f) => b.addEventListener("click", (e) => { e.stopPropagation(); f(); });
+  // Не полагаемся на синтетический click после мультитача: Chromium может
+  // его подавить после touchcancel. Клавиатурный/доступный click остаётся.
+  const press = (b, f) => {
+    let pointer=null;
+    b.addEventListener("pointerdown",e=>{
+      if(e.button!==0||pointer!==null)return;
+      pointer=e.pointerId;e.preventDefault();e.stopPropagation();
+      try{b.setPointerCapture(pointer)}catch{}
+    });
+    b.addEventListener("pointerup",e=>{
+      if(e.pointerId!==pointer)return;
+      pointer=null;e.preventDefault();e.stopPropagation();
+      const r=b.getBoundingClientRect();
+      if(!b.hidden&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)f();
+    });
+    for(const type of ["pointercancel","lostpointercapture"])b.addEventListener(type,e=>{if(e.pointerId===pointer)pointer=null});
+    b.addEventListener("click",e=>{e.stopPropagation();if(e.detail===0)f()});
+  };
   press(go, () => act()); press(runB, () => { S.run = S.run ? 0 : 1; runB.setAttribute("aria-pressed", String(!!S.run)); });
   box.addEventListener("pointerdown", (e) => {
     if(e.target.closest?.("button") || driveModal59() || box.hidden || (e.pointerType==='mouse'&&e.button!==0))return;

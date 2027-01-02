@@ -20,7 +20,7 @@ with tempfile.TemporaryDirectory(prefix='pereval-owner-test-') as tmp:
             browser=pw.chromium.launch(executable_path=os.environ.get('CHROME','/usr/bin/chromium'),args=['--use-angle=swiftshader','--enable-unsafe-swiftshader','--no-sandbox','--disable-dev-shm-usage'])
             page=browser.new_page(viewport={'width':900,'height':450})
             page.route('https://**/*',lambda r:r.abort()); errors=[];page.on('pageerror',lambda e: errors.append(str(e)))
-            page.add_init_script("""window.__noadapt=1;window.__raf=window.requestAnimationFrame;window.__caf=0;window.requestAnimationFrame=f=>0;localStorage.pereval=JSON.stringify({q21:1,gq:1,ver:99,hn:9,steer23:1,car:10,own:[10],k38:1,gas48:1,traffic44:false,ctl:{st:2,gas:1,gasc:1},president:true,role:'president'});""")
+            page.add_init_script("""localStorage.perevalNpcModel60="off";window.__noadapt=1;window.__raf=window.requestAnimationFrame;window.__caf=0;window.requestAnimationFrame=f=>0;localStorage.pereval=JSON.stringify({q21:1,gq:1,ver:99,hn:9,steer23:1,car:10,own:[10],k38:1,gas48:1,traffic44:false,ctl:{st:2,gas:1,gasc:1},president:true,role:'president'});""")
             print('goto',origin,flush=True);page.goto(origin,wait_until='domcontentloaded',timeout=120_000);print('loaded',flush=True)
             page.wait_for_function("!document.querySelector('#boot') && !!window.__g",timeout=120_000,polling=200)
             print('booted',errors,flush=True);page.evaluate("()=>{__g.rr=__g.R.render.bind(__g.R);__g.R.render=()=>{};document.querySelector('#big48').click()}")

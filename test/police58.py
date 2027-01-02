@@ -9,7 +9,7 @@ with sync_playwright() as p:
     err=[]
     page.on('pageerror',lambda e:err.append(str(e)))
     page.route('https://**/*',lambda r:r.abort())
-    page.add_init_script("""localStorage.pereval=JSON.stringify({q21:1,gq:1,ver:99,hn:9,steer23:1,car:10,own:[10],k38:1,gas48:1,pts:1000,fuel43:true,traffic44:true,ctl:{st:2,gas:1,gasc:1}});window.__noadapt=1;window.requestAnimationFrame=f=>0;""")
+    page.add_init_script("""localStorage.pereval=JSON.stringify({q21:1,gq:1,ver:99,hn:9,steer23:1,car:10,own:[10],k38:1,gas48:1,pts:1000,fuel43:true,traffic44:true,ctl:{st:2,gas:1,gasc:1}});localStorage.perevalNpcModel60="off";window.__noadapt=1;window.requestAnimationFrame=f=>0;""")
     page.goto(file.as_uri(),wait_until="domcontentloaded",timeout=120000)
     print("opened",flush=True)
     page.wait_for_function("!!window.__g && !document.querySelector('#boot')",polling=200,timeout=120000)

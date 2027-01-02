@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     errs=[]
     p.on('pageerror',lambda e:(errs.append(str(e)),print('PAGEERROR',e,flush=True)))
     p.route('https://**/*',lambda r:r.abort())
-    p.add_init_script('''let seed=711;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);window.__noadapt=1;window.__raf=requestAnimationFrame;window.requestAnimationFrame=f=>0;if(!localStorage.pereval)localStorage.pereval=JSON.stringify({q21:1,gq:0,ver:99,hn:9,steer23:1,car:10,own:[10],k38:1,gas48:1,pts:1000,fuel43:true,traffic44:true,work53:{paid:110,count:1,jobs:{s:110}},ctl:{st:2,gas:1,gasc:1}});''')
+    p.add_init_script('''let seed=711;Math.random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);localStorage.perevalNpcModel60="off";window.__noadapt=1;window.__raf=requestAnimationFrame;window.requestAnimationFrame=f=>0;if(!localStorage.pereval)localStorage.pereval=JSON.stringify({q21:1,gq:0,ver:99,hn:9,steer23:1,car:10,own:[10],k38:1,gas48:1,pts:1000,fuel43:true,traffic44:true,work53:{paid:110,count:1,jobs:{s:110}},ctl:{st:2,gas:1,gasc:1}});''')
     print('launch OK',flush=True)
     p.goto(Path(sys.argv[1]).resolve().as_uri(),wait_until='domcontentloaded',timeout=120000)
     print('HTML opened',flush=True)

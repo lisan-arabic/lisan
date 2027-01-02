@@ -10,7 +10,7 @@ with sync_playwright() as pw:
     errors=[]
     p.on('pageerror',lambda e:errors.append(str(e)))
     p.route('https://**/*',lambda r:r.abort())
-    p.add_init_script("""window.__noadapt=1;window.requestAnimationFrame=f=>0;
+    p.add_init_script("""localStorage.perevalNpcModel60="off";window.__noadapt=1;window.requestAnimationFrame=f=>0;
       localStorage.pereval=JSON.stringify({q21:1,gq:0,ver:99,hn:9,steer23:1,car:10,own:[10],k38:1,gas48:1,pts:1000,fuel43:true,traffic44:true,ctl:{st:2,gas:1,gasc:1}});
       window.__spoken=[];window.__recognizers=[];window.__llm=[];
       class R {constructor(){__recognizers.push(this)}start(){this.started=true}abort(){this.aborted=true}}

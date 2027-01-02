@@ -83,4 +83,31 @@ await later(400);check('после ответа снова слушает',recog
 button('Микрофон NPC').onclick();check('одно нажатие отменяет распознавание',recognizers.at(-1).aborted);
 button('Голос NPC').onclick();const old=spoken.length;reply={action:'chat',reply:'Ответ только текстом.'};submit('Скажи текстом');await later(30);check('голос NPC отключён независимо от друзей',spoken.length===old&&T.friendsAudio&&npcLines().at(-1).includes(reply.reply));
 button('Микрофон NPC').onclick();const rr=recognizers.at(-1);button('Закрыть').onclick();check('закрытие окна освобождает микрофон',rr.aborted);
+// Контракт событий: один выбранный актёр, сверка актуальности и запрет повторов.
+const event={id:'traffic:actor1:birth1:block1',kind:'road_blocked',actor:person,birth:1,current:()=>true,present:false};
+person.driver59=true;
+check('вышедший водитель не может сопровождать игрока',M.candidates(world,ctx.player)[0].walk===false);
+reply={action:'wait',reply:'Пожалуйста, освободите дорогу.'};
+const eventResult=await M.worldEvent(event);
+check('реальное событие передаёт тип и безопасную рекомендацию',eventResult.status==='ok'&&eventResult.action==='wait'&&calls.at(-1).messages[0].content.includes('Игрок перекрыл проезд'));
+check('то же событие не генерируется дважды',(await M.worldEvent(event)).status==='duplicate');
+check('чужой actor не может обратиться',(await M.worldEvent({...event,id:'other',actor:{...person}})).status==='stale');
+check('устаревший birth отклонён',(await M.worldEvent({...event,id:'old',birth:0})).status==='stale');
+let relevant=true,done;defer=new Promise(r=>done=r);
+const stale=M.worldEvent({...event,id:'block2',current:()=>relevant});await later();relevant=false;done();defer=null;
+check('опоздавший ответ не показывается',(await stale).status==='stale');
+reply={action:'p',reply:'Отправляю вас к посту.'};
+check('событие не может присвоить действие вне списка',(await M.worldEvent({...event,id:'bad-action'})).status==='failed');
+reply={action:'chat',reply:'Пожалуйста, освободите проезд.'};
+check('NPC сам начинает обращение только к выбранному игроку',(await M.worldEvent({...event,id:'block3',present:true})).status==='ok'&&M.with(person));
+button('Закончить разговор').onclick();check('актёр освобождается после разговора',!M.with(person));
+// Simulate a local engine that never responds or honors cancellation.
+const nativeSetTimeout=ctx.setTimeout;
+ctx.setTimeout=(fn,ms,...args)=>nativeSetTimeout(fn,ms===8000||ms===20000?20:ms,...args);
+M.test={createChatCompletion(){return new Promise(()=>{})},exit(){}};
+check('зависшая модель не блокирует дорожное событие',(await M.worldEvent({...event,id:'slow'})).status==='failed'&&!M.ready()&&store.get('perevalNpcModel60')==='off');
+M.test={createChatCompletion(){return new Promise(()=>{})},exit(){}};
+open();const beforeOffline=offline;submit('Расскажи о городе');await later(60);
+check('зависшая модель переключает диалог на обозначенный офлайн-режим',offline===beforeOffline+1&&!M.ready()&&npcLines().at(-1).includes('Офлайн')&&all().some(e=>e.textContent.includes('ИИ не успел')));
+ctx.setTimeout=nativeSetTimeout;
 console.log(checks,'проверок пройдено (подставные устройства и языковая модель).');
